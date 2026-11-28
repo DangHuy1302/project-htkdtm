@@ -1,3 +1,5 @@
+from decimal import Decimal, ROUND_HALF_UP
+
 from django.db.models import F
 from django.shortcuts import render
 
@@ -5,8 +7,25 @@ from market.models import PriceSeries
 from market.views import current_prices
 
 
+def _price_change(latest, previous):
+    if not latest.is_finite() or not previous.is_finite() or latest <= 0 or previous <= 0:
+        return None
+
+    difference = latest - previous
+    # SQL KPI-02 uses PostgreSQL numeric ROUND(..., 4), including away-from-zero ties.
+    percentage = (difference / previous * 100).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+    if difference > 0:
+        direction = "increase"
+    elif difference < 0:
+        direction = "decrease"
+    else:
+        direction = "flat"
+    return {"difference": difference, "percentage": percentage, "direction": direction}
+
+
 def overview(request):
-    ico_price = (
+    # The current-revision constraint guarantees one row per series and effective date.
+    ico_prices = list(
         current_prices()
         .filter(
             series__source__code="ico",
@@ -21,6 +40,12 @@ def overview(request):
             source_name=F("series__source__name"),
             source_url=F("run__source_url"),
         )
-        .first()
+        [:2]
     )
-    return render(request, "cafeflow/overview.html", {"ico_price": ico_price})
+    latest = ico_prices[0] if ico_prices else None
+    previous = ico_prices[1] if len(ico_prices) == 2 else None
+    return render(request, "cafeflow/overview.html", {
+        "ico_price": latest,
+        "ico_previous_price": previous,
+        "ico_change": _price_change(latest["value"], previous["value"]) if previous else None,
+    })

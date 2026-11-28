@@ -267,6 +267,10 @@ a.nav-item[aria-current="page"] {
 
 .overview-kpi-meta dt { color: var(--muted); }
 .overview-kpi-meta dd { margin: 0; overflow-wrap: anywhere; }
+.overview-change--decrease strong { color: #a0352d; }
+.overview-change--flat strong { color: var(--ink); }
+.overview-change-meta dd { display: flex; flex-wrap: wrap; gap: .125rem .625rem; }
+.overview-change-meta time { color: var(--muted); }
 .overview-modules {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
