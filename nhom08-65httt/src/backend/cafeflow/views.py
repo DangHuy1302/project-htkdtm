@@ -2,7 +2,9 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from django.db.models import F
 from django.shortcuts import render
+from django.utils import timezone
 
+from cafeflow.source_status import source_statuses
 from market.models import PriceSeries
 from market.views import current_prices
 
@@ -39,13 +41,17 @@ def overview(request):
             unit=F("series__unit"),
             source_name=F("series__source__name"),
             source_url=F("run__source_url"),
+            collected_at=F("run__collected_at"),
         )
         [:2]
     )
     latest = ico_prices[0] if ico_prices else None
     previous = ico_prices[1] if len(ico_prices) == 2 else None
+    reference = timezone.now()
     return render(request, "cafeflow/overview.html", {
         "ico_price": latest,
         "ico_previous_price": previous,
         "ico_change": _price_change(latest["value"], previous["value"]) if previous else None,
+        "source_statuses": source_statuses(latest, reference),
+        "source_status_reference": reference,
     })

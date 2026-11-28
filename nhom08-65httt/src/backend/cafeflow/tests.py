@@ -65,7 +65,7 @@ class OverviewIcoKpiTests(TestCase):
             series=self.series, run=self.collection_run, effective_date=date(2026, 10, 30), value=Decimal("156.8400"),
         )
 
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(3):
             response = self.client.get(reverse("overview"))
 
         self.assertEqual(response.context["ico_price"]["value"], Decimal("156.8400"))
@@ -94,7 +94,7 @@ class OverviewIcoKpiTests(TestCase):
             with self.subTest(price=price):
                 latest.value = Decimal(price)
                 latest.save(update_fields=["value"])
-                with self.assertNumQueries(1):
+                with self.assertNumQueries(3):
                     response = self.client.get(reverse("overview"))
 
                 self.assertEqual(response.context["ico_change"]["direction"], direction)
