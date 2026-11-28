@@ -38,7 +38,11 @@
           </svg>
           <div class="history-dates">
             {% if chart.start != chart.end %}
-              <span>{{ chart.start|date:"d/m/Y" }}</span><span>{{ chart.end|date:"d/m/Y" }}</span>
+              <span>{{ chart.start|date:"d/m/Y" }}</span>
+              {% if chart.middle_date %}
+                <span class="history-middle-date" style="--history-middle-position: {{ chart.middle_position }}%">{{ chart.middle_date|date:"d/m/Y" }}</span>
+              {% endif %}
+              <span>{{ chart.end|date:"d/m/Y" }}</span>
             {% else %}
               <span class="history-single-date">{{ chart.end|date:"d/m/Y" }}</span>
             {% endif %}
