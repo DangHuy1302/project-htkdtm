@@ -2,13 +2,14 @@
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 
-from django.db.models import Count, F, Min, Window
+from django.core.paginator import Paginator
+from django.db.models import Count, F, Min, Q, Window
 from django.shortcuts import render
 from django.utils import timezone
 
 from cafeflow.price_history import HISTORY_LIMIT, HISTORY_RANGES, history_chart
 from cafeflow.source_status import source_statuses
-from market.models import PriceSeries
+from market.models import NewsArticle, PriceSeries, Source
 from market.views import current_prices
 
 
@@ -90,6 +91,8 @@ def news_list(request):
     }
 
     date_error = ""
+    start_date = None
+    end_date = None
 
     try:
         start_date = date.fromisoformat(published_from) if published_from else None
@@ -101,12 +104,41 @@ def news_list(request):
     except ValueError:
         date_error = "Ngày tìm kiếm không hợp lệ."
 
+    news_query = (
+        NewsArticle.objects.filter(
+            quality_status__in=(NewsArticle.QualityStatus.VALID, NewsArticle.QualityStatus.PARTIAL)
+        )
+        .select_related("source")
+        .order_by(F("published_at").desc(nulls_last=True), "-collected_at", "-pk")
+    )
+    if filters["q"]:
+        news_query = news_query.filter(
+            Q(title__icontains=filters["q"]) | Q(content_excerpt__icontains=filters["q"])
+        )
+    if filters["source"]:
+        news_query = news_query.filter(source__code=filters["source"])
+    if filters["topic"]:
+        news_query = news_query.filter(topic=filters["topic"])
+    if start_date:
+        news_query = news_query.filter(published_at__date__gte=start_date)
+    if end_date:
+        news_query = news_query.filter(published_at__date__lte=end_date)
+
+    page_obj = Paginator(news_query, 15).get_page(request.GET.get("page"))
+    sources = Source.objects.filter(news_articles__isnull=False).order_by("name", "code").distinct()
+    topics = (
+        NewsArticle.objects.exclude(topic="")
+        .values_list("topic", flat=True)
+        .order_by("topic")
+        .distinct()
+    )
+
     return render(request, "cafeflow/news_list.html", {
         "filters": filters,
-        "sources": [],
-        "topics": [],
-        "news_items": [],
-        "page_obj": None,
+        "sources": [{"value": source.code, "label": source.name} for source in sources],
+        "topics": [{"value": topic, "label": topic} for topic in topics],
+        "news_items": page_obj.object_list,
+        "page_obj": page_obj,
         "date_error": date_error,
         "load_error": "",
         "is_sample_data": False,
