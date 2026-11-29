@@ -90,6 +90,15 @@ Ca kiểm chứng lúc 15:41:01 ngày 29/11/2026 (UTC+7) dùng giá ICO Robustas
 
 Giao diện CF-002C.1 và snapshot CF-007D cần dùng `selection_mode`, `reference_at`, `price.effective_date`, `fx.effective_at`, `fx_reference_at`, `price_freshness` và `fx_freshness` cùng giá, FX, kết quả và truy vết. Các trường mới là `fx_age_at_reference` (tuổi FX khi lập kịch bản), `fx_effective_date` (ngày FX tại Việt Nam) và `fx_price_date_delta_days` (ngày FX trừ ngày giá, có dấu). Trường lệch ngày cho biết hai nguồn cùng ngày, FX sớm hơn hay muộn hơn ngày giá. Các trường FX là `None` với giá nội địa. `fx_freshness` tiếp tục áp dụng ngưỡng vào tuổi tại mốc chọn FX. Trong chế độ hiện tại, tuổi đó bằng `fx_age_at_reference`. Khi thiếu ngưỡng, trạng thái vẫn là `threshold_unconfigured`.
 
+### Hợp đồng đề xuất CF-008A — Đánh giá ngưỡng giá thị trường (R09)
+
+- `cafeflow.price_alerts` nhận `PriceThresholdRule` gồm mã quy tắc, phiên bản tùy chọn, ID chuỗi, ngưỡng `Decimal`, toán tử, tiền tệ, đơn vị và loại giá. `evaluate_price_threshold()` dùng một quan sát đã chọn và `evaluated_at` có múi giờ. `evaluate_price_threshold_by_id()` đọc đúng ID quan sát được truyền vào và giữ ID đó khi không tìm thấy.
+- Đề xuất bốn toán tử `gt`, `gte`, `lt`, `lte`. Giá và ngưỡng phải là `Decimal` hữu hạn, dương, cùng metadata chuẩn của chuỗi. ID chuỗi xác định hàng hóa, thị trường và hợp đồng. So sánh trực tiếp theo đơn vị gốc với toàn bộ độ chính xác của đầu vào. Giá chỉ báo ICO, nội địa và kỳ hạn công bố lại có loại giá riêng. Service không thực hiện quy đổi.
+- Quan sát phải hiện hành, thuộc lần thu thành công của cùng nguồn. Ngày hiệu lực không sau ngày đánh giá tại Việt Nam. Nếu có `collected_at`, thời điểm thu không được sau thời điểm đánh giá. Bảng giá chưa có `quality_status`. Dòng bị loại thuộc nhật ký chất lượng và không tham gia đánh giá.
+- Kết quả bất biến mang loại `market_price_threshold`, trạng thái `met`, `not_met` hoặc `unavailable`, mã lý do, quy tắc và mốc đánh giá. Hai trạng thái có kết luận kèm giá, ID/revision, metadata chuỗi, URL nguồn, ngày hiệu lực, thời điểm thu và run/raw/hash khi có. `delta` là giá trừ ngưỡng, có dấu, dùng context Decimal 34 chữ số có nghĩa với `ROUND_HALF_EVEN`. Nếu chênh lệch vượt miền số học thì bỏ trống `delta` và giữ kết quả so sánh.
+- Mã lỗi phân biệt cấu hình quy tắc, toán tử, ngưỡng hoặc mốc thời gian không hợp lệ; metadata không được hỗ trợ; thiếu hoặc sai ID, bản đã thay thế, sai chuỗi/tiền tệ/đơn vị/loại giá, giá hoặc run không hợp lệ và quan sát tương lai. Khi thiếu hoặc sai dữ liệu, trả `unavailable` cùng mã lý do để bên gọi quyết định xử lý.
+- `met` cho biết quan sát đang thỏa ngưỡng. Việc phát hiện vừa vượt ngưỡng cần đối chiếu thêm quan sát hợp lệ liền trước. Huy và Hiếu cần chốt ID/phiên bản quy tắc, toán tử, metadata mở rộng, ánh xạ trạng thái và mã lỗi API, cấu trúc bằng chứng, cửa sổ chọn dữ liệu và khóa chống lặp trước khi lưu sự kiện. Ưu tiên, vòng đời, hành động xử lý và quy tắc ngân sách/độ mới thuộc các mốc sau. R09 vẫn cần nghiệm thu toàn bộ.
+
 ## Thứ tự chạy thử và tiêu chí nghiệm thu
 
 | Bước | Chủ trì và mã R | Minh chứng cần có |
