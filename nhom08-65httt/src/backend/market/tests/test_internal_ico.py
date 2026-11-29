@@ -1,4 +1,4 @@
-from datetime import datetime, timezone as dt_timezone
+from datetime import date, datetime, timezone as dt_timezone
 from unittest.mock import patch
 
 from django.test import TestCase
@@ -143,6 +143,43 @@ class InternalIcoCollectViewTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         mock_collect.assert_called_once_with(expected_url, (2026, 10))
+
+    def test_triggers_current_month_using_current_pdf_when_month_is_explicit(self):
+        now = datetime(2026, 11, 29, 1, 30, 0, tzinfo=dt_timezone.utc)
+        run = CollectionRun.objects.create(
+            source=self.source,
+            source_url=ico.CURRENT_URL,
+            collected_at=now,
+            finished_at=now,
+            status=CollectionRun.Status.SUCCEEDED,
+            http_status=200,
+        )
+
+        with (
+            patch("market.internal_views.timezone.localdate", return_value=date(2026, 11, 29)),
+            patch.dict("os.environ", {"N8N_INTERNAL_TOKEN": TEST_INTERNAL_TOKEN}, clear=False),
+            patch("market.collection.collect_ico", return_value=run) as mock_collect,
+        ):
+            response = self.client.post(
+                self.url, {"month": "2026-11"}, format="json", **self._auth_headers()
+            )
+
+        self.assertEqual(response.status_code, 200)
+        mock_collect.assert_called_once_with(ico.CURRENT_URL, (2026, 11))
+
+    def test_rejects_future_month_before_collection(self):
+        with (
+            patch("market.internal_views.timezone.localdate", return_value=date(2026, 11, 29)),
+            patch.dict("os.environ", {"N8N_INTERNAL_TOKEN": TEST_INTERNAL_TOKEN}, clear=False),
+            patch("market.collection.collect_ico") as mock_collect,
+        ):
+            response = self.client.post(
+                self.url, {"month": "2026-12"}, format="json", **self._auth_headers()
+            )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("month", response.json()["fields"])
+        mock_collect.assert_not_called()
 
     def test_returns_409_when_advisory_lock_is_already_held(self):
         with (

@@ -46,7 +46,10 @@ def _parse_collection_target(data) -> tuple[str, tuple[int, int] | None]:
         raise ValueError({"month": ["month must be a valid YYYY-MM."]}) from error
 
     expected_month = (archive_date.year, archive_date.month)
-    url = ico.ARCHIVE_URL.format(year=archive_date.year, month=archive_date.month)
+    try:
+        url = ico.source_url_for_month(archive_date, timezone.localdate())
+    except ValueError as error:
+        raise ValueError({"month": ["month cannot be in the future."]}) from error
     return url, expected_month
 
 

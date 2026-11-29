@@ -34,10 +34,10 @@ class Command(BaseCommand):
                 if not re.fullmatch(r"[0-9]{4}-[0-9]{2}", month_arg):
                     raise ValueError
                 archive_date = date.fromisoformat(f"{month_arg}-01")
+                url = ico.source_url_for_month(archive_date, timezone.localdate())
             except ValueError as error:
-                raise CommandError("--month must be a valid YYYY-MM") from error
+                raise CommandError("--month must be a valid YYYY-MM no later than the current month") from error
             expected_month = (archive_date.year, archive_date.month)
-            url = ico.ARCHIVE_URL.format(year=archive_date.year, month=archive_date.month)
         try:
             run = collect_ico(url, expected_month)
         except Exception as error:
@@ -50,10 +50,8 @@ class Command(BaseCommand):
         targets = [self.month_before(current_month, offset) for offset in range(months - 1, -1, -1)]
         failures = []
         for target in targets:
-            is_current_month = target == current_month
-            url = ico.CURRENT_URL if is_current_month else ico.ARCHIVE_URL.format(
-                year=target[0], month=target[1]
-            )
+            target_date = date(target[0], target[1], 1)
+            url = ico.source_url_for_month(target_date, today)
             try:
                 run = collect_ico(url, target)
             except Exception as error:
