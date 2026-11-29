@@ -68,6 +68,18 @@ Hai hàm trả dataclass bất biến `ProcurementCost` gồm `quantity_kg`, `re
 
 `ProcurementCostError` có `code` và `field` để API ánh xạ lỗi. Các mã gồm `invalid_quantity_kg`, `invalid_budget_vnd`, `invalid_reference_price`, `fractional_budget_vnd` và `calculation_out_of_range`. API kiểm tra kiểu nhập và serialize Decimal dưới dạng chuỗi, với chi phí và chênh lệch tiền tính theo đồng nguyên, tỷ lệ giữ hai số lẻ. Snapshot giữ giá quy đổi trước làm tròn, ID/phiên bản quan sát, FX và kết quả. Chọn quan sát thuộc CF-007C, lưu snapshot thuộc CF-007D và sử dụng cờ cho cảnh báo thuộc CF-008B.
 
+## Hợp đồng chọn quan sát CF-007C
+
+`cafeflow.procurement_inputs.prepare_procurement_inputs(...)` nhận `quantity_kg`, `budget_vnd` và `reference_at` có múi giờ. Truyền `price_observation_id` để chọn bản cụ thể, hoặc `price_series_id` để lấy giá hợp lệ gần nhất theo ngày hiệu lực Việt Nam. Có thể truyền cả hai để kiểm tra giá thuộc đúng chuỗi. Mọi lựa chọn cho kịch bản mới yêu cầu bản hiện hành, giá hữu hạn dương, run ghi nhận thành công và cùng nguồn. Schema chưa có `quality_status` trên observation. Dòng bị cách ly nằm ở bảng lỗi riêng. Snapshot đã lưu thuộc luồng đọc lịch sử CF-007D.
+
+- Giá USD cần `fx_observation_id` chỉ định hoặc `fx_rate_type` để tự chọn. Phạm vi hiện tại là Vietcombank, VND cho 1 USD. Ba loại `cash_buy`, `transfer_buy`, `sell` được giữ riêng. Nếu truyền cả ID và loại thì phải khớp. Giá nội địa không nhận FX.
+- Với giá cùng ngày Việt Nam, FX phải có hiệu lực không muộn hơn `reference_at`. Với giá lịch sử, FX phải có hiệu lực trước 00:00 Việt Nam của ngày kế tiếp ngày giá. Quy tắc dùng ngày hiệu lực và phiên bản hiện hành tại lúc truy vấn. Ngày giá không được gán giờ giao dịch. Mốc thu thập không dùng để thay thế ngày hiệu lực.
+- Tuổi giá là số ngày lịch Việt Nam từ ngày giá tới ngày tham chiếu. `fx_freshness.age` là khoảng thời gian từ `fx.effective_at` tới `fx_reference_at`. Nếu cần hiển thị tuổi FX tại thời điểm lập kịch bản, bên gọi tính riêng `reference_at - fx.effective_at`. Với giá lịch sử, hai mốc này khác nhau. Bên gọi có thể cấu hình `max_price_age_days` và `max_fx_age` (timedelta) không âm. Service trả `threshold_unconfigured`, `within_threshold` hoặc `stale` theo các mốc lựa chọn. Dữ liệu cũ vẫn được trả kèm trạng thái để API áp dụng chính sách sau khi chốt.
+- Kết quả bất biến có `price`, `fx`, mốc tham chiếu, trạng thái độ mới và `cost` từ CF-007A/B. Dữ liệu truy vết gồm ID quan sát, ID và metadata chuỗi, nguồn/URL, giờ bắt đầu của run tạo bản ghi, giờ thu thập, raw ID/hash và revision. Giờ bắt đầu ở đây là của run gắn với bản ghi. Một lần kiểm tra nguồn mới thất bại không làm mất hiệu lực của bản trước.
+- `ProcurementInputError` có `code` và `field`. Mã `price_*` và `fx_*` phân biệt thiếu lựa chọn, không tìm thấy, bản đã thay thế, dữ liệu sai, sai chuỗi/cặp/loại và vượt mốc hiệu lực. Mã đầu vào gồm `invalid_observation_selector`, `invalid_reference_at`, `invalid_freshness_threshold` và `unsupported_fx_rate_type`. Lỗi CF-007A/B giữ nguyên. Hiếu chốt mã HTTP, quyền và định dạng ngày/Decimal/khoảng thời gian trước khi nối API. Hiệp bàn giao FX lịch sử và chốt ngưỡng độ mới với Huy.
+
+Đối chiếu SQL/API ngày 29/11/2026 cho thấy bộ dữ liệu hiện có chưa đủ cặp ICO/FX thật để tính chi phí lịch sử. Giá ICO Robustas mới nhất có hiệu lực ngày 26/11, trong khi ba bản FX USD Vietcombank hiện có cùng hiệu lực lúc 13:18:45 ngày 29/11 (UTC+7). Service trả `fx_not_found` khi tự chọn và `fx_after_reference` khi chỉ định ID FX sau mốc.
+
 ## Thứ tự chạy thử và tiêu chí nghiệm thu
 
 | Bước | Chủ trì và mã R | Minh chứng cần có |

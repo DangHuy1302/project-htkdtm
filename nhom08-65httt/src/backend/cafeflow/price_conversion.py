@@ -49,12 +49,8 @@ def ico_cents_per_lb_to_usd_per_kg(price: Decimal) -> Decimal:
     return _per_kg(price, KG_PER_POUND, price_scale=USD_PER_CENT)
 
 
-def convert_price_to_vnd_per_kg(
-    price: Decimal, *, currency: str, unit: str, price_type: str,
-    fx_vnd_per_usd: Decimal | None = None,
-) -> Decimal:
-    """Return the reference VND/kg for an already selected price and optional USD rate."""
-    _require_positive_decimal(price, code="invalid_price", label="Price")
+def validate_price_metadata(*, currency: str, unit: str, price_type: str) -> None:
+    """Validate the currency, unit and price type as a combination."""
     metadata = _UNIT_METADATA.get(unit) if isinstance(unit, str) else None
     if metadata is None:
         raise PriceConversionError("unsupported_unit", "Price unit is not supported.")
@@ -63,6 +59,15 @@ def convert_price_to_vnd_per_kg(
         raise PriceConversionError("unsupported_currency", "Currency does not match the price unit.")
     if price_type != expected_price_type:
         raise PriceConversionError("unsupported_price_type", "Price type does not match the price unit.")
+
+
+def convert_price_to_vnd_per_kg(
+    price: Decimal, *, currency: str, unit: str, price_type: str,
+    fx_vnd_per_usd: Decimal | None = None,
+) -> Decimal:
+    """Return the reference VND/kg for an already selected price and optional USD rate."""
+    _require_positive_decimal(price, code="invalid_price", label="Price")
+    validate_price_metadata(currency=currency, unit=unit, price_type=price_type)
 
     if fx_vnd_per_usd is not None:
         _require_positive_decimal(fx_vnd_per_usd, code="invalid_exchange_rate", label="VND/USD rate")
