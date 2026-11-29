@@ -60,6 +60,34 @@ class QualityIssue(models.Model):
         db_table = "raw_quality_issue"
 
 
+class NewsArticle(models.Model):
+    class QualityStatus(models.TextChoices):
+        VALID = "valid", "Đủ metadata"
+        PARTIAL = "partial", "Thiếu metadata tùy chọn"
+
+    source = models.ForeignKey(Source, on_delete=models.PROTECT, related_name="news_articles")
+    original_url = models.URLField(max_length=500)
+    title = models.CharField(max_length=500)
+    published_at = models.DateTimeField(null=True, blank=True)
+    collected_at = models.DateTimeField()
+    content_hash = models.CharField(max_length=64)
+    quality_status = models.CharField(max_length=12, choices=QualityStatus)
+    topic = models.CharField(max_length=100, blank=True)
+    content_excerpt = models.TextField(blank=True)
+
+    class Meta:
+        db_table = "news_article"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["source", "original_url"], name="news_source_url_identity"
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["-published_at"], name="news_published_at_idx"),
+            models.Index(fields=["source", "topic"], name="news_source_topic_idx"),
+        ]
+
+
 class PriceSeries(models.Model):
     class PriceType(models.TextChoices):
         INDICATOR = "indicator", "Chỉ báo"
