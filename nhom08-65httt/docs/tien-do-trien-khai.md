@@ -2,8 +2,8 @@
 
 - **Dự án** CafeFlow Market BI, Nhóm 8, lớp 65HTTT, học phần Hệ thống Kinh doanh thông minh.
 - **Nhóm trưởng** Bùi Đăng Huy.
-- **Cập nhật** Cuối buổi 28–29/11/2026, giờ Việt Nam. Chuẩn bị TH5 ngày 30/11/2026.
-- **Mốc bàn giao** `nhom08-65httt` tại `1c45f85504421fc24084633fa09fcf2399c53f44`, khớp `origin/nhom08-65httt` sau fetch (0 trước, 0 sau). Trước CF-DOC-002, Git chỉ báo `debug.log` chưa được theo dõi.
+- **Cập nhật** 30/11/2026, giờ Việt Nam. Hồ sơ bàn giao TH5.
+- **Mốc bàn giao** Nhánh `nhom08-65httt` tại `29272172255db9bd8bba31b3383c89e0a856ca42` (CF-008C), đồng bộ origin `0/0` tại lần fetch. **158/158 test repository đạt** trên bản mã này.
 
 ## Nhiệm vụ và minh chứng
 
@@ -17,47 +17,60 @@ Mã R là phạm vi mà nhiệm vụ CF đóng góp. Trạng thái nghiệm thu 
 | CF-002B.1 | Huy | R16–R17 | Tổng quan ở `/`, bảng giá ở `/market/`, điều hướng bằng named URL. HTTP, CSS, menu và Chrome 1440/390/320 px đã thử. Bốn phản hồi API trước/sau khớp từng byte. | [19c7b39][home] |
 | CF-DOC-001 | Huy | R16–R17 | Đã push nhật ký, bảng nghiệm thu và kịch bản demo sau khi đối chiếu đề cương, Git và mã. | [23c6274][doc1], [9115e49][doc2], [181db94][doc3] |
 | CF-SYNC-001 | Huy kiểm tra tích hợp. Hiệp, Hiếu, Trang thực hiện phần chuyên môn | R02–R07, R11, R15–R17 | Đồng bộ từ `181db94` đến `366d3dc`. Đã tích hợp collector XML VCB, model/migration FX, trang/API tỷ giá, nhóm Admin/Analyst và SQL đối chiếu ICO/FX. Kiểm thử tích hợp 17/17 đạt ở mốc này. | [366d3dc][sync], [PR #12][pr12], [PR #13][pr13], [PR #14][pr14] |
-| CF-003, mốc C | Hiếu | R14–R16 | Đặc tả n8n, Compose và hướng dẫn đã tích hợp. Compose đã qua `config --quiet` trong lần thử CF-002B.3. Lần kéo image n8n thất bại. Nhánh cá nhân có endpoint, test và cấu hình host nội bộ. | [584a427][n8nspec], [891a224][n8nrev], [ba46d28][n8n], [0f2386c][n8nreadme], [PR #15][pr15], [PR #16][pr16], [PR #17][pr17]. [91fe455][n8nendpoint] chưa vào nhánh nhóm. |
+| CF-003, mốc C | Hiếu | R14–R16 | Đặc tả n8n, Compose và hướng dẫn đã tích hợp. Compose đã qua `config --quiet` trong lần thử CF-002B.3. Lần kéo image n8n thất bại. Nhánh cá nhân có endpoint, test và cấu hình host nội bộ. | [584a427][n8nspec], [891a224][n8nrev], [ba46d28][n8n], [0f2386c][n8nreadme], [PR #15][pr15], [PR #16][pr16], [PR #17][pr17]. [91fe455][n8nendpoint] được tích hợp ở CF-SYNC-002. |
 | CF-002B.2 | Huy | R06, R16–R17 | KPI giá ICO Robustas hiện hành theo ngày hiệu lực. Giá, đơn vị và ngày khớp SQL KPI-01. | [936b21e][b2] |
 | CF-002B.3 | Huy | R06, R16–R17 | So hai quan sát hợp lệ liền nhau. SQL/API/giao diện khớp. 27/27 test sau rebase. | [7a90970][b3] |
 | CF-002B.4 | Huy | R04, R06, R16–R17 | Tình trạng nguồn, độ mới ICO và ba loại USD/VND. SQL/API khớp với cùng thời điểm tham chiếu. Ca ICO HTTP 404 vẫn hiển thị bản hợp lệ trước và ẩn lỗi nội bộ. 33/33 test. | [5e69436][b4] |
 | CF-002B.5 | Huy | R06, R16–R17 | SVG lịch sử, bảng chi tiết và lọc 30/90 ngày/toàn bộ. Dữ liệu thật khớp SQL/API. 41/41 test. | [99a9e9e][b5] |
 | CF-002B.6 | Huy | R04, R06, R16–R17 | Hoàn thiện nội dung và hiển thị nguồn khi thu gọn, thêm hai test tích hợp. 43/43 test, system check và kiểm tra migration đạt. HTTP trang, API, static và luồng tới đăng nhập CMS đạt. | [b464524][b6ui], [1c45f85][b6test] |
+| CF-DOC-002 | Huy | R16–R17 | Tổng kết buổi 28–29/11 và hồ sơ Tổng quan tại mốc 43/43 test. | `ead09bc` |
+| CF-SYNC-002 | Huy tích hợp phần Hiếu | R14–R17 | Nhận endpoint nội bộ ICO, workflow n8n 08:30 ICT và sửa cấu hình. 51/51 test. | `9bb9745`, PR #18–19 |
+| CF-007A | Huy | R08 | Quy đổi VND/kg, USD/tấn và US cents/lb bằng Decimal. 62/62 test. | `9190c24` |
+| CF-007B | Huy | R08 | Chi phí, chênh lệch VND và tỷ lệ, làm tròn ROUND_HALF_UP. 74/74 test. | `ebadc97` |
+| CF-007C | Huy | R08 | Chọn giá/FX hợp lệ, hiện hành, có truy vết và kiểm tra mốc hiệu lực. 86/86 test. | `5a907e3` |
+| CF-007C.1 | Huy | R08 | `historical_reference` mặc định, `current_planning` chọn tường minh. 94/94 test; ca lịch sử từ chối FX sai mốc. | `db76bdf` |
+| CF-SYNC-003 | Huy tích hợp phần Hiệp, Minh | R02–R06, R13, R17 | Nhận lịch sử ICO, collector giá/tin Giacaphe, từ điển và trang tin. 118/118 test với CF-002C.1. Tái hiện `/news/` trả 500 khi có bài vì thiếu route `news-detail`. | `8a02233`, PR #20–23/#25 |
+| CF-002C.1 | Huy | R07–R08, R17 | Trang thu mua có Admin/Analyst, CSRF và truy vết. Tính rồi hiển thị, chưa lưu kế hoạch/snapshot. | `cb63158` |
+| CF-002C.1a | Huy | R08, R17 | Hướng dẫn theo chế độ, ngày giờ lịch sử UTC+7 và tùy chọn ID nâng cao. Huy review desktop và mobile 390 × 616 px. 122/122 test. | `fee12ef` |
+| CF-008A | Huy | R09 | Ngưỡng giá tuyệt đối, đối chiếu bốn ca ICO thật. Điều kiện thỏa ngưỡng chưa xác định lần vừa vượt ngưỡng. 134/134 test. | `eb8773a` |
+| CF-008B | Huy | R09 | Đánh giá ngân sách theo số đồng đã tính, giữ mã lỗi upstream. Vượt 1 VND vẫn `met` dù tỷ lệ hiển thị 0,00%. 145/145 test. | `16f1353` |
+| CF-SYNC-004 | Huy tích hợp phần Hiếu, dùng SQL của Trang | R06, R11, R14–R17 | Compose đạt, sáu view và quyền BI kiểm tra trên DB test riêng. 145/145 test. | `794b1d7`, PR #26 |
+| CF-AUDIT-001 | Huy | R01–R17 | Audit chỉ đọc tại `794b1d7`. Đề xuất 15 ĐL, 2 CXN, 0 ĐNT. | Không có commit riêng |
+| CF-008C | Huy | R09 | Giá tính theo ngày lịch Việt Nam; FX/tin tính theo thời lượng thực. Phân biệt thiếu, lỗi, tương lai và chưa đặt ngưỡng; test tránh dùng dữ liệu thu sau mốc lịch sử. Đối chiếu ICO/VCB thật; giá Giacaphe/tin dùng fixture. 158/158 test. | `2927217` |
 
-## Kết quả Tổng quan tại HEAD bàn giao
+## Kết quả TH5 và nguồn minh chứng
 
-- Preview dùng dữ liệu thật gồm 110 giá ICO tháng 10/2026 cho 5 chuỗi và 52 tỷ giá hiện hành VCB. Robustas có 22 điểm từ 01–30/10, giá đầu 164,8700 và giá cuối 156,8400 US cents/lb. Hai điểm cuối là 155,4900 ngày 29/10 và 156,8400 ngày 30/10, tăng 1,3500 US cents/lb, tương đương 0,8682%.
-- Ba bộ lọc cho cùng 22 điểm trên bộ dữ liệu tháng 10. Fixture riêng của test chứa 517 quan sát hợp lệ, tạo 28 điểm ở 30 ngày, 87 ở 90 ngày và hiển thị 500 ở chế độ Toàn bộ kèm tổng 517. Fixture chỉ nằm trong CSDL test.
-- Tổng quan dùng 3 truy vấn. Lượt đọc ICO trả tối đa 30, 90 hoặc 500 hàng theo bộ lọc. Chế độ Toàn bộ vẫn cần PostgreSQL tính tổng và ngày đầu trên chuỗi hợp lệ. Tuổi dữ liệu và giá đối chiếu với SQL/API. Chưa kiểm tra trực quan desktop/mobile ở phiên bản cuối. Kiểm tra trình duyệt mốc CF-002A và CF-002B.1 là bằng chứng cho các phiên bản đó. [Kịch bản và môi trường](kich-ban-demo.md)
+- Preview 18092 có **205 quan sát ICO qua 41 ngày và 52 quan sát FX**. API ngày 30/11 trả Robustas 140,2700 US cents/lb ngày 26/11 và 136,2900 ngày 25/11; biến động +2,9202% theo SQL của audit. Tập **315 quan sát ICO qua 63 ngày từ tháng 9–11** thuộc CSDL kiểm chứng riêng trong hồ sơ Hiệp. Fixture 517 quan sát chỉ có ở bộ test. [Kịch bản demo](kich-ban-demo.md) · [Hồ sơ ICO](kiem-chung-ico.md)
+- Với ICO ID 205 và FX bán USD ID 52, khối lượng 1.000 kg và ngân sách 85.000.000 VND giả định cho chi phí 80.495.801 VND, chênh lệch −4.504.199 VND (−5,30%). CF-008A/B/C chỉ đánh giá điều kiện. Ngưỡng kiểm thử là giả định.
+- Hiếu báo Superset 4.1.2 healthy trên máy mình, có DB metadata riêng, giữ metadata qua restart, kết nối BI chặn ghi và đọc `auth_user`, một dataset và một chart thử, web/n8n hoạt động và 145/145 test ở mốc tương ứng. CF-SYNC-004 trực tiếp kiểm tra Compose và sáu view/quyền BI trên DB test riêng. Chưa xác minh máy Hiếu hoặc việc Trang truy cập. Cổng 8088 của Huy là stack riêng.
 
-## Đóng góp từ sau CF-DOC-001
+## Đóng góp từ sau CF-DOC-002
 
-Đếm theo phạm vi `181db94..1c45f85`. Commit thường được phân loại theo tệp thay đổi. SQL, cấu hình và test dưới `src/` nằm cùng nhóm kỹ thuật. Merge được đếm riêng theo số cha của commit, gồm merge nhánh cá nhân và các PR. Bảng không dùng số commit để tính tỷ lệ đóng góp.
+Bảng ghi đóng góp đã đối chiếu với mã, tài liệu hoặc kết quả kiểm thử. Không quy đổi số commit thành tỷ lệ đóng góp.
 
-| Thành viên | Kỹ thuật / tài liệu / merge | Đóng góp xác nhận và phần tiếp theo |
-| --- | --- | --- |
-| Bùi Đăng Huy | 6 / 0 / 0 | Các mốc CF-002B.2–B.6, SQL/API đối chiếu trên dữ liệu thật và bộ test 43 ca tại HEAD. Tiếp theo CF-007A, rồi CF-007B và CF-007C. |
-| Bùi Gia Hiếu | 3 / 3 / 7 | [bce18d6][roles], [122abbb][rolestest] thêm quyền và test, [ba46d28][n8n] thêm Compose, tài liệu và merge PR #13–17. `91fe455` nằm ngoài phép đếm nhánh nhóm. Tiếp theo endpoint/workflow, cấu hình môi trường, quyền đối tượng và API nghiệp vụ. |
-| Vũ Tuấn Hiệp | 4 / 0 / 6 | [PR #12][pr12] tích hợp parser/collector VCB, bảng FX, kiểm tra nạp lặp và trang/API. [28808f2][fxmarkup] thêm markup cho tỷ giá và test. Các merge trong lịch sử FX không đại diện sáu chức năng riêng. Tiếp theo chuẩn hóa nguồn, dữ liệu lỗi, lịch sử ICO và bàn giao view BI. |
-| Dương Quỳnh Trang | 3 / 2 / 0 | Trong CF-005, [e34ece5][sqlkpi], [89b80b3][sqlquality], [7dd19d0][sqlfx] là truy vấn SQL đối chiếu. [38cea00][bimap] và [366d3dc][sync] ghi mapping và hướng dẫn. Cần view/tài khoản chỉ đọc để dựng, đối chiếu và xuất ba dashboard. |
-| Lưu Tuấn Minh | 0 / 0 / 0 | [8ad4843][news] trước CF-DOC-001 là đặc tả giao diện tin/cảnh báo. Chưa thấy commit mới của Minh trong nhánh đã fetch. Tiếp theo UI và QA khi có tin sạch, API, tài khoản và hợp đồng cảnh báo. |
+| Thành viên | Đóng góp đã xác nhận |
+| --- | --- |
+| Bùi Đăng Huy | Service và giao diện thu mua, ba service đánh giá cảnh báo, đồng bộ và audit. Các mốc và số test nằm trong bảng trên. |
+| Bùi Gia Hiếu | Endpoint và workflow n8n ICO `91fe455`, `fe20f65`, `001e6e0`. PR #26 thêm Superset (`13eca0a`), quyền/kết nối BI (`6fa85b1`) và hướng dẫn bàn giao (`9063c23`). |
+| Vũ Tuấn Hiệp | `045809c`, `fba2ee4` cho lịch sử ICO và PDF tháng hiện hành; `4e28902`, `a6b85df` cho collector HTML/RSS; `a332f59` cho từ điển dữ liệu. |
+| Dương Quỳnh Trang | `8da462d` thêm DDL sáu view, `1c76d15` cập nhật đặc tả, `e675cb6` và `7ca07cf` thêm truy vấn, `931e03b` thiết kế dataset/chart/filter/layout. |
+| Lưu Tuấn Minh | `7ea566c` thêm trang danh sách tin có tìm kiếm, lọc và phân trang. Trang có bài còn lỗi thiếu route chi tiết. |
 
 ## Việc còn mở theo người phụ trách
 
-| Chủ trì | Việc cần giải quyết | Bằng chứng cuối buổi |
-| --- | --- | --- |
-| Hiệp, Huy phối hợp R01 | Chốt quyền nguồn, lịch sử ICO tối thiểu ba tháng, collector Giacaphe và tin. Chốt bản sửa thật, bộ 20 mẫu chất lượng và view BI. | Hai tháng trong hồ sơ cũ, một tháng trong preview hiện tại. URL kho tháng 11 trả HTTP 404 ở lần chạy và lần GET kiểm tra ngày 29/11. Collector Giacaphe và tin chưa có trên nhánh nhóm. |
-| Hiệp và Trang, Hiếu hỗ trợ quyền | Bàn giao view theo grain, quyền đọc PostgreSQL và kết nối Superset trước khi dựng dashboard. | Nhánh nhóm có SQL SELECT đối chiếu, chưa có DDL view BI hoặc file dashboard xuất. Superset riêng trả HTTP đến trang đăng nhập. Kiểm tra metadata chỉ đọc thấy 0 dashboard hoặc kết nối mang tên CafeFlow. |
-| Hiếu, Hiệp phối hợp R14 | Tích hợp và kiểm thử endpoint, host Compose, workflow, lịch, retry, khóa và 7 ngày log. Rà `.dockerignore` tại build context `src/`. | `91fe455` có endpoint/test và thêm host `web` trên nhánh cá nhân. Nhánh nhóm có cấu hình dịch vụ n8n nhưng chưa có image/container/volume n8n thực tế trong lần kiểm kê. Tệp ignore nằm dưới `src/backend/`, không nằm tại context `src/`. |
-| Hiếu | Kiểm tra vòng đời web, phân quyền và API nghiệp vụ. | Container cũ thoát 137 với `OOMKilled=false`, nguyên nhân chưa xác minh. API giá/FX công khai chỉ đọc. Có test Admin/Analyst, Wagtail và CSRF, chưa có CRUD nghiệp vụ/quyền theo đối tượng. |
-| Huy và Minh, Hiếu cấp API | Chốt hợp đồng thao tác cảnh báo, API tin/cảnh báo và ca QA. | Có đặc tả và test nền tảng. Chưa có form trạng thái lưu và đọc lại qua API. |
+| Chủ trì | Phụ thuộc và việc tiếp theo |
+| --- | --- |
+| Huy | Chốt snapshot và API với Hiếu, kỳ so sánh, ngưỡng vận hành và khóa chống lặp cho cảnh báo. AI cần quyền nguồn, tập đánh giá và rubric. |
+| Hiếu | Xác minh tài khoản/quyền Superset của Trang. Làm model/API kế hoạch và snapshot, rồi API tin, model/API cảnh báo, quyền đối tượng, API nguồn/run và n8n đa nguồn. |
+| Hiệp | Chốt điều khoản và kỳ công bố, kiểm chứng Giacaphe giá/tin, chuẩn bị 20 mẫu giá/FX và báo cáo raw, revision, dòng lỗi. |
+| Trang | Kiểm tra quyền Superset, dựng Thị trường và Chất lượng, đối chiếu ba KPI và xuất cấu hình. Dashboard Thu mua chờ dữ liệu kế hoạch/cảnh báo. |
+| Minh | Sửa mapping `NewsArticle` và route chi tiết. Nối API tin và xử lý cảnh báo sau khi Hiếu bàn giao; thêm ca UI và hỗ trợ QA AI. |
 
 ## Bàn giao trước TH5 ngày 30/11/2026
 
-1. Dùng preview chính `18089` tại `1c45f85`, dự phòng `18088` tại `99a9e9e`. Hai bản cùng dùng PostgreSQL kiểm thử, nên dự phòng này thay thế lỗi tiến trình web, còn sự cố CSDL dùng quy trình dựng riêng trong [kịch bản demo](kich-ban-demo.md).
-2. Chốt người trình bày và chạy thử luồng Tổng quan → Thị trường → API/SQL, FX và trạng thái nguồn lỗi. Chụp màn hình sạch thông tin nhạy cảm, ghi SHA/test/giới hạn và kiểm tra danh sách nộp theo [README giảng viên](../../README.md). Các luồng dự kiến chỉ minh họa qua đặc tả.
-3. Sau phần chuẩn bị TH5, Huy bắt đầu **CF-007A — Service quy đổi đơn vị giá**, tiếp theo **CF-007B** và **CF-007C**. Giữ ba mốc riêng, chốt phạm vi hai mốc sau trước khi viết mã.
-4. Trước R08, chốt với Hiệp và Hiếu đơn vị/cặp tiền, loại FX và quy tắc chọn theo ngày hiệu lực, Decimal/làm tròn, dữ liệu thiếu hoặc cũ, mẫu tính tay, snapshot giá/FX và quyền chủ sở hữu. Trước R09, chốt ngưỡng, độ mới theo nguồn, dấu vết chứng cứ, khóa sự kiện và hành động cập nhật đồng thời. Trước R10, chốt quyền lưu/gửi tin, taxonomy, schema JSON và tập đánh giá 20 tin phát triển/40 tin kiểm thử. Trước R12, chốt KPI do mã tính, kỳ dữ liệu, evidence ID/URL, xử lý thiếu nguồn và bộ 20 tình huống với Minh. [Kế hoạch triển khai](ke-hoach-trien-khai.md)
+1. Dùng 18092 cho thị trường và thu mua. Cổng 18090 chỉ dự phòng thị trường; cả hai dùng cùng PostgreSQL.
+2. Trình bày cảnh báo bằng kết quả và test CF-008A/B/C. Chỉ đưa Superset và tin vào demo trực tiếp khi người phụ trách xác minh môi trường và dữ liệu.
+3. Ghi SHA, URL, người trình bày và kết quả diễn tập. Giữ nguyên preview, volume và phân công. [Kịch bản demo](kich-ban-demo.md) · [README giảng viên](../../README.md)
 
 [ico]: https://github.com/DangHuy1302/project-htkdtm/commit/f63ee2e
 [handoff]: https://github.com/DangHuy1302/project-htkdtm/commit/c33dae6
@@ -85,11 +98,3 @@ Mã R là phạm vi mà nhiệm vụ CF đóng góp. Trạng thái nghiệm thu 
 [b5]: https://github.com/DangHuy1302/project-htkdtm/commit/99a9e9e
 [b6ui]: https://github.com/DangHuy1302/project-htkdtm/commit/b464524
 [b6test]: https://github.com/DangHuy1302/project-htkdtm/commit/1c45f85
-[roles]: https://github.com/DangHuy1302/project-htkdtm/commit/bce18d6
-[rolestest]: https://github.com/DangHuy1302/project-htkdtm/commit/122abbb
-[fxmarkup]: https://github.com/DangHuy1302/project-htkdtm/commit/28808f2
-[sqlkpi]: https://github.com/DangHuy1302/project-htkdtm/commit/e34ece5
-[sqlquality]: https://github.com/DangHuy1302/project-htkdtm/commit/89b80b3
-[sqlfx]: https://github.com/DangHuy1302/project-htkdtm/commit/7dd19d0
-[bimap]: https://github.com/DangHuy1302/project-htkdtm/commit/38cea00
-[news]: https://github.com/DangHuy1302/project-htkdtm/commit/8ad4843
