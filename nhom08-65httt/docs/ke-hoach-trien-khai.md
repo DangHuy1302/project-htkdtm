@@ -30,7 +30,7 @@ Nhánh hiện tại dùng tiền tố bảng `raw_` và `dw_` cho luồng ICO. H
 | Đề xuất route dưới `/api/v1/` | Hợp đồng |
 | --- | --- |
 | `GET/POST plans/`, `GET/PATCH plans/{id}/` | Tên, hàng hóa, ngày kế hoạch, `quantity_kg`, `budget_vnd`. Backend lấy chủ sở hữu từ session. Analyst cập nhật kế hoạch theo quyền đối tượng. |
-| `GET/POST plans/{id}/scenarios/` | POST `price_observation_id`, `fx_observation_id` khi cần; trả `id`, `revision`, snapshot và `reference_cost_vnd`, `budget_delta_vnd`, `over_budget`. Chọn FX có hiệu lực tương ứng và lưu loại tỷ giá. |
+| `GET/POST plans/{id}/scenarios/` | POST `price_observation_id`, `fx_observation_id` khi cần; trả `id`, `revision`, snapshot và `reference_cost_vnd`, `budget_delta_vnd`, `budget_delta_pct`, `over_budget`. Chọn FX có hiệu lực tương ứng và lưu loại tỷ giá. |
 | `GET news/`, `GET news/{id}/`, `GET briefs/`, `GET briefs/{id}/` | Lọc tin theo `q`, `source`, `topic`, `published_from`, `published_to`. Tin trả nguồn, ngày đăng, excerpt, chủ đề, trạng thái phân tích và chứng cứ được phép xem. Bản tin trả kỳ, KPI đầu vào, nhận định và `evidence_ids`, kèm tập bằng chứng. |
 | `GET alerts/`, `GET alerts/{id}/`, `GET/POST alerts/{id}/actions/` | Chi tiết gồm `priority`, `reason`, `evidence`, `status`, `allowed_transitions`, `assignee`, `version`. POST gồm `status`, `note`, `expected_version`, `request_id`; cập nhật và ghi lịch sử trong một giao dịch. Đề xuất `open → in_progress → resolved`, ghi chú bắt buộc khi xử lý xong. |
 | `GET collection-runs/`, `GET collection-runs/{id}/` | Run, HTTP, thời điểm và số đếm; raw và dòng lỗi giới hạn Admin. Endpoint điều phối riêng cho n8n dùng token từ biến môi trường; khóa URL nguồn theo cấu hình. |
@@ -54,6 +54,19 @@ Module `cafeflow.price_conversion` dùng Python chuẩn. App kế hoạch có th
 - Phép tính dùng context riêng 34 chữ số có nghĩa, `ROUND_HALF_EVEN`. Tích trên dữ liệu theo độ chính xác schema hiện tại là chính xác. Giá ICO quy đổi sang VND/kg áp dụng FX trước phép chia cuối để tránh làm tròn trung gian. Service trả giá chưa lượng tử hóa theo số lẻ tiền tệ. Quy tắc làm tròn chi phí và ngân sách thuộc CF-007B.
 - `PriceConversionError` kế thừa `ValueError` và có thuộc tính `code`. Mã lỗi gồm `invalid_price`, `invalid_exchange_rate`, `missing_exchange_rate`, `unsupported_currency`, `unsupported_unit`, `unsupported_price_type` và `conversion_out_of_range`. API của Hiếu sẽ ánh xạ mã vào lỗi trường nhập phù hợp.
 - Lớp gọi truyền `PriceObservation.value`, `PriceSeries.currency/unit/price_type` và `ExchangeRateObservation.value` của cặp VND/USD đã chọn. Giữ ID quan sát, loại FX, thời điểm hiệu lực và phiên bản trong snapshot kịch bản. Việc chọn quan sát và kiểm tra độ mới thuộc CF-007C. Service chỉ tính giá tham chiếu theo đầu vào đã chọn.
+
+## Hợp đồng tính chi phí và ngân sách CF-007B
+
+Quy tắc làm tròn dưới đây là đề xuất cho phiên bản đầu của R08. Cần thống nhất với Hiếu trước khi tích hợp API và lưu snapshot. Module Python thuần `cafeflow.procurement_cost` có hai hàm:
+
+- `calculate_procurement_cost(quantity_kg=…, budget_vnd=…, reference_price_vnd_per_kg=…)` nhận ba giá trị `Decimal` hữu hạn, lớn hơn 0. Có thể dùng khối lượng thập phân. Ngân sách phải biểu diễn số đồng nguyên, kể cả khi phần thập phân chỉ chứa số 0. Hàm trả ngân sách ở số đồng nguyên.
+- `calculate_procurement_cost_from_price(quantity_kg=…, budget_vnd=…, price=…, currency=…, unit=…, price_type=…, fx_vnd_per_usd=…)` gọi CF-007A rồi tính chi phí. Lỗi `PriceConversionError` và mã lỗi CF-007A được giữ nguyên.
+
+Hai hàm trả dataclass bất biến `ProcurementCost` gồm `quantity_kg`, `reference_price_vnd_per_kg`, `budget_vnd`, `reference_cost_vnd`, `budget_delta_vnd`, `budget_delta_pct` dạng Decimal và `over_budget` dạng bool. Context tiền riêng dùng 34 chữ số có nghĩa. Phép nhân dùng đủ precision để giữ tích trước khi làm tròn. Chi phí là khối lượng nhân giá tham chiếu, làm tròn tới 1 đồng bằng `ROUND_HALF_UP`. Chênh lệch là chi phí đã làm tròn trừ ngân sách, rồi chia ngân sách và nhân 100 để tính tỷ lệ. Tỷ lệ giữ chữ số đệm khi chia và làm tròn tới hai chữ số thập phân bằng `ROUND_HALF_UP`.
+
+`budget_delta_vnd` dương, bằng 0 hoặc âm tương ứng với vượt, bằng hoặc dưới ngân sách. `over_budget` chỉ đúng khi chênh lệch tiền dương, kể cả khi tỷ lệ hiển thị là `0.00`%. Chênh lệch âm biểu thị chi phí tham chiếu thấp hơn ngân sách.
+
+`ProcurementCostError` có `code` và `field` để API ánh xạ lỗi. Các mã gồm `invalid_quantity_kg`, `invalid_budget_vnd`, `invalid_reference_price`, `fractional_budget_vnd` và `calculation_out_of_range`. API kiểm tra kiểu nhập và serialize Decimal dưới dạng chuỗi, với chi phí và chênh lệch tiền tính theo đồng nguyên, tỷ lệ giữ hai số lẻ. Snapshot giữ giá quy đổi trước làm tròn, ID/phiên bản quan sát, FX và kết quả. Chọn quan sát thuộc CF-007C, lưu snapshot thuộc CF-007D và sử dụng cờ cho cảnh báo thuộc CF-008B.
 
 ## Thứ tự chạy thử và tiêu chí nghiệm thu
 
