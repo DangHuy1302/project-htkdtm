@@ -20,19 +20,25 @@ if (-not (Test-Path -LiteralPath .env)) {
     $cafeSecret = [Guid]::NewGuid().ToString('N') + [Guid]::NewGuid().ToString('N')
     $cafeDbPassword = [Guid]::NewGuid().ToString('N')
     $cafeN8nToken = [Guid]::NewGuid().ToString('N') + [Guid]::NewGuid().ToString('N')
+    $supersetSecret = [Guid]::NewGuid().ToString('N') + [Guid]::NewGuid().ToString('N')
+    $supersetMetaPass = [Guid]::NewGuid().ToString('N')
+    $supersetBiPass = [Guid]::NewGuid().ToString('N')
     (Get-Content -LiteralPath .env.example) |
         ForEach-Object {
             $_ -replace '^DJANGO_SECRET_KEY=$', "DJANGO_SECRET_KEY=$cafeSecret" `
                -replace '^POSTGRES_PASSWORD=$', "POSTGRES_PASSWORD=$cafeDbPassword" `
-               -replace '^N8N_INTERNAL_TOKEN=$', "N8N_INTERNAL_TOKEN=$cafeN8nToken"
+               -replace '^N8N_INTERNAL_TOKEN=$', "N8N_INTERNAL_TOKEN=$cafeN8nToken" `
+               -replace '^SUPERSET_SECRET_KEY=$', "SUPERSET_SECRET_KEY=$supersetSecret" `
+               -replace '^SUPERSET_META_PASSWORD=$', "SUPERSET_META_PASSWORD=$supersetMetaPass" `
+               -replace '^SUPERSET_BI_DB_PASSWORD=$', "SUPERSET_BI_DB_PASSWORD=$supersetBiPass"
         } |
         Set-Content -LiteralPath .env -Encoding Ascii
 }
 ```
 
-*(Nếu đã có `.env` từ các mốc trước, bổ sung thêm `N8N_PORT=5678` và một chuỗi ngẫu nhiên cho `N8N_INTERNAL_TOKEN=` vào `.env` cũ, giữ nguyên `DJANGO_SECRET_KEY` và `POSTGRES_PASSWORD` của volume hiện tại.)*
+*(Nếu đã có `.env` từ các mốc trước, bổ sung `N8N_PORT=5678`, `N8N_INTERNAL_TOKEN=` và các biến `SUPERSET_*` theo `.env.example` vào `.env` cũ — bắt buộc có `SUPERSET_SECRET_KEY` và `SUPERSET_META_PASSWORD`, giữ nguyên `DJANGO_SECRET_KEY` và `POSTGRES_PASSWORD` của volume hiện tại.)*
 
-Quay lại thư mục gốc repository và làm theo [kịch bản dựng web/db](docs/kich-ban-demo.md#1-chuẩn-bị-webdb-bằng-compose-nếu-cần). Quy trình dùng Git snapshot sạch và truyền `.env` ngoài build context. `src/backend/.dockerignore` hiện chưa áp dụng cho build context `src/`.
+Quay lại thư mục gốc repository và làm theo [kịch bản dựng web/db](docs/kich-ban-demo.md#1-chuẩn-bị-webdb-bằng-compose-nếu-cần). Quy trình dùng Git snapshot sạch và truyền `.env` ngoài build context; tệp `src/.dockerignore` đã được đặt ở build context `src/`.
 
 Sau khi dựng web/db bằng kịch bản đó, dùng biến `$compose` đã đặt để khởi tạo hoặc kiểm thử quyền trên môi trường demo được phép thay đổi:
 
@@ -44,7 +50,7 @@ docker compose @compose exec -T web python manage.py test accounts --noinput
 - Mở Tổng quan tại `/`. Bảng giá ICO ở `/market/`, tỷ giá ở `/market/exchange-rates/`, API ở `/api/v1/prices/` và `/api/v1/exchange-rates/`. `/cms/` mở trang đăng nhập Wagtail khi chưa có phiên. Dùng hostname/cổng của môi trường đã chọn.
 - Thu thập một tháng bằng `collect_ico --month YYYY-MM`; nạp ba tháng liền kề bằng `collect_ico --months 3`. Tháng hiện tại dùng PDF `I-CIP.pdf`, tháng trước dùng URL archive; tháng tương lai bị từ chối. URL archive tháng 11/2026 trả HTTP 404, trong khi PDF hiện hành trả 200. Dùng thêm `collect_vcb` để nạp tỷ giá.
 - VCB XML lưu bản gốc và từng loại tỷ giá trong `dw_fx_observation`. API hỗ trợ lọc `currency`, `rate_type`. Kiểm tra `unchanged_rates` khi nạp lặp cùng mẫu. Tệp SQL chống trùng nằm trong [kiem-tra-vcb.sql](src/database/kiem-tra-vcb.sql).
-- Compose khai báo dịch vụ n8n, cổng mặc định 5678 và volume `n8n-data`. Lần kiểm kê 29/11 chưa có runtime n8n đã xác minh. Endpoint và cấu hình host nội bộ ở nhánh cá nhân của Hiếu. Superset đang chạy riêng và chưa có bằng chứng kết nối hoặc dashboard CafeFlow đầy đủ.
+- Compose khai báo 4 dịch vụ chạy thường trực (`db`, `web`, `n8n` ở cổng `5678` và `superset` ở cổng `8088`) cùng one-shot `superset-db-init`.
 
 ### Điều phối thu thập ICO bằng n8n
 
@@ -53,6 +59,42 @@ docker compose @compose exec -T web python manage.py test accounts --noinput
 3. Mở **Workflows → Import from File**, chọn [ico-daily-collection.json](src/n8n/workflows/ico-daily-collection.json), kiểm tra node `Trigger ICO Collector` đã chọn đúng credential `CafeFlow Internal Token`.
 4. Bấm **Test workflow** để kiểm thử chạy thủ công (gọi `POST http://web:8000/api/v1/internal/collectors/ico/`), sau đó bật **Active** để tự động thu thập hằng ngày lúc `08:30` (`Asia/Ho_Chi_Minh`).
 5. Theo dõi nhật ký thành công/lỗi tại mục **Executions** của n8n và đối chiếu lại trong PostgreSQL bằng `src/database/kiem-tra-ico.sql`. Nếu có phiên collector khác đang giữ khóa advisory lock `813001`, backend trả `409` (`collection_locked`) và n8n dừng với trạng thái lỗi rõ ràng mà không chạy chồng.
+
+### Khởi tạo và bàn giao Apache Superset (BI)
+
+- **Yêu cầu môi trường:** Docker Desktop (Linux containers), cổng `8088` còn trống (hoặc đổi `SUPERSET_PORT` trong `.env`), đã khai báo đủ `SUPERSET_SECRET_KEY`, `SUPERSET_META_PASSWORD`, `SUPERSET_ADMIN_USERNAME`, `SUPERSET_ADMIN_PASSWORD`, `SUPERSET_BI_DB_PASSWORD` và tài khoản dựng dashboard `SUPERSET_ANALYST_*` trong `.env` cục bộ (không commit `.env`).
+- **Khởi động & khởi tạo metadata/tài khoản:**
+  ```powershell
+  Set-Location .\nhom08-65httt\src
+  docker compose up -d --build
+  docker compose ps
+  ```
+  `superset-db-init` tạo role/DB metadata riêng `superset_meta` (không có quyền `CONNECT` vào DB nghiệp vụ `cafeflow`). Container `superset` (`apache/superset:4.1.2` + `psycopg2-binary`) tự chạy `superset db upgrade`, `superset init`, tạo admin nếu chưa có và đăng ký kết nối + tài khoản BI qua `bootstrap_bi.py`. Chờ cột `STATUS` của `superset` báo `(healthy)`.
+- **Áp dụng reporting views & tạo tài khoản PostgreSQL chỉ đọc (trên DB kiểm thử/đã sao lưu):**
+  ```powershell
+  docker compose exec -T web python manage.py migrate --noinput
+  Get-Content -LiteralPath .\database\reporting-views-bi.sql |
+      docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+  Get-Content -LiteralPath .\database\kiem-tra-reporting-views.sql |
+      docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+  $biUser = ((Get-Content -LiteralPath .env | Where-Object { $_ -match '^SUPERSET_BI_DB_USER=' }) | Select-Object -First 1).Substring('SUPERSET_BI_DB_USER='.Length)
+  $biPass = ((Get-Content -LiteralPath .env | Where-Object { $_ -match '^SUPERSET_BI_DB_PASSWORD=' }) | Select-Object -First 1).Substring('SUPERSET_BI_DB_PASSWORD='.Length)
+  $pgDb = ((Get-Content -LiteralPath .env | Where-Object { $_ -match '^POSTGRES_DB=' }) | Select-Object -First 1).Substring('POSTGRES_DB='.Length)
+  Get-Content -LiteralPath .\database\setup-bi-readonly.sql |
+      docker compose exec -T -e BI_USER="$biUser" -e BI_PASS="$biPass" -e APP_DB="$pgDb" db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v bi_user="$BI_USER" -v bi_pass="$BI_PASS" -v app_db="$APP_DB"'
+  ```
+  Role `cafeflow_bi_ro` không phải superuser; chỉ có `CONNECT` trên `cafeflow`, `USAGE` trên `reporting` và `SELECT` trên 6 reporting views, không có quyền ghi/DDL hay đọc `auth_user`. Nếu trước đó `superset` khởi động trước khi chạy script, chỉ cần chạy lại `docker compose restart superset` (hoặc giữ nguyên vì `bootstrap_bi.py` đã cấu hình sẵn `CafeFlow PostgreSQL (BI Read-Only)` với `allow_dml=False`).
+- **Tài khoản người dựng dashboard (Trang) & URL truy cập nội bộ:**
+  - Tài khoản tạo qua `SUPERSET_ANALYST_USERNAME` / `SUPERSET_ANALYST_PASSWORD` được gán role `Alpha` + `sql_lab` (tạo dataset, chart, dashboard và truy vấn `SELECT`, không giữ quyền `Admin` hệ thống). Mật khẩu gửi qua kênh riêng, tuyệt đối không đưa lên GitHub.
+  - Trên máy chạy Compose: mở `http://127.0.0.1:8088/` (`SUPERSET_BIND_HOST=127.0.0.1`).
+  - Cho Trang truy cập từ máy khác (chưa có Docker): ưu tiên kết nối qua mạng riêng/tunnel an toàn (SSH port-forward `8088` hoặc Tailscale/ZeroTier tới cổng `8088`), hoặc trong mạng LAN tin cậy đặt tạm `SUPERSET_BIND_HOST=<IP-LAN>` trong `.env` cục bộ và mở cổng `8088` nội bộ; **không mở cổng PostgreSQL `5432` ra ngoài**.
+- **Export/Import & khởi động lại không mất metadata:**
+  - Xuất/nhập cấu hình dashboard trên giao diện Superset (**Dashboards → Export / Settings → Import Dashboards**), kiểm tra không kèm thông tin đăng nhập DB trước khi lưu vào repo.
+  - Dừng/chạy lại bằng `docker compose stop` / `docker compose start` hoặc `docker compose restart superset` (metadata nằm trong volume `postgres-data` và `superset-home`; **không** chạy `docker compose down -v`).
+- **Lỗi thường gặp & giới hạn hiện tại:**
+  - Cổng `8088` bị chiếm → dừng dịch vụ cũ hoặc đổi `SUPERSET_PORT` trong `.env`.
+  - Lỗi thiếu bảng `news_article` khi chạy `reporting-views-bi.sql` → chạy `manage.py migrate` trước.
+  - Các view `v_latest_exchange_rates`, `v_news_quality_by_source` có `0` dòng nếu chưa chạy `collect_vcb` / `collect_giacaphe_news` (chỉ dùng dữ liệu thật). Các dashboard chính thức (`R11`) vẫn do Trang phụ trách dựng trên môi trường này.
 
 ## 2. Giới thiệu
 
@@ -120,7 +162,9 @@ Các đường dẫn dưới đây đều tính từ thư mục nhóm `nhom08-65
 | `docs/` | Đề cương, đặc tả, tài liệu kiểm thử và báo cáo |
 | `src/backend/` | Django/Wagtail, API, migration, collector và template trong từng app |
 | `src/frontend/` | Thư mục giữ cấu trúc học phần |
-| `src/database/` | SQL đối chiếu và tài liệu BI |
+| `src/database/` | SQL đối chiếu, tạo reporting views và phân quyền chỉ đọc BI |
+| `src/n8n/` | Workflow xuất của n8n (`ico-daily-collection.json`) |
+| `src/superset/` | Dockerfile, cấu hình và script khởi tạo kết nối Superset |
 
 ## 8. Tài liệu liên quan
 
