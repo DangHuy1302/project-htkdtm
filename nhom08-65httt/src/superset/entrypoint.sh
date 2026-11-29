@@ -2,20 +2,23 @@
 set -eu
 
 superset db upgrade
+superset init
 
 if [ -n "${SUPERSET_ADMIN_USERNAME:-}" ] && [ -n "${SUPERSET_ADMIN_PASSWORD:-}" ]; then
   python - <<'PY'
 import os
-from superset import app, security_manager
+from superset.app import create_app
 
 username = os.environ["SUPERSET_ADMIN_USERNAME"]
 password = os.environ["SUPERSET_ADMIN_PASSWORD"]
 email = os.environ.get("SUPERSET_ADMIN_EMAIL") or f"{username}@cafeflow.local"
 
-with app.app_context():
-    if security_manager.find_user(username=username) is None:
-        admin_role = security_manager.find_role("Admin")
-        security_manager.add_user(
+flask_app = create_app()
+with flask_app.app_context():
+    sm = flask_app.appbuilder.sm
+    if sm.find_user(username=username) is None:
+        admin_role = sm.find_role("Admin")
+        sm.add_user(
             username=username,
             first_name="CafeFlow",
             last_name="Admin",
@@ -29,7 +32,7 @@ with app.app_context():
 PY
 fi
 
-superset init
+python /app/bootstrap_bi.py
 
 exec gunicorn \
   --bind "0.0.0.0:8088" \
