@@ -2,7 +2,7 @@
 
 Người phụ trách: Bùi Gia Hiếu  
 Phạm vi theo đề cương: `R14` (Lịch n8n), `R15` (Môi trường Docker), `R16` (Tài liệu)  
-Tình trạng hiện tại: Tài liệu thiết kế và hợp đồng tích hợp cho **Mốc C**. Mã nguồn `compose.yaml`, endpoint nội bộ và workflow n8n chưa được triển khai; mọi thành viên dùng tài liệu này làm căn cứ chung khi phối hợp trên nhánh `nhom08-65httt`.
+Tình trạng hiện tại: Đã triển khai đầy đủ mã nguồn cho **Mốc C** (`C1`–`C3`) và kiểm thử trên Docker Compose cục bộ (`db`, `web`, `n8n`). Nhật ký chạy tự động hằng ngày lúc `08:30` (`Asia/Ho_Chi_Minh`) sẽ tích lũy dần qua các ngày để đáp ứng mốc ≥ 7 ngày log của `R14`.
 
 ---
 
@@ -20,10 +20,11 @@ Tình trạng hiện tại: Tài liệu thiết kế và hợp đồng tích h�
 
 | Loại | Đường dẫn | Mục đích |
 | --- | --- | --- |
-| Tệp dùng chung (sửa) | `nhom08-65httt/src/compose.yaml` | Thêm dịch vụ `n8n`, volume `n8n-data` và truyền `N8N_INTERNAL_TOKEN` vào dịch vụ `web` |
+| Tệp dùng chung (sửa) | `nhom08-65httt/src/compose.yaml` | Thêm dịch vụ `n8n`, volume `n8n-data`, biến `N8N_INTERNAL_TOKEN` và `DJANGO_ALLOWED_HOSTS` (thêm host `web`) cho dịch vụ `web` |
 | Tệp dùng chung (sửa) | `nhom08-65httt/src/.env.example` | Thêm `N8N_PORT=5678` và `N8N_INTERNAL_TOKEN=` (giá trị rỗng, không chứa khóa thật) |
 | Tệp dùng chung (sửa) | `nhom08-65httt/src/backend/cafeflow/urls.py` | Đăng ký route `POST /api/v1/internal/collectors/ico/` |
 | Tài liệu nhóm (sửa) | `nhom08-65httt/README.md` | Bổ sung hướng dẫn khởi động `n8n`, cấu hình credential và import workflow |
+| Tệp mới (cấu hình) | `nhom08-65httt/src/.dockerignore` | Loại `.env`, `.env.*`, `n8n/`, `database/`, `__pycache__/`, dữ liệu tải thử khỏi build context `src/` |
 | Tệp mới (backend) | `nhom08-65httt/src/backend/market/internal_views.py` | View DRF nội bộ xác thực token và gọi `collect_ico` |
 | Tệp mới (kiểm thử) | `nhom08-65httt/src/backend/market/tests/test_internal_ico.py` | Bộ test tự động kiểm tra xác thực, tham số, khóa chạy chồng và lỗi nguồn |
 | Tệp mới (n8n) | `nhom08-65httt/src/n8n/workflows/ico-daily-collection.json` | Cấu hình workflow n8n đã xuất (không chứa token/credential thật) |
@@ -128,11 +129,12 @@ Phản hồi lỗi thống nhất theo quy ước trong [ke-hoach-trien-khai.md]
   - `Schedule Trigger`: chạy hằng ngày lúc **08:30** (`Asia/Ho_Chi_Minh`).
   - `Manual Trigger`: giữ song song để chạy thủ công khi kiểm thử hoặc demo.
 - **Xác thực trong n8n:** tạo Credential kiểu **Header Auth** trên giao diện n8n (tên `CafeFlow Internal Token`, Header Name `X-Internal-Token`, Value lấy từ `N8N_INTERNAL_TOKEN` trong `.env` cục bộ). Tệp JSON xuất vào Git không chứa giá trị secret.
-- **Node `HTTP Request` gọi backend:**
+- **Node `HTTP Request` gọi backend (`Trigger ICO Collector`):**
   - Method: `POST`
   - URL: `http://web:8000/api/v1/internal/collectors/ico/`
   - Timeout: `60000` ms (bao phủ `timeout=(5, 15)` và `Retry(total=2)` của `download_pdf` bên trong Django).
-  - Retry khi lỗi: tối đa `2` lần, giãn cách `5000` ms cho lỗi kết nối hoặc HTTP `502`/`503`/`504`; **không retry** khi nhận `400`, `403`, `409`, `503`.
+  - `neverError: true`, `fullResponse: true`: nhận đầy đủ `statusCode` và `body` để node `Check ICO Result` rẽ nhánh.
+  - Retry khi lỗi kết nối: `retryOnFail: true`, `maxTries: 3`, `waitBetweenTries: 5000` ms cho lỗi mạng; không retry lại các mã `400`, `403`, `409`, `503` (các mã lỗi HTTP đi vào node `Fail With Collector Error`).
 - **Kiểm tra trạng thái & ghi log hai lớp:**
   - Trên n8n: node kiểm tra phản hồi xác nhận HTTP `200` và `status == "succeeded"` để lịch sử *Executions* phân tách rõ ca thành công và ca lỗi.
   - Trên PostgreSQL: đối chiếu qua `raw_collection_run`, `raw_quality_issue`, `raw_document` bằng [kiem-tra-ico.sql](../src/database/kiem-tra-ico.sql).
@@ -152,8 +154,9 @@ Phản hồi lỗi thống nhất theo quy ước trong [ke-hoach-trien-khai.md]
 
 ## 7. Checklist hoàn thành Mốc C
 
-- [ ] `n8n` khởi động được cùng `db` và `web` qua Docker Compose, `.env.example` không chứa khóa thật.
-- [ ] Endpoint `POST /api/v1/internal/collectors/ico/` chặn truy cập thiếu/sai token (`403`/`503`), chặn URL tự do (`400`) và trả `409` khi trùng khóa `813001`.
-- [ ] Bộ test tự động endpoint nội bộ và `manage.py check` đạt toàn bộ.
-- [ ] Workflow n8n chạy thành công cả thủ công và theo lịch hằng ngày `08:30`, lưu log lỗi/thành công và giữ dữ liệu qua `stop`/`start`.
-- [ ] Đã xuất tệp `ico-daily-collection.json` sạch secret và cập nhật hướng dẫn sử dụng vào `nhom08-65httt/README.md`.
+- [x] `n8n` khởi động được cùng `db` và `web` qua Docker Compose, `.env.example` không chứa khóa thật, `.dockerignore` đặt đúng tại `src/`.
+- [x] Endpoint `POST /api/v1/internal/collectors/ico/` chặn truy cập thiếu/sai token (`403`/`503`), chặn URL tự do (`400`) và trả `409` khi trùng khóa `813001`.
+- [x] Bộ test tự động (`accounts`, `market`, `cafeflow` — 32/32 test) và `manage.py check` đạt toàn bộ.
+- [x] Workflow n8n đã chạy kiểm thử thủ công qua `n8n execute` (`run_id=1, 2`), kiểm thử chống chạy chồng (`409`), bật lịch `active=true` ở `08:30` ICT và giữ dữ liệu qua `stop`/`start`.
+- [x] Đã lưu tệp `ico-daily-collection.json` sạch secret và cập nhật hướng dẫn sử dụng từ đầu đến cuối vào `nhom08-65httt/README.md`.
+- [ ] Tích lũy tối thiểu 7 ngày execution log theo lịch tự động `08:30` để nghiệm thu `R14`.
