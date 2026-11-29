@@ -208,7 +208,7 @@ a.nav-item[aria-current="page"] {
 
 .overview-hero {
   align-items: center;
-  padding: clamp(1.25rem, 3.5vw, 2.5rem);
+  padding: clamp(1rem, 2vw, 1.75rem) clamp(1.25rem, 3.5vw, 2.5rem);
   border-radius: var(--radius);
   background: radial-gradient(ellipse at top right, #385849, var(--sidebar) 70%);
   color: var(--sidebar-text);
@@ -238,7 +238,6 @@ a.nav-item[aria-current="page"] {
   gap: 1rem;
 }
 
-.overview-grid--market { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 .overview-panel { padding: 1.25rem; }
 .overview-state { margin: .375rem 0 0; color: var(--muted); font-size: .875rem; }
 .overview-kpi {
@@ -267,6 +266,67 @@ a.nav-item[aria-current="page"] {
 
 .overview-kpi-meta dt { color: var(--muted); }
 .overview-kpi-meta dd { margin: 0; overflow-wrap: anywhere; }
+.overview-change--decrease strong { color: #a0352d; }
+.overview-change--flat strong { color: var(--ink); }
+.overview-change-meta dd { display: flex; flex-wrap: wrap; gap: .125rem .625rem; }
+.overview-change-meta time { color: var(--muted); }
+.history-heading, .history-ranges { display: flex; flex-wrap: wrap; gap: .5rem; }
+.history-heading { align-items: start; justify-content: space-between; }
+.history-ranges a {
+  padding: .375rem .625rem;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+  color: var(--accent);
+  font-size: .875rem;
+}
+.history-ranges a[aria-current] { background: var(--accent-soft); font-weight: 700; }
+.history-period { margin: .75rem 0 .375rem; font-weight: 650; }
+.history-figure { margin: 1rem 0; }
+.history-plot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .5rem;
+  color: var(--muted);
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.history-scale { display: flex; flex-direction: column; justify-content: space-between; text-align: right; }
+.history-svg { display: block; width: 100%; height: clamp(9rem, 26vw, 15rem); overflow: visible; }
+.history-gridline { stroke: var(--line); vector-effect: non-scaling-stroke; }
+.history-line { fill: none; stroke: #16824b; stroke-width: 2.75; vector-effect: non-scaling-stroke; }
+.history-point { fill: #16824b; }
+.history-dates { position: relative; grid-column: 2; display: flex; flex-wrap: wrap; gap: .25rem; justify-content: space-between; }
+.history-middle-date {
+  display: none;
+  position: absolute;
+  inset-inline-start: var(--history-middle-position);
+  transform: translateX(-50%);
+}
+.history-single-date { margin-inline: auto; }
+.history-figure figcaption { text-align: center; }
+.history-table { margin-top: .5rem; }
+.history-table th { white-space: normal; }
+.overview-details { margin-top: .75rem; }
+.overview-details summary { cursor: pointer; color: var(--accent); font-size: .875rem; font-weight: 650; }
+.source-grid { align-items: start; }
+.source-card { min-width: 0; }
+.source-meta { margin: .75rem 0 0; }
+.source-observation { margin: .75rem 0 0; padding-top: .75rem; border-top: 1px solid var(--line); }
+.source-observation h4 { margin: 0; font-size: .875rem; }
+.source-observation .source-meta { margin-top: .375rem; }
+.source-result {
+  display: inline-block;
+  padding: .125rem .5rem;
+  border-radius: .5rem;
+  background: #ecefeb;
+  color: var(--ink);
+  font-size: .8125rem;
+  font-weight: 650;
+}
+.source-result--success { background: var(--accent-soft); color: var(--accent); }
+.source-result--failure { background: #faeae6; color: #8b3228; }
+.source-result--running { background: #f8eedb; color: #704d17; }
+.source-link { display: inline-block; margin-top: .875rem; font-size: .875rem; font-weight: 650; }
 .overview-modules {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
@@ -284,6 +344,10 @@ a.nav-item[aria-current="page"] {
   font-weight: 600;
 }
 
+@media (min-width: 640px) {
+  .history-middle-date { display: block; }
+}
+
 @media (max-width: 780px) {
   .app-shell { grid-template-columns: minmax(0, 1fr); }
   .sidebar { padding: 1rem var(--gutter); }
@@ -296,6 +360,7 @@ a.nav-item[aria-current="page"] {
   .data-table th, .data-table td { padding-inline: .55rem; }
   .overview-hero { align-items: start; }
   .overview-grid { grid-template-columns: minmax(0, 1fr); }
+  .source-meta { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
 }
 
 @media (max-width: 360px) {
