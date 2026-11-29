@@ -99,6 +99,14 @@ Giao diện CF-002C.1 và snapshot CF-007D cần dùng `selection_mode`, `refere
 - Mã lỗi phân biệt cấu hình quy tắc, toán tử, ngưỡng hoặc mốc thời gian không hợp lệ; metadata không được hỗ trợ; thiếu hoặc sai ID, bản đã thay thế, sai chuỗi/tiền tệ/đơn vị/loại giá, giá hoặc run không hợp lệ và quan sát tương lai. Khi thiếu hoặc sai dữ liệu, trả `unavailable` cùng mã lý do để bên gọi quyết định xử lý.
 - `met` cho biết quan sát đang thỏa ngưỡng. Việc phát hiện vừa vượt ngưỡng cần đối chiếu thêm quan sát hợp lệ liền trước. Huy và Hiếu cần chốt ID/phiên bản quy tắc, toán tử, metadata mở rộng, ánh xạ trạng thái và mã lỗi API, cấu trúc bằng chứng, cửa sổ chọn dữ liệu và khóa chống lặp trước khi lưu sự kiện. Ưu tiên, vòng đời, hành động xử lý và quy tắc ngân sách/độ mới thuộc các mốc sau. R09 vẫn cần nghiệm thu toàn bộ.
 
+### Hợp đồng đề xuất CF-008B — Đánh giá vượt ngân sách thu mua (R09)
+
+- `cafeflow.budget_alerts.evaluate_budget_alert()` nhận `ProcurementInputs` từ CF-007C/C.1 hoặc `ProcurementCost` từ CF-007B do backend tạo, cùng mã và phiên bản quy tắc tùy chọn. Bên gọi có thể chuyển lỗi đã bắt từ CF-007A–C.1 vào hàm để trả `unavailable` với `code` và `field` gốc nếu có. Dùng `None` khi chưa có kết quả. Không truyền số liệu chi phí do client gửi.
+- So sánh chi phí và ngân sách theo số đồng nguyên `Decimal` đã tính ở CF-007B. Kết quả là `met/budget_exceeded` nếu cao hơn, `not_met/budget_matched` nếu bằng và `not_met/under_budget` nếu thấp hơn. Mức vượt 1 VND vẫn là `met` khi tỷ lệ hiển thị bằng `0.00`%. Chênh lệch âm biểu thị chi phí tham chiếu dưới ngân sách. CF-008B giữ nguyên phép quy đổi, quy tắc làm tròn, hai chế độ, cách chọn FX và độ mới từ upstream.
+- `BudgetAlertResult` bất biến có loại `procurement_budget_exceeded`, trạng thái dùng chung với CF-008A, mã lý do và trường lỗi tùy chọn. `cost` giữ khối lượng, giá quy đổi, ngân sách, chi phí, chênh lệch, tỷ lệ và `over_budget`. Với `ProcurementInputs`, `inputs` giữ chế độ, mốc tham chiếu, ID/revision giá và FX, nguồn, ngày hoặc giờ hiệu lực, run/raw và độ mới. Đầu vào chỉ có `ProcurementCost` kết luận được về ngân sách, với `inputs=None`.
+- Mã bổ sung gồm `missing_procurement_cost`, `invalid_procurement_cost` và `inconsistent_procurement_cost`. Mã cuối áp dụng khi ngân sách cộng chênh lệch không khớp chi phí đến từng đồng hoặc cờ `over_budget` sai. Ngân sách sai giữ mã `invalid_budget_vnd` hoặc `fractional_budget_vnd`. Thiếu giá hoặc FX giữ mã gốc, chẳng hạn `price_required`, `missing_exchange_rate`, `fx_not_found` và `fx_after_reference`. Trường hợp thiếu FX lịch sử trả `unavailable`.
+- Hiếu và Huy cần chốt mã/phiên bản quy tắc, định danh và phiên bản plan/scenario, yêu cầu bằng chứng của snapshot, ánh xạ lỗi API, quyền và khóa chống lặp trước khi tích hợp lưu sự kiện. Hiện kết quả là một lần đánh giá trong bộ nhớ. R08 và R09 vẫn cần nghiệm thu toàn bộ.
+
 ## Thứ tự chạy thử và tiêu chí nghiệm thu
 
 | Bước | Chủ trì và mã R | Minh chứng cần có |
