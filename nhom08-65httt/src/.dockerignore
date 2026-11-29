@@ -21,6 +21,7 @@ __pycache__/
 data/
 database/
 n8n/
+superset/
 **/downloads/
 **/ico.pdf
 **/ico-october.pdf
