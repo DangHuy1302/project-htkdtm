@@ -13,6 +13,7 @@ _UNIT_METADATA = {
     "vnd_per_kg": ("VND", "domestic"),
     "usd_per_tonne": ("USD", "futures_republished"),
     "usd_cent_per_lb": ("USD", "indicator"),
+    "usd_cent_per_lb_futures": ("USD", "futures_republished"),
 }
 
 
