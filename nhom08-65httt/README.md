@@ -59,6 +59,14 @@ Invoke-RestMethod 'http://localhost:8000/api/v1/exchange-rates/?currency=USD'
 - Dịch vụ `n8n` chạy ở `http://localhost:5678/` (đổi bằng `N8N_PORT` nếu trùng cổng) và lưu cấu hình/log qua volume `n8n-data`.
 - `docker compose stop` dừng dịch vụ và giữ volume; `docker compose start` chạy lại. Cấu hình này dành cho chạy thử trên máy cá nhân.
 
+### Điều phối thu thập ICO bằng n8n
+
+1. Mở [n8n](http://localhost:5678/) và hoàn tất tạo tài khoản quản trị cục bộ ở lần chạy đầu tiên.
+2. Vào **Credentials → Add Credential → Header Auth**, đặt tên `CafeFlow Internal Token` với `Name` là `X-Internal-Token` và `Value` là giá trị `N8N_INTERNAL_TOKEN` trong tệp `.env` cục bộ.
+3. Mở **Workflows → Import from File**, chọn [ico-daily-collection.json](src/n8n/workflows/ico-daily-collection.json), kiểm tra node `Trigger ICO Collector` đã chọn đúng credential `CafeFlow Internal Token`.
+4. Bấm **Test workflow** để kiểm thử chạy thủ công (gọi `POST http://web:8000/api/v1/internal/collectors/ico/`), sau đó bật **Active** để tự động thu thập hằng ngày lúc `08:30` (`Asia/Ho_Chi_Minh`).
+5. Theo dõi nhật ký thành công/lỗi tại mục **Executions** của n8n và đối chiếu lại trong PostgreSQL bằng `src/database/kiem-tra-ico.sql`. Nếu có phiên collector khác đang giữ khóa advisory lock `813001`, backend trả `409` (`collection_locked`) và n8n dừng với trạng thái lỗi rõ ràng mà không chạy chồng.
+
 ## 2. Giới thiệu
 
 CafeFlow Market BI là hệ thống thu thập và phân tích thị trường cà phê đa nguồn, hỗ trợ người phụ trách thu mua của một cơ sở rang xay theo dõi giá, tỷ giá, tin ngành, lập kịch bản chi phí và xử lý cảnh báo.
