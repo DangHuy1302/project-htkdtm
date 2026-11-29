@@ -37,6 +37,24 @@ Nhánh hiện tại dùng tiền tố bảng `raw_` và `dw_` cho luồng ICO. H
 
 API nghiệp vụ đề xuất dùng tiền/khối lượng dưới dạng chuỗi thập phân và thời điểm ISO 8601 có offset. Thành công đọc/sửa trả 200, tạo trả 201. Lỗi đề xuất gồm `code`, `detail`, `fields` khi có lỗi nhập (400), từ chối session/CSRF/quyền (403), đối tượng không thấy (404) và phiên bản đã đổi (409). Kiểm tra CSRF và quyền theo đối tượng ở backend. Mẫu hợp đồng JSON bằng schema và giá trị thật sẽ đi cùng API sau khi các trường được chốt.
 
+## Hợp đồng service quy đổi giá CF-007A
+
+Module `cafeflow.price_conversion` dùng Python chuẩn. App kế hoạch có thể gọi khi đã chọn quan sát.
+
+| `currency` | `unit` | `price_type` | Giá tham chiếu VND/kg |
+| --- | --- | --- | --- |
+| `VND` | `vnd_per_kg` | `domestic` | Giá gốc |
+| `USD` | `usd_per_tonne` | `futures_republished` | Giá × tỷ giá VND/USD ÷ 1.000 kg/tấn |
+| `USD` | `usd_cent_per_lb` | `indicator` | Giá × 0,01 USD/cent × tỷ giá VND/USD ÷ 0,45359237 kg/lb |
+
+`usd_cent_per_lb` là mã đang dùng trong collector ICO. `vnd_per_kg` và `usd_per_tonne` là mã đầu vào của service cho hai loại giá chưa có collector trên nhánh nhóm. Hiệp và Hiếu cần thống nhất mapping trước khi ghi dữ liệu mới. Kết quả từ giá chỉ báo ICO vẫn là giá tham chiếu từ chỉ báo ICO.
+
+- `convert_price_to_vnd_per_kg(price, *, currency, unit, price_type, fx_vnd_per_usd=None)` trả `Decimal` VND/kg. Với USD, tham số FX là số VND cho 1 USD và bắt buộc có. Với giá nội địa, có thể bỏ FX. Nếu truyền FX, service vẫn kiểm tra tính hợp lệ và trả nguyên giá gốc.
+- `ico_cents_per_lb_to_usd_per_kg(price)` trả `Decimal` USD/kg. Hai hàm nhận giá và FX dạng `Decimal` hữu hạn, lớn hơn 0. Lớp gọi chuyển chuỗi JSON thành Decimal đã kiểm tra trước khi gọi service.
+- Phép tính dùng context riêng 34 chữ số có nghĩa, `ROUND_HALF_EVEN`. Tích trên dữ liệu theo độ chính xác schema hiện tại là chính xác. Giá ICO quy đổi sang VND/kg áp dụng FX trước phép chia cuối để tránh làm tròn trung gian. Service trả giá chưa lượng tử hóa theo số lẻ tiền tệ. Quy tắc làm tròn chi phí và ngân sách thuộc CF-007B.
+- `PriceConversionError` kế thừa `ValueError` và có thuộc tính `code`. Mã lỗi gồm `invalid_price`, `invalid_exchange_rate`, `missing_exchange_rate`, `unsupported_currency`, `unsupported_unit`, `unsupported_price_type` và `conversion_out_of_range`. API của Hiếu sẽ ánh xạ mã vào lỗi trường nhập phù hợp.
+- Lớp gọi truyền `PriceObservation.value`, `PriceSeries.currency/unit/price_type` và `ExchangeRateObservation.value` của cặp VND/USD đã chọn. Giữ ID quan sát, loại FX, thời điểm hiệu lực và phiên bản trong snapshot kịch bản. Việc chọn quan sát và kiểm tra độ mới thuộc CF-007C. Service chỉ tính giá tham chiếu theo đầu vào đã chọn.
+
 ## Thứ tự chạy thử và tiêu chí nghiệm thu
 
 | Bước | Chủ trì và mã R | Minh chứng cần có |
