@@ -1,3 +1,5 @@
+import re
+from datetime import timedelta, timezone as fixed_timezone
 from decimal import Decimal
 
 from django import forms
@@ -7,6 +9,33 @@ from django.utils.dateparse import parse_datetime
 
 from cafeflow.procurement_inputs import SelectionMode
 from market.models import CollectionRun, ExchangeRateObservation, PriceObservation, PriceSeries
+
+
+VIETNAM_TIME = fixed_timezone(timedelta(hours=7))
+DATE_TIME_PREFIX = re.compile(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}")
+NATIVE_DATE_TIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?")
+
+
+def parse_reference(value):
+    if len(value) > 40 or not DATE_TIME_PREFIX.match(value):
+        return None
+    try:
+        return parse_datetime(value)
+    except (ValueError, OverflowError):
+        return None
+
+
+class HistoricalTimeInput(forms.TextInput):
+    input_type = "datetime-local"
+
+    def get_context(self, name, value, attrs):
+        context = super().get_context(name, value, attrs)
+        if value:
+            parsed = parse_reference(value)
+            # Native date inputs silently clear values that cannot be rendered.
+            if parsed is None or not NATIVE_DATE_TIME.fullmatch(value):
+                context["widget"]["type"] = "text"
+        return context
 
 
 class PriceSeriesChoice(forms.ModelChoiceField):
@@ -28,7 +57,7 @@ class ProcurementForm(forms.Form):
             (SelectionMode.CURRENT_PLANNING, "Lập kế hoạch hiện tại"),
             (SelectionMode.HISTORICAL_REFERENCE, "Tham chiếu lịch sử"),
         ],
-        help_text="Chế độ hiện tại cho phép dùng FX có hiệu lực sau ngày giá gốc, tới thời điểm tính.",
+        widget=forms.Select(attrs={"aria-describedby": "procurement-mode-help"}),
     )
     price_series_id = PriceSeriesChoice(label="Chuỗi giá ICO", queryset=PriceSeries.objects.none(),
                                        empty_label="Chọn chuỗi giá")
@@ -48,8 +77,9 @@ class ProcurementForm(forms.Form):
     budget_vnd = forms.DecimalField(label="Ngân sách (VND)", min_value=Decimal("1"),
                                      max_digits=18, decimal_places=0)
     reference_at = forms.CharField(
-        label="Thời điểm tham chiếu lịch sử", required=False, max_length=40,
-        help_text="Chỉ dùng cho chế độ lịch sử. Nhập ISO 8601 có múi giờ, ví dụ 2026-11-26T16:00:00+07:00.",
+        label="Thời điểm tham chiếu lịch sử", required=False,
+        widget=HistoricalTimeInput(attrs={"step": "any", "maxlength": 40}),
+        help_text="Chỉ dùng cho chế độ lịch sử. Chọn ngày giờ Việt Nam (UTC+7), ví dụ 26/11/2026 lúc 16:00.",
     )
 
     def __init__(self, *args, **kwargs):
@@ -71,14 +101,23 @@ class ProcurementForm(forms.Form):
         if mode == SelectionMode.CURRENT_PLANNING:
             values["reference_at"] = timezone.now()
         elif mode == SelectionMode.HISTORICAL_REFERENCE and "reference_at" in values:
-            try:
-                reference = parse_datetime(values["reference_at"])
-            except (ValueError, OverflowError):
-                reference = None
-            if reference is None or timezone.is_naive(reference):
-                self.add_error("reference_at", "Nhập thời điểm ISO 8601 kèm múi giờ.")
-            elif reference > timezone.now():
+            raw_reference = values["reference_at"]
+            reference = parse_reference(raw_reference)
+            if reference is None:
+                message = (
+                    "Chọn ngày và giờ tham chiếu." if not raw_reference
+                    else "Ngày giờ không hợp lệ. Nhập theo giờ Việt Nam, ví dụ 2026-11-26T16:00."
+                )
+                self.add_error("reference_at", message)
+                return values
+            if timezone.is_naive(reference):
+                reference = timezone.make_aware(reference, VIETNAM_TIME)
+            if reference > timezone.now():
                 self.add_error("reference_at", "Thời điểm tham chiếu lịch sử phải ở hiện tại hoặc quá khứ.")
             else:
                 values["reference_at"] = reference
         return values
+
+    @property
+    def has_advanced_values(self):
+        return any(self[name].value() or self[name].errors for name in ("price_observation_id", "fx_observation_id"))

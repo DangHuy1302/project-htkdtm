@@ -110,10 +110,8 @@ class ProcurementPageTests(TestCase):
         self.assertEqual(response.context["result"].reference_at, self.now)
         self.assertEqual(before, (PriceObservation.objects.count(), ExchangeRateObservation.objects.count(), CollectionRun.objects.count()))
 
-    def test_historical_requires_offset_and_does_not_fallback_for_missing_fx(self):
+    def test_historical_does_not_fallback_for_missing_fx(self):
         self.client.force_login(self.admin)
-        invalid = self.submit(selection_mode="historical_reference", reference_at="2026-11-26T16:00")
-        self.assertIn("reference_at", invalid.context["form"].errors)
         missing = self.submit(
             selection_mode="historical_reference", reference_at="2026-11-26T16:00:00+07:00", fx_observation_id="",
         )
@@ -130,6 +128,43 @@ class ProcurementPageTests(TestCase):
         self.assertEqual(valid.context["result"].fx.fx_observation_id, older_fx.pk)
         self.assertContains(valid, "Tham chiếu lịch sử")
 
+    def test_mode_descriptions_and_fallback_fields_are_in_html(self):
+        self.client.force_login(self.analyst)
+        response = self.client.get(reverse("procurement-page"))
+        self.assertContains(response, 'data-mode-description="current_planning"')
+        self.assertContains(response, 'data-mode-description="historical_reference"')
+        self.assertContains(response, 'type="datetime-local" name="reference_at"')
+        self.assertContains(response, '<details class="procurement-advanced">')
+        self.assertContains(response, "giờ Việt Nam (UTC+7)")
+
+    def test_historical_missing_invalid_and_future_times_keep_selection(self):
+        self.client.force_login(self.analyst)
+        for value in ("", "2026-11-26", "2026-11-31T16:00", "2026-11-30T00:00"):
+            with self.subTest(value=value):
+                response = self.submit(selection_mode="historical_reference", reference_at=value)
+                form = response.context["form"]
+                self.assertIn("reference_at", form.errors)
+                self.assertEqual(form["reference_at"].value(), value)
+                self.assertContains(response, '<option value="historical_reference" selected>')
+        invalid = self.submit(selection_mode="historical_reference", reference_at="2026-11-31T16:00")
+        self.assertContains(invalid, 'type="text" name="reference_at" value="2026-11-31T16:00"')
+
+    def test_historical_local_input_applies_vietnam_day_boundary(self):
+        self.client.force_login(self.analyst)
+        midnight = datetime(2026, 11, 25, 17, tzinfo=UTC)
+        ExchangeRateObservation.objects.filter(pk=self.fx.pk).update(effective_at=midnight)
+        before = self.submit(selection_mode="historical_reference", reference_at="2026-11-25T23:59")
+        self.assertIn("price_observation_id", before.context["form"].errors)
+        at_midnight = self.submit(selection_mode="historical_reference", reference_at="2026-11-26T00:00")
+        self.assertEqual(at_midnight.context["result"].reference_at, midnight)
+        self.assertEqual(at_midnight.context["result"].reference_date, date(2026, 11, 26))
+        self.assertEqual(at_midnight.context["result"].fx.fx_observation_id, self.fx.pk)
+
+    def test_current_mode_ignores_malformed_client_reference(self):
+        self.client.force_login(self.analyst)
+        response = self.submit(reference_at="invalid" * 10)
+        self.assertEqual(response.context["result"].reference_at, self.now)
+
     def test_bad_ids_and_numbers_keep_bound_values(self):
         self.client.force_login(self.analyst)
         for fields, error_field in (
@@ -143,6 +178,7 @@ class ProcurementPageTests(TestCase):
                 response = self.submit(**fields)
                 self.assertIn(error_field, response.context["form"].errors)
                 self.assertEqual(response.context["form"][error_field].value(), str(fields[error_field]))
+                self.assertContains(response, '<details class="procurement-advanced" open>')
 
     def test_get_reports_missing_eligible_price_and_fx(self):
         CollectionRun.objects.update(status=CollectionRun.Status.FAILED)
@@ -157,6 +193,7 @@ class ProcurementPageTests(TestCase):
         result = response.context["result"]
         self.assertEqual(result.price.price_observation_id, self.price.pk)
         self.assertEqual(result.fx.fx_observation_id, self.fx.pk)
+        self.assertContains(response, '<details class="procurement-advanced">')
 
     def test_future_price_and_fx_are_rejected(self):
         self.client.force_login(self.analyst)

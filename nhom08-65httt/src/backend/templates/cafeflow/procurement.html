@@ -2,7 +2,10 @@
 {% load static %}
 {% block title %}Kế hoạch thu mua | CafeFlow Market BI{% endblock %}
 {% block section_title %}Kế hoạch thu mua{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'cafeflow/procurement.css' %}">{% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'cafeflow/procurement.css' %}">
+  <script src="{% static 'cafeflow/procurement.js' %}" defer></script>
+{% endblock %}
 
 {% block content %}
 <div class="procurement">
@@ -17,21 +20,36 @@
       <h2 id="procurement-form-title">Đầu vào kịch bản</h2>
       {% if has_prices is False %}<p class="procurement-note">Chưa có chuỗi giá ICO đủ điều kiện.</p>{% endif %}
       {% if has_fx is False %}<p class="procurement-note">Chưa có dữ liệu tỷ giá USD Vietcombank.</p>{% endif %}
-      <form method="post" class="procurement-form">
+      <form method="post" class="procurement-form" data-procurement-form>
         {% csrf_token %}
         {{ form.non_field_errors }}
-        {% for field in form %}
-          <div class="field">
-            {{ field.label_tag }}
-            {{ field }}
-            {% if field.help_text %}<p id="{{ field.auto_id }}_helptext" class="procurement-help">{{ field.help_text }}</p>{% endif %}
-            {{ field.errors }}
+        <div>
+          {% include "cafeflow/procurement_field.html" with field=form.selection_mode only %}
+          <div id="procurement-mode-help" class="procurement-mode-help" aria-live="polite">
+            <p class="procurement-help" data-mode-description="current_planning"><strong>Lập kế hoạch hiện tại.</strong> Dùng giá và tỷ giá phù hợp tại thời điểm lập kịch bản.</p>
+            <p class="procurement-help" data-mode-description="historical_reference"><strong>Tham chiếu lịch sử.</strong> Giá và tỷ giá phải phù hợp với mốc tham chiếu lịch sử.</p>
           </div>
-        {% endfor %}
-        <p class="procurement-help">
-          Tra ID trong <a href="{% url 'price-list' %}?source=ico">API giá ICO</a>
-          hoặc <a href="{% url 'exchange-rate-list' %}?currency=USD">API tỷ giá USD</a>.
-        </p>
+        </div>
+        <div data-historical-time>
+          {% include "cafeflow/procurement_field.html" with field=form.reference_at only %}
+        </div>
+        {% include "cafeflow/procurement_field.html" with field=form.price_series_id only %}
+        {% include "cafeflow/procurement_field.html" with field=form.fx_rate_type only %}
+        <div class="procurement-amount-fields">
+          {% include "cafeflow/procurement_field.html" with field=form.quantity_kg only %}
+          {% include "cafeflow/procurement_field.html" with field=form.budget_vnd only %}
+        </div>
+        <details class="procurement-advanced"{% if form.has_advanced_values %} open{% endif %}>
+          <summary>Tùy chọn nâng cao</summary>
+          <div class="procurement-advanced-fields">
+            {% include "cafeflow/procurement_field.html" with field=form.price_observation_id only %}
+            {% include "cafeflow/procurement_field.html" with field=form.fx_observation_id only %}
+            <p class="procurement-help">
+              Tra ID trong <a href="{% url 'price-list' %}?source=ico">API giá ICO</a>
+              hoặc <a href="{% url 'exchange-rate-list' %}?currency=USD">API tỷ giá USD</a>.
+            </p>
+          </div>
+        </details>
         <button type="submit" class="button">Tính chi phí tham chiếu</button>
       </form>
     </section>
