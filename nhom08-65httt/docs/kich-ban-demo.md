@@ -1,43 +1,61 @@
-# Kịch bản demo CafeFlow Market BI
+# Kịch bản demo TH5 — CafeFlow Market BI
 
-Chuẩn bị cho TH5 ngày 30/11/2026. Kiểm kê ngày 29/11/2026 theo giờ Việt Nam. Các thao tác dựng môi trường hoặc nạp dữ liệu dưới đây dành cho buổi demo đã được nhóm trưởng duyệt. Đợt rà soát này chỉ đọc Git, HTTP, SQL và metadata Docker. [Nhật ký tiến độ](tien-do-trien-khai.md)
+Ngày 30/11/2026, giờ Việt Nam. Mốc nhánh nhóm `29272172255db9bd8bba31b3383c89e0a856ca42` đạt **158/158 test**. Ba phần trình bày dưới đây gồm hai luồng trực tiếp và một phần minh chứng service. R17 vẫn thiếu ba luồng nghiệp vụ hoàn chỉnh. [Tiến độ](tien-do-trien-khai.md) · [Bảng nghiệm thu](theo-doi-nghiem-thu.md)
 
-## Chọn môi trường demo
+## Chọn môi trường
 
-| Vai trò | Mã và môi trường đã xác minh | URL và phạm vi |
-| --- | --- | --- |
-| Chính | Windows, Django snapshot `cf002b6-review` khớp cả 55 tệp `src/` tại `1c45f85`. Web dùng PostgreSQL kiểm thử cục bộ cổng 55486 ở chế độ chỉ đọc. | [Tổng quan 18089](http://127.0.0.1:18089/). Đã xác nhận HTTP, biểu đồ, dữ liệu nguồn, hai API và nội dung CF-002B.6. |
-| Dự phòng web | Windows, snapshot `cf002b5-review` khớp 54 tệp `src/` tại `99a9e9e`. Cùng PostgreSQL cục bộ, web chỉ đọc. | [Tổng quan 18088](http://127.0.0.1:18088/). Có biểu đồ và tình trạng nguồn theo CF-002B.5. Thiếu các chỉnh sửa hiển thị CF-002B.6. |
-| Bản tham chiếu lịch sử | Windows, snapshot `cf002b4-preview` khớp 51 tệp `src/` tại `5e69436`. Cùng PostgreSQL cục bộ. | [Tổng quan 18087](http://127.0.0.1:18087/), HTTP 200. Có KPI và tình trạng nguồn. Mốc này chưa có biểu đồ. |
-| Phương án khi CSDL cục bộ không sẵn sàng | Dựng web/db bằng Compose từ Git snapshot sạch ở kịch bản 1 và nạp nguồn đúng phạm vi demo. | Dùng cổng đã đặt. Đây là phương án dựng mới, chưa chạy trong đợt kiểm kê. |
+| Môi trường | Cách dùng |
+| --- | --- |
+| [Preview chính 18092](http://127.0.0.1:18092/) | Máy Huy, bản review giao diện CF-002C.1a (`fee12ef`), giữ nguyên khi cập nhật tài liệu. Dùng cho thị trường và thu mua. HTTP và dữ liệu API đã kiểm tra lại ngày 30/11. |
+| [Dự phòng 18090](http://127.0.0.1:18090/) | Django nền đang chạy, HTTP 200. Dùng cho Tổng quan/thị trường; trước khi trình bày thử lại từng URL. Cùng PostgreSQL với 18092, nên chỉ dự phòng lỗi tiến trình web. |
+| Mã cuối CF-008C | Kết quả service dưới đây lấy từ test và đối chiếu PostgreSQL chỉ đọc ở `2927217`, tách khỏi bản preview giao diện. |
 
-Ba preview dùng chung CSDL kiểm thử. Dự phòng web không thay thế được CSDL. Trước buổi demo, mở URL, đối chiếu một điểm với API và ghi lại tên snapshot/SHA, người trình bày và kết quả diễn tập. Ưu tiên giữ một preview chính và một dự phòng. Mọi quyết định dừng dàn môi trường hoặc dọn tài nguyên cần nhóm trưởng duyệt riêng.
+CSDL đang phục vụ 18092 có **205 giá ICO qua 41 ngày** (01/10–26/11) và **52 quan sát VCB**. Hồ sơ **315 giá ICO qua 63 ngày** trong tháng 9–11 thuộc CSDL kiểm chứng riêng. Dữ liệu fixture dùng để test, gồm bộ 517 quan sát cho giới hạn biểu đồ. [Hồ sơ ICO](kiem-chung-ico.md)
 
-### Docker kiểm kê chỉ đọc
+## Luồng 1 — Thị trường và đối chiếu số liệu
 
-| Project | Image web hoặc ứng dụng | Cổng host | Volume dữ liệu và tình trạng |
-| --- | --- | --- | --- |
-| `cafeflow-cf002a-preview` | `cafeflow-cf002a-preview-web` | 18082 | `cafeflow-cf002a-preview_postgres-data`. Web/db đã dừng. |
-| `cafeflow-cfsync-366d3dc` | `cafeflow-cfsync-366d3dc-web` | 18083 | `cafeflow-cfsync-366d3dc_postgres-data`. Web/db đã dừng. |
-| `cafeflow-cf002b2-preview` | `cafeflow-cf002b2-preview-web` | 18084 | `cafeflow-cf002b2-preview_postgres-data`. Web/db đã dừng. |
-| `cafeflow-cf002b3-preview` | `cafeflow-cf002b3-preview-web` | 18085 | `cafeflow-cf002b3-preview_postgres-data`. Web/db đã dừng. |
-| `cafeflow-cf002b3-integrated-7a90970` | `cafeflow-cf002b3-integrated-7a90970-web`, nhãn revision khớp `7a90970` | 18086 | `cafeflow-cf002b3-integrated-7a90970_postgres-data`. Web/db đã dừng. Bản này từng kiểm thử CF-002B.3, chưa có các mốc sau. |
-| `cafeflow-ico-commit-fbe86ca1` | `cafeflow-ico-commit-fbe86ca1-web` | Không có cổng publish trong danh sách lúc kiểm kê | `cafeflow-ico-commit-fbe86ca1_postgres-data`. Web exit 137, `OOMKilled=false`. DB exit 0. |
-| `superset` riêng | `apache/superset:latest-dev` qua registry khai báo trong Compose riêng | 8088 | Stack có 5 container chạy, HTTP 302 tới đăng nhập. Có các volume `superset_db_home`, `superset_redis`, `superset_superset_home`. Truy vấn chỉ đọc metadata thấy 0 kết nối và 0 dashboard có tên CafeFlow. Chưa xác minh theo dataset dưới tên khác. |
+1. Mở [Tổng quan](http://127.0.0.1:18092/). Giá chỉ báo Robustas **140,2700 US cents/lb ngày 26/11/2026**, ID `205`. Quan sát trước **136,2900 ngày 25/11**, ID `200`. Biến động **+2,9202%** theo SQL. Tuổi dữ liệu được tính theo ngày lịch Việt Nam, là **4 ngày** tại mốc đối chiếu 30/11.
+2. Đổi [30 ngày](http://127.0.0.1:18092/?range=30#price-trend-title), [90 ngày](http://127.0.0.1:18092/?range=90#price-trend-title) và [Toàn bộ](http://127.0.0.1:18092/?range=all#price-trend-title). Preview lần lượt trả **22, 41, 41 điểm**. Mở bảng chi tiết dưới biểu đồ. Vùng nguồn phân biệt thời điểm hiệu lực, thu thập và lần chạy collector.
+3. Mở [Giá](http://127.0.0.1:18092/market/) và [Tỷ giá](http://127.0.0.1:18092/market/exchange-rates/). VCB USD ngày 29/11 lúc 13:18:45 có mua tiền mặt **25.620**, mua chuyển khoản **25.650**, bán **26.030 VND/USD**. Đối chiếu [API giá Robustas](http://127.0.0.1:18092/api/v1/prices/?source=ico&series=robustas&price_type=indicator) hoặc [API USD](http://127.0.0.1:18092/api/v1/exchange-rates/?currency=USD). SQL kiểm tra tại [doi-chieu-kpi-ico.sql](../src/database/doi-chieu-kpi-ico.sql) và [doi-chieu-ty-gia-vcb.sql](../src/database/doi-chieu-ty-gia-vcb.sql).
 
-Các DB container CafeFlow dùng `postgres:17`. Cổng 18082–18086 không trả HTTP lúc kiểm kê. Compose nhóm có cấu hình n8n với cổng mặc định 5678 và volume `n8n-data`, nhưng không thấy image, container hoặc volume n8n thực tế và cổng không phản hồi. Lỗi tải/giải nén image vẫn mở. Endpoint ở `origin/BuiGiaHieu` chưa vào nhánh nhóm.
+Các số liệu trên thuộc snapshot 18092 đã kiểm tra lại. Nếu chuyển môi trường, lấy lại mốc mới nhất và quan sát trước từ API/SQL của chính môi trường đang trình bày.
+
+## Luồng 2 — Tính chi phí thu mua
+
+1. Mở [Kế hoạch thu mua](http://127.0.0.1:18092/procurement/) và đăng nhập bằng tài khoản Analyst kiểm thử được cấp riêng.
+2. Chọn **Lập kế hoạch hiện tại** (`current_planning`), chuỗi **Robustas · ICO**, tỷ giá VCB **Bán**, nhập khối lượng giả định `1000` kg và ngân sách `85000000` VND.
+3. Mở **Tùy chọn nâng cao** để nhập ID giá `205`, FX `52`. Bấm **Tính chi phí tham chiếu**. Kết quả đã kiểm chứng là **80.495.801 VND**, chênh lệch **−4.504.199 VND (−5,30%)**. Chỉ rõ giá gốc, giá quy đổi, nguồn, ID/revision, thời điểm hiệu lực và độ mới trên form. Nếu cần đối chiếu thời điểm thu thập, mở API giá hoặc SQL. Trên bản review, bỏ trống hai ID cũng tự chọn đúng cặp này.
+4. Chuyển sang **Tham chiếu lịch sử** (`historical_reference`) và chọn **26/11/2026 16:00**, giờ Việt Nam. Giữ ID FX `52` để minh họa FX sai mốc (`fx_after_reference`). Bỏ ID FX và giữ loại **Bán** để minh họa không có FX phù hợp (`fx_not_found`). Giao diện giữ đầu vào khi lỗi.
+
+Đây là ca tính tham chiếu. Các số lượng và ngân sách là giả định. Trang chưa lưu `PurchasePlan` hoặc snapshot.
+
+## Phần 3 — Minh chứng service cảnh báo
+
+Dùng kết quả kiểm thử và đối chiếu trên mã CF-008C, không mở một trang cảnh báo giả.
+
+| Mốc | Cách trình bày và kết quả |
+| --- | --- |
+| CF-008A · `eb8773a` | Giá ICO **140,2700** với ngưỡng giả định **140,0000** và toán tử `gte` trả `met`; ngưỡng **145,0000** trả `not_met`. Tại đúng **140,2700**, `gte` thỏa, `gt` không thỏa. |
+| CF-008B · `16f1353` | Chi phí **80.495.801 VND**, ngân sách giả định **80.495.800 VND**. Vượt **1 VND** vẫn `met` dù tỷ lệ hiển thị **0,00%**. Thiếu FX lịch sử trả `unavailable`. |
+| CF-008C · `2927217` | Tại **00:50:43 ngày 30/11**, ICO ID 205 có tuổi **4 ngày lịch**, FX ID 52 khoảng **11 giờ 32 phút**. Ngưỡng giả định nhỏ hơn tuổi trả `met`, bằng hoặc lớn hơn trả `not_met`. Chưa đặt ngưỡng trả `unavailable/threshold_unconfigured`. Fixture kiểm tra thiếu quan sát đã đến hạn và còn bản hợp lệ khi collector thất bại. |
+
+Các service đánh giá chỉ đọc và giữ bằng chứng. Chưa tạo, lưu hoặc gửi sự kiện cảnh báo. Có thể chỉ ra test trong `cafeflow.test_price_alerts`, `cafeflow.test_budget_alerts` và `cafeflow.test_data_quality_alerts`. Kết quả **158/158** là test toàn repository, gồm các ca này.
+
+## Phần trình diễn của thành viên
+
+- **Superset** — Chỉ chạy trực tiếp khi Hiếu/Trang xác nhận URL, đăng nhập, dataset và chart ở môi trường CafeFlow. Dữ liệu demo của Huy chưa có sáu views và migration tin. Cổng 8088 trên máy Huy thuộc stack khác. [Hướng dẫn bàn giao](../README.md#khởi-tạo-và-bàn-giao-apache-superset-bi)
+- **Tin** — Chỉ chạy trực tiếp sau khi Minh sửa danh sách có bài và kiểm thử trang chi tiết. Đợt kiểm tra trước thấy `/news/` có bài trả HTTP 500 vì thiếu `news-detail`.
+- **Collector/n8n** — Dùng hồ sơ thu thập, nạp lặp và lỗi nguồn đã có. Workflow ICO ghi lịch **08:30 ICT**; Hiếu báo đã chạy thử trên môi trường của mình. Chưa đủ minh chứng bảy ngày log theo lịch. [Hồ sơ ICO](kiem-chung-ico.md) · [Đặc tả n8n](dac-ta-tich-hop-n8n.md)
 
 ## 1. Chuẩn bị web/db bằng Compose nếu cần
 
-- **Điều kiện** Docker Desktop dùng Linux containers. Chuẩn bị `.env` cục bộ như [README nhóm](../README.md#chạy-luồng-ico-trên-windows). Dùng PowerShell từ gốc repo. Ví dụ dùng Compose project riêng và cổng 18090. Đổi cổng nếu đang dùng.
-- **An toàn build** Context hiện là `src/`, còn `.dockerignore` đặt tại `src/backend/`. Dùng Git snapshot sạch và truyền `.env` nằm ngoài bản xuất. Giữ lại thông số đăng nhập đã dùng nếu project demo đã có volume.
-- **Mong đợi** DB healthy, web chạy và system check đạt. URL nằm ở `$baseUrl`. Compose đã khởi động được web/db ở các mốc trước. Phương án dựng mới từ HEAD chưa chạy ở đợt cập nhật tài liệu này.
+Ưu tiên preview đã nạp dữ liệu. Chỉ dựng môi trường riêng khi được nhóm trưởng duyệt và đủ dung lượng. Chuẩn bị `.env` theo [README nhóm](../README.md#chạy-luồng-ico-trên-windows). Compose yêu cầu biến metadata/secret của Superset kể cả khi chọn `db web`. Dùng PowerShell ở gốc repository. Kiểm tra cổng `18093` còn trống, hoặc đổi cổng trước khi chạy.
 
 ```powershell
 $repo = (Get-Location).Path
-$sha = '1c45f85504421fc24084633fa09fcf2399c53f44'
+$sha = '29272172255db9bd8bba31b3383c89e0a856ca42'
 $demoEnv = Join-Path $repo 'nhom08-65httt\src\.env'
-if (-not (Test-Path -LiteralPath $demoEnv)) { throw 'Chuẩn bị .env theo README nhóm trước khi chạy.' }
+if (-not (Test-Path -LiteralPath $demoEnv)) { throw 'Chuẩn bị .env theo README nhóm.' }
 $export = Join-Path $repo ('nhom08-65httt\.verification\th5-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $export | Out-Null
 $archive = Join-Path $export 'src.zip'
@@ -45,73 +63,19 @@ git archive --format=zip -o $archive $sha nhom08-65httt/src
 if ($LASTEXITCODE -ne 0) { throw 'Không xuất được mã nguồn demo.' }
 Expand-Archive -LiteralPath $archive -DestinationPath $export
 $src = Join-Path $export 'nhom08-65httt\src'
-$env:DJANGO_PORT = '18090'
-$baseUrl = 'http://127.0.0.1:18090'
+$env:DJANGO_PORT = '18093'
+$baseUrl = 'http://127.0.0.1:18093'
 $compose = @('-p', 'cafeflow-th5', '--env-file', $demoEnv, '-f', (Join-Path $src 'compose.yaml'))
 docker compose @compose config --quiet
 if ($LASTEXITCODE -ne 0) { throw 'Cấu hình Compose không hợp lệ.' }
 docker compose @compose up -d --build db web
+if ($LASTEXITCODE -ne 0) { throw 'Không khởi động được môi trường demo.' }
 docker compose @compose ps
 docker compose @compose exec -T web python manage.py check
 ```
 
-## 2. Thu thập thật và kiểm tra nạp lặp
+DB mới cần dữ liệu và tài khoản demo phù hợp. ID quan sát có thể khác snapshot 18092. Dùng hồ sơ đã có nếu thiếu mạng hoặc không thể dựng DB. Việc dựng mới, nạp dữ liệu và chỉnh schema không nằm trong đợt cập nhật này.
 
-Chỉ chạy trên Compose demo đã chuẩn bị. Preview chính và dự phòng dùng các thao tác đọc ở kịch bản 3–4. Nếu hội trường thiếu mạng, dùng preview đã nạp dữ liệu.
+## Kiểm tra trước buổi báo cáo
 
-```powershell
-docker compose @compose exec -T web python manage.py collect_ico --month 2026-10
-if ($LASTEXITCODE -ne 0) { throw 'Thu thập ICO tháng 10 thất bại.' }
-$before = (Invoke-RestMethod "$baseUrl/api/v1/prices/?source=ico").count
-docker compose @compose exec -T web python manage.py collect_ico --month 2026-10
-if ($LASTEXITCODE -ne 0) { throw 'Nạp lặp ICO thất bại.' }
-$after = (Invoke-RestMethod "$baseUrl/api/v1/prices/?source=ico").count
-if ($before -ne $after) { throw "Số quan sát thay đổi từ $before thành $after. Kiểm tra lại hash và dữ liệu nguồn." }
-docker compose @compose exec -T web python manage.py collect_vcb
-```
-
-- **Mong đợi và đã thử** ICO tạo run riêng, lưu raw/hash và status. Hai lần nạp cùng PDF giữ nguyên số quan sát, với `created_prices=0` và `revised_prices=0` ở lần lặp. VCB ghi timestamp và tách ba loại tỷ giá USD/VND.
-- **Mốc dữ liệu** CSDL Compose cục bộ có 315 giá ICO trong 63 ngày từ ba tháng. Preview chính là snapshot riêng, vẫn có 110 giá tháng 10 và 52 tỷ giá VCB từ nguồn thật; không sửa preview dùng chung. Archive tháng 11 trả HTTP 404; collector hiện dùng PDF hiện hành cho tháng này. [Hồ sơ ICO](kiem-chung-ico.md)
-- **Giới hạn** Cùng hash là điều kiện để kết luận nạp lặp. PDF thay đổi, FX công bố mới hoặc CSDL đã có dữ liệu sẽ làm số đếm khác ví dụ.
-
-## 3. Đối chiếu SQL và API
-
-Ở Compose, dùng các tệp SQL chỉ đọc dưới đây. Ở preview, dùng API và kết quả SQL đã ghi để trình bày. Dữ liệu preview được xác nhận bằng truy vấn PostgreSQL chỉ đọc.
-
-```powershell
-$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
-$dbUser = (docker compose @compose exec -T db printenv POSTGRES_USER).Trim()
-$dbName = (docker compose @compose exec -T db printenv POSTGRES_DB).Trim()
-foreach ($file in 'kiem-tra-ico.sql','doi-chieu-kpi-ico.sql','kiem-tra-chat-luong-ico.sql','doi-chieu-ty-gia-vcb.sql') {
-    Get-Content -LiteralPath (Join-Path $src "database\$file") -Encoding UTF8 |
-        docker compose @compose exec -T -e 'PGOPTIONS=-c default_transaction_read_only=on' db psql -X -v ON_ERROR_STOP=1 -U $dbUser -d $dbName
-    if ($LASTEXITCODE -ne 0) { throw "Đối chiếu SQL thất bại ở $file" }
-}
-```
-
-```powershell
-# Dùng dòng sau khi xem preview chính. Giữ $baseUrl đã chọn nếu đang dùng Compose.
-$baseUrl = 'http://127.0.0.1:18089'
-$prices = Invoke-RestMethod "$baseUrl/api/v1/prices/?source=ico&series=robustas&price_type=indicator"
-$prices.results | Select-Object -First 2 effective_date,value,unit,run_id,collected_at
-Invoke-RestMethod "$baseUrl/api/v1/exchange-rates/?currency=USD" |
-    Select-Object rate_type,effective_at,value
-```
-
-- **Mong đợi và đã đối chiếu** Robustas gần nhất 30/10/2026, `156.8400` US cents/lb. Bản liền trước 29/10 là `155.4900`, tăng `1.3500` hay `0.8682%`. Cùng mốc tham chiếu 02:07:30 ngày 29/11 (UTC+7), SQL và giao diện cho tuổi ICO 30 ngày và ba tuổi FX 1,12 giờ.
-- **FX thật trong preview** Hiệu lực 29/11/2026 lúc 01:00:01 UTC+7. USD mua tiền mặt 25.620, mua chuyển khoản 25.650 và bán 26.030 VND/USD. Tuổi hiển thị sẽ thay đổi theo thời điểm mở trang.
-- **Giới hạn** Kết quả cụ thể thuộc snapshot dữ liệu ngày 29/11 và có thể đổi ở môi trường khác. [Hướng dẫn SQL của Trang](huong-dan-doi-chieu-kpi.md)
-
-## 4. Trình bày Tổng quan, thị trường và quản trị
-
-| URL hoặc thao tác | Nội dung demo |
-| --- | --- |
-| `$baseUrl/` | Hai KPI ICO, biểu đồ, bộ lọc, thông tin nguồn và tình trạng ICO thất bại. Dữ liệu hợp lệ của lần trước vẫn còn. |
-| `$baseUrl/?range=30#price-trend-title`, `?range=90`, `?range=all` | Trên dữ liệu thật trong preview, cả ba chế độ có 22 điểm Robustas từ 01–30/10/2026, giá đầu `164.8700`, giá cuối `156.8400`. Mở bảng để xem từng quan sát. |
-| `$baseUrl/market/` và `$baseUrl/api/v1/prices/` | Đọc bảng giá và đối chiếu ngày, đơn vị, giá và nguồn. API hỗ trợ lọc như phần 3. |
-| `$baseUrl/market/exchange-rates/` và `$baseUrl/api/v1/exchange-rates/?currency=USD` | Xem dữ liệu VCB theo từng loại giao dịch, đối chiếu thời điểm hiệu lực và nguồn. |
-| `$baseUrl/cms/` khi chưa đăng nhập | Chuyển tới đăng nhập Wagtail. Nếu trình bày thêm Admin/Analyst, chuẩn bị tài khoản demo phù hợp và diễn tập trước. |
-
-- **Kiểm thử phiên bản chính** 43/43 test, system check, migration, các route và CSS qua HTTP. Tổng quan dùng ba truy vấn. Fixture riêng 517 quan sát chỉ dùng tại CSDL test. Kết quả là 28 điểm ở 30 ngày, 87 ở 90 ngày và 500 điểm mới nhất trên tổng 517 ở chế độ Toàn bộ. Ba bộ lọc neo vào ngày hiệu lực mới nhất.
-- **Giới hạn cần nói khi demo** Chưa xác nhận trực quan bản cuối ở desktop/mobile. Khi diễn tập, kiểm tra 1440, 768, 390 và 320 px, dùng Tab/Enter với bộ lọc, bảng giá, chi tiết nguồn và liên kết. Superset độc lập, n8n theo lịch và các phân hệ nghiệp vụ chưa nằm trong luồng demo đã kiểm chứng.
-- **Minh chứng nộp** Ghi SHA, URL, người trình bày, kết quả diễn tập, run/hash cần thiết và ảnh đã loại thông tin nhạy cảm. Đối chiếu [bảng nghiệm thu](theo-doi-nghiem-thu.md) và [README giảng viên](../../README.md).
+Chạy thử ba phần, kiểm tra API và đăng nhập trước buổi báo cáo. Ghi URL, SHA, người trình bày và ảnh đã loại thông tin nhạy cảm. [README giảng viên](../../README.md)
