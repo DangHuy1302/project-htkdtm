@@ -63,7 +63,25 @@ class PriceList(generics.ListAPIView):
 
 
 def price_page(request):
-    return render(request, "market/prices.html", {"prices": current_prices()[:25]})
+    prices = current_prices()
+    groups = [
+        {
+            "title": "Giá nội địa",
+            "description": "Giá bình quân và giá theo tỉnh, đơn vị VND/kg.",
+            "prices": prices.filter(series__price_type="domestic")[:25],
+        },
+        {
+            "title": "Giá kỳ hạn công bố lại",
+            "description": "Giá Robusta London và Arabica New York do Giacaphe.com đăng lại; giữ nguyên đơn vị của từng sàn.",
+            "prices": prices.filter(series__price_type="futures_republished")[:25],
+        },
+        {
+            "title": "Giá chỉ báo",
+            "description": "Các mức chỉ báo như ICO được trình bày riêng với giá nội địa và giá kỳ hạn.",
+            "prices": prices.filter(series__price_type="indicator")[:25],
+        },
+    ]
+    return render(request, "market/prices.html", {"price_groups": groups})
 
 
 def latest_exchange_rates():

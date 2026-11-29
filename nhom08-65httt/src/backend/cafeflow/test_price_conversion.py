@@ -48,6 +48,19 @@ class PriceConversionTests(TestCase):
             Decimal("90004.71502640134797681892224068937"),
         )
 
+    def test_republished_arabica_cents_per_lb_uses_its_futures_type(self):
+        republished_futures = {
+            "currency": "USD",
+            "unit": "usd_cent_per_lb_futures",
+            "price_type": "futures_republished",
+        }
+        self.assertEqual(
+            convert_price_to_vnd_per_kg(
+                Decimal("45.359237"), fx_vnd_per_usd=self.rate, **republished_futures
+            ),
+            Decimal("26030"),
+        )
+
     def test_conversion_uses_its_own_decimal_context(self):
         with localcontext() as context:
             context.prec = 6
