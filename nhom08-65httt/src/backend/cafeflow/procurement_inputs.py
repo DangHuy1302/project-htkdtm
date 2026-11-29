@@ -4,19 +4,18 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from enum import StrEnum
-from zoneinfo import ZoneInfo
 
-from django.db.models import F
 from django.utils import timezone
 
+from cafeflow.data_freshness import (
+    VIETNAM_TIME_ZONE, calendar_age, elapsed_age, freshness_status, valid_market_observations, vietnam_date,
+)
 from cafeflow.price_conversion import validate_price_metadata
 from cafeflow.procurement_cost import ProcurementCost, calculate_procurement_cost_from_price
 from market.models import CollectionRun, ExchangeRateObservation, PriceObservation, Source
 
 
-_BUSINESS_TIME_ZONE = ZoneInfo("Asia/Ho_Chi_Minh")
 _FX_SOURCE = "vietcombank"  # The existing VCB collector supplies VND per unit of foreign currency.
-_VALUE_LIMIT = Decimal("10000000000")  # Exclusive upper bound for finite numeric(14,4).
 
 
 class ProcurementInputError(ValueError):
@@ -108,13 +107,6 @@ def _trace(source: Source, run: CollectionRun) -> CollectionTrace:
     )
 
 
-def _valid_values(query, source_path):
-    # Rejected input lines live in QualityIssue, outside the observation tables.
-    # The upper bound also removes PostgreSQL numeric NaN, which sorts above finite numbers.
-    return query.filter(is_current=True, value__gt=0, value__lt=_VALUE_LIMIT,
-                        run__status=CollectionRun.Status.SUCCEEDED, run__source_id=F(source_path))
-
-
 def _check_selected(row, kind, source_id, field):
     if row is None:
         raise ProcurementInputError(f"{kind}_not_found", "No matching observation was found.", field=field)
@@ -130,7 +122,7 @@ def _select_price(observation_id, series_id, reference_date):
         "run__raw_document__payload", "run__error",
     )
     if observation_id is None:
-        price = _valid_values(rows, "series__source_id").filter(
+        price = valid_market_observations(rows, "series__source_id").filter(
             series_id=series_id, effective_date__lte=reference_date,
         ).order_by("-effective_date", "-id").first()
         if price is None:
@@ -164,7 +156,7 @@ def _select_fx(observation_id, rate_type, reference_at, *, exclusive):
         if rate_type is None:
             raise ProcurementInputError("fx_required", "Select an FX observation or rate type.", field="fx_rate_type")
         cutoff = "effective_at__lt" if exclusive else "effective_at__lte"
-        fx = _valid_values(rows, "source_id").filter(
+        fx = valid_market_observations(rows, "source_id").filter(
             source__code=_FX_SOURCE, currency_code="USD", rate_type=rate_type, **{cutoff: reference_at},
         ).order_by("-effective_at", "-id").first()
         if fx is None:
@@ -189,11 +181,7 @@ def _select_fx(observation_id, rate_type, reference_at, *, exclusive):
 
 
 def _freshness(age, threshold):
-    if threshold is None:
-        status = "threshold_unconfigured"
-    else:
-        status = "stale" if age > threshold else "within_threshold"
-    return Freshness(age, threshold, status)
+    return Freshness(age, threshold, freshness_status(age, threshold))
 
 
 def prepare_procurement_inputs(
@@ -219,7 +207,7 @@ def prepare_procurement_inputs(
         raise ProcurementInputError("invalid_reference_at", "Reference time must include a time zone.",
                                     field="reference_at")
     try:
-        reference_date = reference_at.astimezone(_BUSINESS_TIME_ZONE).date()
+        reference_date = vietnam_date(reference_at)
         reference_at = reference_at.astimezone(UTC)
     except (ValueError, OverflowError) as error:
         raise ProcurementInputError("invalid_reference_at", "Reference time is out of range.",
@@ -243,12 +231,11 @@ def prepare_procurement_inputs(
         fx_reference_at = reference_at
         if historical_cutoff:
             next_day = price.effective_date + timedelta(days=1)
-            fx_reference_at = datetime.combine(next_day, time.min, _BUSINESS_TIME_ZONE).astimezone(UTC)
+            fx_reference_at = datetime.combine(next_day, time.min, VIETNAM_TIME_ZONE).astimezone(UTC)
         fx = _select_fx(fx_observation_id, fx_rate_type, fx_reference_at, exclusive=historical_cutoff)
-        fx_effective_at = fx.effective_at.astimezone(UTC)
-        fx_freshness = _freshness(fx_reference_at - fx_effective_at, max_fx_age)
-        fx_age_at_reference = reference_at - fx_effective_at
-        fx_effective_date = timezone.localdate(fx_effective_at, _BUSINESS_TIME_ZONE)
+        fx_freshness = _freshness(elapsed_age(fx_reference_at, fx.effective_at), max_fx_age)
+        fx_age_at_reference = elapsed_age(reference_at, fx.effective_at)
+        fx_effective_date = vietnam_date(fx.effective_at)
         fx_price_date_delta_days = (fx_effective_date - price.effective_date).days
     elif fx_observation_id is not None or fx_rate_type is not None:
         field = "fx_observation_id" if fx_observation_id is not None else "fx_rate_type"
@@ -261,7 +248,7 @@ def prepare_procurement_inputs(
     return ProcurementInputs(
         reference_at=reference_at, reference_date=reference_date, fx_reference_at=fx_reference_at,
         price=price, fx=fx, cost=cost, fx_freshness=fx_freshness,
-        price_freshness=_freshness((reference_date - price.effective_date).days, max_price_age_days),
+        price_freshness=_freshness(calendar_age(reference_at, price.effective_date), max_price_age_days),
         selection_mode=mode, fx_age_at_reference=fx_age_at_reference, fx_effective_date=fx_effective_date,
         fx_price_date_delta_days=fx_price_date_delta_days,
     )

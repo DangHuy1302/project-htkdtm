@@ -1,9 +1,8 @@
-from datetime import UTC, timedelta
+from datetime import timedelta
 from decimal import Decimal, ROUND_HALF_UP
 
 from django.db.models import F
-from django.utils import timezone
-
+from cafeflow.data_freshness import calendar_age, elapsed_age
 from market.models import CollectionRun, ExchangeRateObservation
 from market.views import latest_exchange_rates
 
@@ -16,7 +15,7 @@ RUN_RESULTS = {
 
 
 def _observation_age(reference, effective_at):
-    elapsed = reference.astimezone(UTC) - effective_at.astimezone(UTC)
+    elapsed = elapsed_age(reference, effective_at)
     microseconds = elapsed // timedelta(microseconds=1)
     return (Decimal(microseconds) / 3_600_000_000).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
@@ -46,11 +45,10 @@ def source_statuses(ico_price, reference):
         .values("status", "started_at", source_code=F("source__code"), source_name=F("source__name"))
     }
     ico_effective = ico_price["effective_date"] if ico_price else None
-    reference_day = timezone.localdate(reference, timezone.get_default_timezone())
     ico_observation = {
         "effective": ico_effective,
         "collected_at": ico_price["collected_at"] if ico_price else None,
-        "age": (reference_day - ico_effective).days if ico_effective else None,
+        "age": calendar_age(reference, ico_effective) if ico_effective else None,
         "date_only": True,
     }
 
