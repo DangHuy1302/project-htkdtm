@@ -78,7 +78,17 @@ Hai hàm trả dataclass bất biến `ProcurementCost` gồm `quantity_kg`, `re
 - Kết quả bất biến có `price`, `fx`, mốc tham chiếu, trạng thái độ mới và `cost` từ CF-007A/B. Dữ liệu truy vết gồm ID quan sát, ID và metadata chuỗi, nguồn/URL, giờ bắt đầu của run tạo bản ghi, giờ thu thập, raw ID/hash và revision. Giờ bắt đầu ở đây là của run gắn với bản ghi. Một lần kiểm tra nguồn mới thất bại không làm mất hiệu lực của bản trước.
 - `ProcurementInputError` có `code` và `field`. Mã `price_*` và `fx_*` phân biệt thiếu lựa chọn, không tìm thấy, bản đã thay thế, dữ liệu sai, sai chuỗi/cặp/loại và vượt mốc hiệu lực. Mã đầu vào gồm `invalid_observation_selector`, `invalid_reference_at`, `invalid_freshness_threshold` và `unsupported_fx_rate_type`. Lỗi CF-007A/B giữ nguyên. Hiếu chốt mã HTTP, quyền và định dạng ngày/Decimal/khoảng thời gian trước khi nối API. Hiệp bàn giao FX lịch sử và chốt ngưỡng độ mới với Huy.
 
-Đối chiếu SQL/API ngày 29/11/2026 cho thấy bộ dữ liệu hiện có chưa đủ cặp ICO/FX thật để tính chi phí lịch sử. Giá ICO Robustas mới nhất có hiệu lực ngày 26/11, trong khi ba bản FX USD Vietcombank hiện có cùng hiệu lực lúc 13:18:45 ngày 29/11 (UTC+7). Service trả `fx_not_found` khi tự chọn và `fx_after_reference` khi chỉ định ID FX sau mốc.
+Đối chiếu SQL/API ngày 29/11/2026 cho thấy bộ dữ liệu hiện có chưa đủ cặp ICO/FX thật để tính chi phí lịch sử. Giá ICO Robustas mới nhất có hiệu lực ngày 26/11, trong khi ba bản FX USD Vietcombank hiện có cùng hiệu lực lúc 13:18:45 ngày 29/11 (UTC+7). Trong chế độ lịch sử, service trả `fx_not_found` khi tự chọn và `fx_after_reference` khi chỉ định ID FX sau mốc.
+
+### Chế độ lập kịch bản CF-007C.1
+
+Tham số `selection_mode` nhận `historical_reference` (mặc định, giữ chính sách trên) hoặc `current_planning`. Chế độ không hỗ trợ trả mã `unsupported_selection_mode` tại trường `selection_mode`. Thiếu FX lịch sử vẫn trả lỗi theo CF-007C. Bên gọi phải chọn `current_planning` tường minh.
+
+Trong `current_planning`, `reference_at` là thời điểm lập kịch bản có múi giờ. Ngày giá phải không sau ngày lập tại Việt Nam. `fx_reference_at` bằng `reference_at` và FX được phép có hiệu lực đúng mốc đó hoặc trước đó. FX có thể muộn hơn ngày giá gốc. Kết quả là chi phí tham chiếu để lập kế hoạch hiện tại. Quy tắc chọn theo ID, loại FX, bản hiện hành, run và nguồn giữ nguyên.
+
+Ca kiểm chứng lúc 15:41:01 ngày 29/11/2026 (UTC+7) dùng giá ICO Robustas thật ID `205` (140,2700 US cents/lb ngày 26/11) và FX bán USD Vietcombank thật ID `52` (26.030 VND/USD lúc 13:18:45 ngày 29/11). Khối lượng 1.000 kg và ngân sách 85.000.000 VND là đầu vào giả định. Chi phí tham chiếu để lập kế hoạch là 80.495.801 VND, chênh lệch −4.504.199 VND (−5,30%), `over_budget=False`. Chế độ lịch sử vẫn từ chối FX này.
+
+Giao diện CF-002C.1 và snapshot CF-007D cần dùng `selection_mode`, `reference_at`, `price.effective_date`, `fx.effective_at`, `fx_reference_at`, `price_freshness` và `fx_freshness` cùng giá, FX, kết quả và truy vết. Các trường mới là `fx_age_at_reference` (tuổi FX khi lập kịch bản), `fx_effective_date` (ngày FX tại Việt Nam) và `fx_price_date_delta_days` (ngày FX trừ ngày giá, có dấu). Trường lệch ngày cho biết hai nguồn cùng ngày, FX sớm hơn hay muộn hơn ngày giá. Các trường FX là `None` với giá nội địa. `fx_freshness` tiếp tục áp dụng ngưỡng vào tuổi tại mốc chọn FX. Trong chế độ hiện tại, tuổi đó bằng `fx_age_at_reference`. Khi thiếu ngưỡng, trạng thái vẫn là `threshold_unconfigured`.
 
 ## Thứ tự chạy thử và tiêu chí nghiệm thu
 

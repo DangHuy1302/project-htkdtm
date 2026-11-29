@@ -6,7 +6,7 @@ from django.test import TestCase
 
 from cafeflow.price_conversion import PriceConversionError
 from cafeflow.procurement_cost import ProcurementCostError
-from cafeflow.procurement_inputs import ProcurementInputError, prepare_procurement_inputs
+from cafeflow.procurement_inputs import ProcurementInputError, SelectionMode, prepare_procurement_inputs
 from market.models import CollectionRun, ExchangeRateObservation, PriceObservation, PriceSeries, QualityIssue, RawDocument, Source
 
 
@@ -220,3 +220,111 @@ class ProcurementInputsTests(TestCase):
         with self.assertRaises(ProcurementCostError) as raised:
             self.prepare(price_observation_id=price.pk, fx_observation_id=fx.pk, budget_vnd=Decimal("1.1"))
         self.assertEqual(raised.exception.code, "fractional_budget_vnd")
+
+    def test_default_mode_matches_explicit_historical_reference(self):
+        price, fx = self.price(), self.fx()
+        selectors = {"price_observation_id": price.pk, "fx_observation_id": fx.pk}
+        default = self.prepare(**selectors)
+        explicit = self.prepare(selection_mode="historical_reference", **selectors)
+        self.assertEqual(default, explicit)
+        self.assertEqual(default.selection_mode, SelectionMode.HISTORICAL_REFERENCE)
+
+    def test_only_current_planning_accepts_later_fx_and_calculates_reference_cost(self):
+        price = self.price()
+        fx = self.fx(effective_at=self.reference - timedelta(minutes=15))
+        self.assert_input_error("fx_not_found", "fx_rate_type", price_series_id=self.series.pk, fx_rate_type="sell")
+        self.assert_input_error(
+            "fx_after_reference", "fx_observation_id", selection_mode="historical_reference",
+            price_observation_id=price.pk, fx_observation_id=fx.pk,
+        )
+        with self.assertNumQueries(2):
+            result = self.prepare(
+                selection_mode="current_planning", price_series_id=self.series.pk, fx_rate_type="sell",
+            )
+        self.assertEqual(result.selection_mode, SelectionMode.CURRENT_PLANNING)
+        self.assertEqual((result.price.price_observation_id, result.fx.fx_observation_id), (price.pk, fx.pk))
+        self.assertEqual((result.reference_at, result.fx_reference_at), (self.reference, self.reference))
+        self.assertEqual((result.price.effective_date, result.fx_effective_date), (self.price_date, date(2026, 11, 29)))
+        self.assertEqual(result.fx_price_date_delta_days, 1)
+        self.assertEqual(result.fx_age_at_reference, timedelta(minutes=15))
+        self.assertEqual(result.fx_freshness.age, result.fx_age_at_reference)
+        self.assertEqual(result.fx_freshness.status, "threshold_unconfigured")
+        self.assertEqual(result.price_freshness.age, 1)
+        # 156.84 cents/lb × 26030 VND/USD × 12.75 kg, using the exact pound conversion.
+        self.assertEqual(result.cost.reference_price_vnd_per_kg, Decimal("90004.71502640134797681892224068937"))
+        self.assertEqual((result.cost.reference_cost_vnd, result.cost.budget_delta_vnd), (Decimal("1147560"), Decimal("-2440")))
+
+    def test_current_planning_excludes_future_fx_and_includes_reference_instant(self):
+        price = self.price()
+        after = self.fx(effective_at=self.reference + timedelta(microseconds=1))
+        allowed = self.fx(effective_at=self.reference)
+        self.assert_input_error(
+            "fx_after_reference", "fx_observation_id", selection_mode="current_planning",
+            price_observation_id=price.pk, fx_observation_id=after.pk,
+        )
+        result = self.prepare(selection_mode="current_planning", price_observation_id=price.pk, fx_rate_type="sell")
+        self.assertEqual(result.fx.fx_observation_id, allowed.pk)
+        self.assertEqual(result.fx_age_at_reference, timedelta(0))
+
+    def test_current_planning_excludes_future_price_by_id_and_series(self):
+        future = self.price(effective_date=date(2026, 11, 30))
+        self.assert_input_error(
+            "price_after_reference", "price_observation_id", selection_mode="current_planning",
+            price_observation_id=future.pk,
+        )
+        self.assert_input_error(
+            "price_not_found", "price_series_id", selection_mode="current_planning", price_series_id=self.series.pk,
+        )
+
+    def test_current_planning_keeps_explicit_fx_id_and_checks_pair_and_rate_type(self):
+        price = self.price()
+        requested = self.fx(rate_type="transfer_buy")
+        newest = self.fx(rate_type="transfer_buy", effective_at=self.reference - timedelta(minutes=5))
+        wrong_pair = self.fx(currency_code="EUR", rate_type="transfer_buy", effective_at=self.reference)
+        wrong_type = self.fx(effective_at=self.reference)
+        selectors = {"selection_mode": "current_planning", "price_observation_id": price.pk}
+        self.assert_input_error("fx_required", "fx_rate_type", **selectors)
+        self.assert_input_error("fx_pair_mismatch", "fx_observation_id", fx_observation_id=wrong_pair.pk, **selectors)
+        self.assert_input_error(
+            "fx_rate_type_mismatch", "fx_observation_id", fx_observation_id=wrong_type.pk,
+            fx_rate_type="transfer_buy", **selectors,
+        )
+        explicit = self.prepare(fx_observation_id=requested.pk, fx_rate_type="transfer_buy", **selectors)
+        automatic = self.prepare(fx_rate_type="transfer_buy", **selectors)
+        self.assertEqual(explicit.fx.fx_observation_id, requested.pk)
+        self.assertEqual(automatic.fx.fx_observation_id, newest.pk)
+
+    def test_domestic_returns_no_fx_fields_in_either_mode(self):
+        series = self.make_series(
+            self.other, "domestic", currency="VND", unit="vnd_per_kg", price_type="domestic",
+        )
+        price = self.price(series=series, run=self.make_run(self.other), value=Decimal("90000"))
+        for mode in SelectionMode:
+            with self.subTest(mode=mode):
+                with self.assertNumQueries(1):
+                    result = self.prepare(selection_mode=mode, price_observation_id=price.pk)
+                self.assertEqual(result.selection_mode, mode)
+                self.assertIsNone(result.fx)
+                self.assertIsNone(result.fx_reference_at)
+                self.assertIsNone(result.fx_age_at_reference)
+                self.assertIsNone(result.fx_effective_date)
+                self.assertIsNone(result.fx_price_date_delta_days)
+
+    def test_invalid_selection_mode_has_a_stable_field_error_without_querying(self):
+        with self.assertNumQueries(0):
+            self.assert_input_error("unsupported_selection_mode", "selection_mode", selection_mode="latest")
+
+    def test_fx_selection_age_and_scenario_age_are_distinct_for_historical_prices(self):
+        price, fx = self.price(), self.fx()
+        selectors = {
+            "price_observation_id": price.pk, "fx_observation_id": fx.pk, "max_fx_age": timedelta(hours=1),
+        }
+        historical = self.prepare(**selectors)
+        current = self.prepare(selection_mode="current_planning", **selectors)
+        self.assertEqual(historical.fx_freshness.age, timedelta(minutes=30))
+        self.assertEqual(historical.fx_freshness.status, "within_threshold")
+        self.assertEqual(historical.fx_age_at_reference, timedelta(minutes=90))
+        self.assertEqual(historical.fx_price_date_delta_days, 0)
+        self.assertEqual(current.fx_age_at_reference, historical.fx_age_at_reference)
+        self.assertEqual(current.fx_freshness.age, current.fx_age_at_reference)
+        self.assertEqual(current.fx_freshness.status, "stale")

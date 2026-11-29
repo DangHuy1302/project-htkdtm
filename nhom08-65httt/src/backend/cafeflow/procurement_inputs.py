@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
+from enum import StrEnum
 from zoneinfo import ZoneInfo
 
 from django.db.models import F
@@ -23,6 +24,11 @@ class ProcurementInputError(ValueError):
         super().__init__(message)
         self.code = code
         self.field = field
+
+
+class SelectionMode(StrEnum):
+    HISTORICAL_REFERENCE = "historical_reference"
+    CURRENT_PLANNING = "current_planning"
 
 
 @dataclass(frozen=True)
@@ -83,6 +89,10 @@ class ProcurementInputs:
     price_freshness: Freshness
     fx_freshness: Freshness | None
     cost: ProcurementCost
+    selection_mode: SelectionMode = SelectionMode.HISTORICAL_REFERENCE
+    fx_age_at_reference: timedelta | None = None
+    fx_effective_date: date | None = None
+    fx_price_date_delta_days: int | None = None
 
 
 def _validate_id(value: int | None, field: str) -> None:
@@ -191,8 +201,15 @@ def prepare_procurement_inputs(
     price_observation_id: int | None = None, price_series_id: int | None = None,
     fx_observation_id: int | None = None, fx_rate_type: str | None = None,
     max_price_age_days: int | None = None, max_fx_age: timedelta | None = None,
+    selection_mode: str = SelectionMode.HISTORICAL_REFERENCE,
 ) -> ProcurementInputs:
     """Select present revisions based on effective times, then run CF-007A/B."""
+    try:
+        mode = SelectionMode(selection_mode)
+    except ValueError as error:
+        raise ProcurementInputError(
+            "unsupported_selection_mode", "Select a supported procurement mode.", field="selection_mode",
+        ) from error
     for value, field in ((price_observation_id, "price_observation_id"), (price_series_id, "price_series_id"),
                          (fx_observation_id, "fx_observation_id")):
         _validate_id(value, field)
@@ -218,14 +235,21 @@ def prepare_procurement_inputs(
     fx = None
     fx_reference_at = None
     fx_freshness = None
+    fx_age_at_reference = None
+    fx_effective_date = None
+    fx_price_date_delta_days = None
     if price.currency == "USD":
-        historical_price = price.effective_date < reference_date
+        historical_cutoff = mode == SelectionMode.HISTORICAL_REFERENCE and price.effective_date < reference_date
         fx_reference_at = reference_at
-        if historical_price:
+        if historical_cutoff:
             next_day = price.effective_date + timedelta(days=1)
             fx_reference_at = datetime.combine(next_day, time.min, _BUSINESS_TIME_ZONE).astimezone(UTC)
-        fx = _select_fx(fx_observation_id, fx_rate_type, fx_reference_at, exclusive=historical_price)
-        fx_freshness = _freshness(fx_reference_at - fx.effective_at.astimezone(UTC), max_fx_age)
+        fx = _select_fx(fx_observation_id, fx_rate_type, fx_reference_at, exclusive=historical_cutoff)
+        fx_effective_at = fx.effective_at.astimezone(UTC)
+        fx_freshness = _freshness(fx_reference_at - fx_effective_at, max_fx_age)
+        fx_age_at_reference = reference_at - fx_effective_at
+        fx_effective_date = timezone.localdate(fx_effective_at, _BUSINESS_TIME_ZONE)
+        fx_price_date_delta_days = (fx_effective_date - price.effective_date).days
     elif fx_observation_id is not None or fx_rate_type is not None:
         field = "fx_observation_id" if fx_observation_id is not None else "fx_rate_type"
         raise ProcurementInputError("fx_not_applicable", "A VND price does not use FX.", field=field)
@@ -238,4 +262,6 @@ def prepare_procurement_inputs(
         reference_at=reference_at, reference_date=reference_date, fx_reference_at=fx_reference_at,
         price=price, fx=fx, cost=cost, fx_freshness=fx_freshness,
         price_freshness=_freshness((reference_date - price.effective_date).days, max_price_age_days),
+        selection_mode=mode, fx_age_at_reference=fx_age_at_reference, fx_effective_date=fx_effective_date,
+        fx_price_date_delta_days=fx_price_date_delta_days,
     )
