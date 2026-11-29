@@ -71,7 +71,7 @@ docker compose @compose exec -T web python manage.py collect_vcb
 ```
 
 - **Mong đợi và đã thử** ICO tạo run riêng, lưu raw/hash và status. Hai lần nạp cùng PDF giữ nguyên số quan sát, với `created_prices=0` và `revised_prices=0` ở lần lặp. VCB ghi timestamp và tách ba loại tỷ giá USD/VND.
-- **Mốc dữ liệu** CSDL Compose cục bộ có 315 giá ICO trong 63 ngày từ ba tháng. Preview chính là snapshot riêng, vẫn có 110 giá tháng 10 và 52 tỷ giá VCB từ nguồn thật; không sửa preview dùng chung. PDF lưu trữ tháng 11 từng trả HTTP 404 nên tháng hiện tại được lấy từ PDF hiện hành. [Hồ sơ ICO](kiem-chung-ico.md)
+- **Mốc dữ liệu** CSDL Compose cục bộ có 315 giá ICO trong 63 ngày từ ba tháng. Preview chính là snapshot riêng, vẫn có 110 giá tháng 10 và 52 tỷ giá VCB từ nguồn thật; không sửa preview dùng chung. Archive tháng 11 trả HTTP 404; collector hiện dùng PDF hiện hành cho tháng này. [Hồ sơ ICO](kiem-chung-ico.md)
 - **Giới hạn** Cùng hash là điều kiện để kết luận nạp lặp. PDF thay đổi, FX công bố mới hoặc CSDL đã có dữ liệu sẽ làm số đếm khác ví dụ.
 
 ## 3. Đối chiếu SQL và API

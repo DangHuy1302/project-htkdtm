@@ -22,6 +22,16 @@ DAY = re.compile(r"^(\d{1,2})-([A-Za-z]{3})(?=\s|$)")
 NUMBER = re.compile(r"[0-9]{1,8}\.[0-9]{2}")
 
 
+def source_url_for_month(target_month, current_date):
+    target = (target_month.year, target_month.month)
+    current = (current_date.year, current_date.month)
+    if target > current:
+        raise ValueError("ICO month cannot be in the future")
+    if target == current:
+        return CURRENT_URL
+    return ARCHIVE_URL.format(year=target[0], month=target[1])
+
+
 def parse_daily_prices(payload, latest_date, expected_month=None):
     with pdfplumber.open(BytesIO(payload)) as pdf:
         document = "\n".join(page.extract_text() or "" for page in pdf.pages)

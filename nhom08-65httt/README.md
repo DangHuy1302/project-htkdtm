@@ -6,7 +6,7 @@ Nhóm: `nhom08-65httt`
 
 ## 1. Trạng thái dự án
 
-Mốc bàn giao `1c45f85` ngày 29/11/2026 có luồng giá chỉ báo ICO và tỷ giá Vietcombank qua PostgreSQL đến API và giao diện. Tổng quan hiển thị giá Robustas, biến động theo hai quan sát hợp lệ, tình trạng nguồn và biểu đồ lịch sử 30/90 ngày/toàn bộ. Mốc đó ghi nhận 43/43 test; sau bổ sung lịch sử ICO, toàn bộ 88 test đạt. Xem [nhật ký tiến độ](docs/tien-do-trien-khai.md) và [kịch bản demo TH5](docs/kich-ban-demo.md) để chọn phiên bản và kiểm tra giới hạn.
+Mốc bàn giao `1c45f85` ngày 29/11/2026 có luồng giá chỉ báo ICO và tỷ giá Vietcombank qua PostgreSQL đến API và giao diện. Tổng quan hiển thị giá Robustas, biến động theo hai quan sát hợp lệ, tình trạng nguồn và biểu đồ lịch sử 30/90 ngày/toàn bộ. Mốc đó ghi nhận 43/43 test; sau bổ sung lịch sử và sửa định tuyến URL ICO, toàn bộ 100 test đạt. Xem [nhật ký tiến độ](docs/tien-do-trien-khai.md) và [kịch bản demo TH5](docs/kich-ban-demo.md) để chọn phiên bản và kiểm tra giới hạn.
 
 Ngày 29/11, CSDL Compose cục bộ được bổ sung ICO tháng 9–11/2026: 63 ngày có giá, 315 quan sát qua 5 chuỗi, không có dòng bị loại. Lệnh `collect_ico --months 3` lấy hai PDF lưu trữ và PDF hiện hành, đồng thời báo số ngày hợp lệ từng tháng. Chi tiết nằm trong [biên bản kiểm chứng ICO](docs/kiem-chung-ico.md).
 
@@ -42,7 +42,7 @@ docker compose @compose exec -T web python manage.py test accounts --noinput
 ```
 
 - Mở Tổng quan tại `/`. Bảng giá ICO ở `/market/`, tỷ giá ở `/market/exchange-rates/`, API ở `/api/v1/prices/` và `/api/v1/exchange-rates/`. `/cms/` mở trang đăng nhập Wagtail khi chưa có phiên. Dùng hostname/cổng của môi trường đã chọn.
-- Thu thập một tháng bằng `collect_ico --month YYYY-MM`; nạp ba tháng liền kề bằng `collect_ico --months 3`. Lệnh ba tháng dùng PDF lưu trữ cho các tháng trước và PDF hiện hành cho tháng này; không phụ thuộc PDF lưu trữ tháng 11 từng trả HTTP 404. Dùng thêm `collect_vcb` để nạp tỷ giá.
+- Thu thập một tháng bằng `collect_ico --month YYYY-MM`; nạp ba tháng liền kề bằng `collect_ico --months 3`. Tháng hiện tại dùng PDF `I-CIP.pdf`, tháng trước dùng URL archive; tháng tương lai bị từ chối. URL archive tháng 11/2026 trả HTTP 404, trong khi PDF hiện hành trả 200. Dùng thêm `collect_vcb` để nạp tỷ giá.
 - VCB XML lưu bản gốc và từng loại tỷ giá trong `dw_fx_observation`. API hỗ trợ lọc `currency`, `rate_type`. Kiểm tra `unchanged_rates` khi nạp lặp cùng mẫu. Tệp SQL chống trùng nằm trong [kiem-tra-vcb.sql](src/database/kiem-tra-vcb.sql).
 - Compose khai báo dịch vụ n8n, cổng mặc định 5678 và volume `n8n-data`. Lần kiểm kê 29/11 chưa có runtime n8n đã xác minh. Endpoint và cấu hình host nội bộ ở nhánh cá nhân của Hiếu. Superset đang chạy riêng và chưa có bằng chứng kết nối hoặc dashboard CafeFlow đầy đủ.
 

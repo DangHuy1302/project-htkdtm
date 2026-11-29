@@ -16,6 +16,12 @@ Trước khi nạp, CSDL Compose cục bộ có 22 ngày của tháng 10 và 19 
 
 Lượt nạp tạo run 6–8 và cả ba nhận HTTP 200. Run tháng 9 thêm 110 giá; tháng 10 giữ nguyên 110; tháng 11 giữ nguyên 95. CSDL hiện có ba PDF raw ICO tương ứng tháng 9–11. Kiểm tra này dùng CSDL Compose cục bộ `cafeflow-nhom08`; các preview demo dùng CSDL khác và không bị thay đổi.
 
+## Kiểm tra URL archive tháng 11 — 29/11/2026
+
+GET trực tiếp xác nhận `https://ico.org/documents/prices/I-CIP_11.2026.pdf` trả **404** (`text/html`), còn `https://ico.org/documents/I-CIP.pdf` trả **200** (`application/pdf`) và có tiêu đề “ICO Indicator Prices - November 2026”. Đối chứng archive tháng 10 `I-CIP_10.2026.pdf` trả 200. Trang [Public Market Information của ICO](https://ico.org/resources/public-market-information/) cũng tách “Current Month of I-CIP” khỏi danh sách “Previous Months of I-CIP”, bắt đầu bằng October 2026. Vì vậy 404 xảy ra do tháng 11 là tháng hiện tại và chưa có PDF archive riêng, không phải lỗi parser.
+
+Đã sửa cả `collect_ico --month 2026-11` và endpoint n8n để dùng `I-CIP.pdf` cho tháng hiện tại; các tháng trước tiếp tục dùng archive, tháng tương lai bị từ chối trước khi gọi nguồn. Kiểm thử toàn bộ sau sửa: 100/100 đạt.
+
 ## Nguồn và ý nghĩa dữ liệu
 
 | Nguồn | Kiểm tra và cách sử dụng |

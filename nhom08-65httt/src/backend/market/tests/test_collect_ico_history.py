@@ -13,6 +13,29 @@ from market import ico
 class CollectIcoHistoryCommandTests(SimpleTestCase):
     @patch("market.management.commands.collect_ico.timezone.localdate", return_value=date(2026, 11, 29))
     @patch("market.management.commands.collect_ico.collect_ico")
+    def test_explicit_current_month_uses_current_pdf_not_archive(self, collect_mock, _localdate_mock):
+        collect_mock.return_value = SimpleNamespace(
+            pk=1,
+            http_status=200,
+            raw_document_id=1,
+            rows_received=19,
+            rejected_count=0,
+            created_count=0,
+            revised_count=0,
+            unchanged_count=95,
+        )
+
+        call_command("collect_ico", "--month", "2026-11", stdout=StringIO())
+
+        collect_mock.assert_called_once_with(ico.CURRENT_URL, (2026, 11))
+
+    @patch("market.management.commands.collect_ico.timezone.localdate", return_value=date(2026, 11, 29))
+    def test_explicit_future_month_is_rejected(self, _localdate_mock):
+        with self.assertRaisesMessage(CommandError, "no later than the current month"):
+            call_command("collect_ico", "--month", "2026-12", stdout=StringIO())
+
+    @patch("market.management.commands.collect_ico.timezone.localdate", return_value=date(2026, 11, 29))
+    @patch("market.management.commands.collect_ico.collect_ico")
     def test_three_months_collects_archives_then_current_and_reports_valid_days(
         self, collect_mock, _localdate_mock
     ):
