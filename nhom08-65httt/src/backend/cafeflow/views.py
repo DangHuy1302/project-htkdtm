@@ -1,3 +1,5 @@
+
+from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 
 from django.db.models import Count, F, Min, Window
@@ -72,4 +74,40 @@ def overview(request):
         "history_range": selected_range,
         "source_statuses": source_statuses(latest, reference),
         "source_status_reference": reference,
+    })
+
+
+def news_list(request):
+    published_from = request.GET.get("published_from", "").strip()
+    published_to = request.GET.get("published_to", "").strip()
+
+    filters = {
+        "q": request.GET.get("q", "").strip(),
+        "source": request.GET.get("source", "").strip(),
+        "topic": request.GET.get("topic", "").strip(),
+        "published_from": published_from,
+        "published_to": published_to,
+    }
+
+    date_error = ""
+
+    try:
+        start_date = date.fromisoformat(published_from) if published_from else None
+        end_date = date.fromisoformat(published_to) if published_to else None
+
+        if start_date and end_date and start_date > end_date:
+            date_error = "Ngày bắt đầu không được lớn hơn ngày kết thúc."
+
+    except ValueError:
+        date_error = "Ngày tìm kiếm không hợp lệ."
+
+    return render(request, "cafeflow/news_list.html", {
+        "filters": filters,
+        "sources": [],
+        "topics": [],
+        "news_items": [],
+        "page_obj": None,
+        "date_error": date_error,
+        "load_error": "",
+        "is_sample_data": False,
     })
