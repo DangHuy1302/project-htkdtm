@@ -1,0 +1,50 @@
+
+.news-filter {
+    padding: 1.25rem;
+    margin-bottom: 1.75rem;
+}
+
+.news-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.news-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.25rem;
+}
+
+.news-reset {
+    font-size: .875rem;
+    font-weight: 600;
+}
+
+.news-results h2 {
+    font-size: 1.25rem;
+    margin-bottom: 1rem;
+}
+
+.news-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+}
+
+.news-pagination a {
+    font-weight: 600;
+}
+
+@media (max-width: 780px) {
+    .news-filter-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .news-filter-actions {
+        flex-wrap: wrap;
+    }
+}
