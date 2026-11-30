@@ -33,6 +33,7 @@
             <span class="news-quality">
                 {{ news.get_quality_status_display }}
             </span>
+            <span>Chưa phân tích AI</span>
         </div>
 
         <h1 class="news-detail-title">
@@ -67,11 +68,15 @@
 
         <div class="news-detail-source">
             <strong>Nguồn bài viết:</strong>
-            <a href="{{ news.original_url }}"
-               target="_blank"
-               rel="noopener noreferrer">
-                Xem bài viết gốc
-            </a>
+            {% if source_url %}
+                <a href="{{ source_url }}"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    Xem bài viết gốc
+                </a>
+            {% else %}
+                <span>Không có liên kết nguồn an toàn.</span>
+            {% endif %}
         </div>
 
     </article>

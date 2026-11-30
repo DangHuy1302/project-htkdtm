@@ -1,14 +1,18 @@
 
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
+from urllib.parse import urlsplit
 
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
+from django.core.validators import URLValidator
 from django.db.models import Count, F, Min, Q, Window
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 
 from cafeflow.price_history import HISTORY_LIMIT, HISTORY_RANGES, history_chart
 from cafeflow.source_status import source_statuses
+from market.giacaphe_news import ALLOWED_ARTICLE_HOST, SOURCE_CODE
 from market.models import NewsArticle, PriceSeries, Source
 from market.views import current_prices
 
@@ -188,6 +192,29 @@ def news_list(request):
     })
 
 
+_NEWS_SOURCE_URL = URLValidator(schemes=["http", "https"])
+
+
+def _news_source_url(news):
+    url = news.original_url
+    try:
+        _NEWS_SOURCE_URL(url)
+        parsed = urlsplit(url)
+        hostname = parsed.hostname
+        port = parsed.port
+    except (ValidationError, ValueError):
+        return None
+    if not hostname or parsed.username is not None or port == 0:
+        return None
+    if news.source.code == SOURCE_CODE and (
+        parsed.scheme != "https"
+        or not parsed.path
+        or not (hostname == ALLOWED_ARTICLE_HOST or hostname.endswith(f".{ALLOWED_ARTICLE_HOST}"))
+    ):
+        return None
+    return url
+
+
 def news_detail(request, news_id):
     news = get_object_or_404(
         NewsArticle.objects.select_related("source"),
@@ -200,4 +227,5 @@ def news_detail(request, news_id):
 
     return render(request, "cafeflow/news_detail.html", {
         "news": news,
+        "source_url": _news_source_url(news),
     })
