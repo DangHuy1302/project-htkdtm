@@ -4,13 +4,14 @@ from django.urls import include, path, reverse_lazy
 from wagtail.admin import urls as wagtailadmin_urls
 
 from cafeflow.procurement_views import procurement_page
-from cafeflow.views import news_list, overview
+from cafeflow.views import news_detail, news_list, overview
 from market.internal_views import InternalIcoCollectView
 from market.views import ExchangeRateList, PriceList, exchange_rate_page, price_page
 
 urlpatterns = [
     path("", overview, name="overview"),
     path("news/", news_list, name="news-list"),
+    path("news/<int:news_id>/", news_detail, name="news-detail"),
     path("procurement/", procurement_page, name="procurement-page"),
     path(
         "procurement/login/",
@@ -24,4 +25,3 @@ urlpatterns = [
     path("api/v1/internal/collectors/ico/", InternalIcoCollectView.as_view(), name="internal-collect-ico"),
     path("cms/", include(wagtailadmin_urls)),
 ]
-

@@ -15,7 +15,7 @@
 <header class="page-heading">
     <div>
         <h1>Tin thị trường cà phê</h1>
-        <p>Theo dõi tin tức, nguồn tin và tình trạng phân tích AI.</p>
+        <p>Theo dõi tin tức, nguồn tin và chất lượng dữ liệu.</p>
     </div>
 </header>
 
@@ -126,7 +126,7 @@
                         <th>Nguồn</th>
                         <th>Ngày đăng</th>
                         <th>Chủ đề</th>
-                        <th>Phân tích AI</th>
+                        <th>Chất lượng dữ liệu</th>
                     </tr>
                 </thead>
 
@@ -139,7 +139,7 @@
                             </a>
                         </td>
 
-                        <td>{{ news.source_name }}</td>
+                        <td>{{ news.source.name }}</td>
 
                         <td>
                             {% if news.published_at %}
@@ -150,15 +150,15 @@
                         </td>
 
                         <td>
-                            {% for topic in news.topics %}
-                                <span class="status">{{ topic }}</span>
-                            {% empty %}
+                            {% if news.topic %}
+                                <span class="status">{{ news.topic }}</span>
+                            {% else %}
                                 Chưa xác định
-                            {% endfor %}
+                            {% endif %}
                         </td>
 
                         <td>
-                            {{ news.analysis_status_label|default:"Chưa xác định" }}
+                            {{ news.get_quality_status_display }}
                         </td>
                     </tr>
                     {% endfor %}

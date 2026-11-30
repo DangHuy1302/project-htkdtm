@@ -4,7 +4,7 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from django.core.paginator import Paginator
 from django.db.models import Count, F, Min, Q, Window
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 
 from cafeflow.price_history import HISTORY_LIMIT, HISTORY_RANGES, history_chart
@@ -19,18 +19,27 @@ def _price_change(latest, previous):
 
     difference = latest - previous
     # SQL KPI-02 uses PostgreSQL numeric ROUND(..., 4), including away-from-zero ties.
-    percentage = (difference / previous * 100).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+    percentage = (difference / previous * 100).quantize(
+        Decimal("0.0001"), rounding=ROUND_HALF_UP
+    )
+
     if difference > 0:
         direction = "increase"
     elif difference < 0:
         direction = "decrease"
     else:
         direction = "flat"
-    return {"difference": difference, "percentage": percentage, "direction": direction}
+
+    return {
+        "difference": difference,
+        "percentage": percentage,
+        "direction": direction,
+    }
 
 
 def overview(request):
     selected_range = request.GET.get("range", "30")
+
     if selected_range not in HISTORY_RANGES:
         selected_range = "30"
 
@@ -41,11 +50,12 @@ def overview(request):
             series__code="robustas",
             series__price_type=PriceSeries.PriceType.INDICATOR,
             value__gt=0,
-            value__lt=Decimal("10000000000"),  # numeric(14,4) bounds also exclude PostgreSQL NaN.
+            value__lt=Decimal("10000000000"),
         )
         .order_by("-effective_date", "-pk")
         .values(
-            "value", "effective_date",
+            "value",
+            "effective_date",
             unit=F("series__unit"),
             currency=F("series__currency"),
             contract_code=F("series__contract_code"),
@@ -54,22 +64,28 @@ def overview(request):
             collected_at=F("run__collected_at"),
         )
     )
+
     if selected_range == "all":
         ico_query = ico_query.annotate(
-            history_total=Window(Count("pk")), history_start=Window(Min("effective_date")),
+            history_total=Window(Count("pk")),
+            history_start=Window(Min("effective_date")),
         )
         limit = HISTORY_LIMIT
     else:
-        # At most one current observation exists per series and day.
         limit = int(selected_range)
+
     ico_prices = list(ico_query[:limit])
     latest = ico_prices[0] if ico_prices else None
     previous = ico_prices[1] if len(ico_prices) > 1 else None
+
     reference = timezone.now()
+
     return render(request, "cafeflow/overview.html", {
         "ico_price": latest,
         "ico_previous_price": previous,
-        "ico_change": _price_change(latest["value"], previous["value"]) if previous else None,
+        "ico_change": _price_change(
+            latest["value"], previous["value"]
+        ) if previous else None,
         "history_chart": history_chart(ico_prices, selected_range),
         "history_ranges": HISTORY_RANGES.items(),
         "history_range": selected_range,
@@ -106,26 +122,47 @@ def news_list(request):
 
     news_query = (
         NewsArticle.objects.filter(
-            quality_status__in=(NewsArticle.QualityStatus.VALID, NewsArticle.QualityStatus.PARTIAL)
+            quality_status__in=(
+                NewsArticle.QualityStatus.VALID,
+                NewsArticle.QualityStatus.PARTIAL,
+            )
         )
         .select_related("source")
-        .order_by(F("published_at").desc(nulls_last=True), "-collected_at", "-pk")
+        .order_by(
+            F("published_at").desc(nulls_last=True),
+            "-collected_at",
+            "-pk",
+        )
     )
+
     if filters["q"]:
         news_query = news_query.filter(
-            Q(title__icontains=filters["q"]) | Q(content_excerpt__icontains=filters["q"])
+            Q(title__icontains=filters["q"])
+            | Q(content_excerpt__icontains=filters["q"])
         )
+
     if filters["source"]:
         news_query = news_query.filter(source__code=filters["source"])
+
     if filters["topic"]:
         news_query = news_query.filter(topic=filters["topic"])
+
     if start_date:
         news_query = news_query.filter(published_at__date__gte=start_date)
+
     if end_date:
         news_query = news_query.filter(published_at__date__lte=end_date)
 
-    page_obj = Paginator(news_query, 15).get_page(request.GET.get("page"))
-    sources = Source.objects.filter(news_articles__isnull=False).order_by("name", "code").distinct()
+    page_obj = Paginator(news_query, 15).get_page(
+        request.GET.get("page")
+    )
+
+    sources = (
+        Source.objects.filter(news_articles__isnull=False)
+        .order_by("name", "code")
+        .distinct()
+    )
+
     topics = (
         NewsArticle.objects.exclude(topic="")
         .values_list("topic", flat=True)
@@ -135,11 +172,32 @@ def news_list(request):
 
     return render(request, "cafeflow/news_list.html", {
         "filters": filters,
-        "sources": [{"value": source.code, "label": source.name} for source in sources],
-        "topics": [{"value": topic, "label": topic} for topic in topics],
+        "sources": [
+            {"value": source.code, "label": source.name}
+            for source in sources
+        ],
+        "topics": [
+            {"value": topic, "label": topic}
+            for topic in topics
+        ],
         "news_items": page_obj.object_list,
         "page_obj": page_obj,
         "date_error": date_error,
         "load_error": "",
         "is_sample_data": False,
+    })
+
+
+def news_detail(request, news_id):
+    news = get_object_or_404(
+        NewsArticle.objects.select_related("source"),
+        pk=news_id,
+        quality_status__in=(
+            NewsArticle.QualityStatus.VALID,
+            NewsArticle.QualityStatus.PARTIAL,
+        ),
+    )
+
+    return render(request, "cafeflow/news_detail.html", {
+        "news": news,
     })
