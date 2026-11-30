@@ -6,11 +6,12 @@ Nhóm: `nhom08-65httt`
 
 ## 1. Trạng thái dự án
 
-Mốc bàn giao TH5 ngày 30/11/2026 là `29272172255db9bd8bba31b3383c89e0a856ca42` (CF-008C), **158/158 test repository đạt** trên mã đã commit. Django/Wagtail phục vụ giao diện và quản trị, DRF phục vụ API, PostgreSQL lưu dữ liệu nguồn và quan sát. Tổng quan hiển thị giá ICO Robustas, biến động giữa hai quan sát hợp lệ, tuổi dữ liệu nguồn và biểu đồ 30/90 ngày/toàn bộ.
+Mốc bàn giao TH5 ngày 30/11/2026 là `92f9674d4e3ed99d2ddb087182a35e71a3ccaace` (CF-006B.1), **163/163 test repository đạt** trên mã đã commit. Django/Wagtail phục vụ giao diện và quản trị, DRF phục vụ API, PostgreSQL lưu dữ liệu nguồn và quan sát. Tổng quan hiển thị giá ICO Robustas, biến động giữa hai quan sát hợp lệ, tuổi dữ liệu nguồn và biểu đồ 30/90 ngày/toàn bộ.
 
 - **Dùng được trên web** — Tổng quan, giá, tỷ giá và trang tính thu mua dành cho Admin/Analyst. Thu mua hỗ trợ `current_planning` và `historical_reference`, có truy vết giá/FX. Kết quả tính chưa được lưu thành `PurchasePlan` hoặc snapshot.
 - **Có mã và kiểm thử service** — Đánh giá ngưỡng giá tuyệt đối, vượt ngân sách, dữ liệu cũ hoặc thiếu. Chưa có sự kiện cảnh báo được tạo, lưu hoặc gửi. Collector HTML và RSS Giacaphe đã có mã. Preview Huy chưa có giá Giacaphe và chưa áp dụng migration `NewsArticle`.
-- **Còn mở** — API nghiệp vụ theo đối tượng, lỗi `/news/` khi có bài do thiếu route chi tiết, AI phân tích/bản tin, dashboard chính thức và bảy ngày log n8n theo lịch. R01–R17 hiện có **15 ĐL, 2 CXN, 0 ĐNT**. [Nhật ký tiến độ](docs/tien-do-trien-khai.md) · [Bảng nghiệm thu](docs/theo-doi-nghiem-thu.md) · [Demo TH5](docs/kich-ban-demo.md)
+- **Tin thị trường** — CF-006B của Minh (`38181c4`) hoàn thiện chi tiết và sửa lỗi danh sách có bài. CF-006B.1 của Huy (`92f9674`) kiểm tra URL nguồn và hiển thị nhãn **Chưa phân tích AI**. Huy đã review desktop danh sách, chi tiết, phân trang và ca thiếu metadata trên [preview Tin 18094](http://127.0.0.1:18094/news/). Preview này dùng SQLite riêng và 18 bài có banner dữ liệu mẫu. Các bài mẫu không tính vào chỉ tiêu 60 tin sạch.
+- **Còn mở** — Sidebar Tin chưa mở chính thức. Quyền truy cập, quyền sử dụng nội dung nguồn, API tin và dữ liệu tin thật sẽ tiếp tục sau TH5. API nghiệp vụ theo đối tượng, AI, dashboard chính thức và bảy ngày log n8n theo lịch vẫn còn mở. R01–R17 hiện có **15 ĐL, 2 CXN, 0 CKT, 0 ĐNT**. [Nhật ký tiến độ](docs/tien-do-trien-khai.md) · [Bảng nghiệm thu](docs/theo-doi-nghiem-thu.md) · [Demo TH5](docs/kich-ban-demo.md)
 
 Ngày 29/11, CSDL Compose cục bộ được bổ sung ICO tháng 9–11/2026: 63 ngày có giá, 315 quan sát qua 5 chuỗi, không có dòng bị loại. Lệnh `collect_ico --months 3` lấy hai PDF lưu trữ và PDF hiện hành, đồng thời báo số ngày hợp lệ từng tháng. Chi tiết nằm trong [biên bản kiểm chứng ICO](docs/kiem-chung-ico.md).
 
@@ -51,14 +52,14 @@ docker compose @compose exec -T web python manage.py init_groups
 docker compose @compose exec -T web python manage.py test accounts --noinput
 ```
 
-- Mở Tổng quan tại `/`, bảng giá tại `/market/`, tỷ giá tại `/market/exchange-rates/`, tính thu mua tại `/procurement/` và quản trị tại `/cms/`. API đọc dữ liệu là `GET /api/v1/prices/` và `GET /api/v1/exchange-rates/`. Dùng hostname/cổng của môi trường đã chọn. Preview TH5 trên máy Huy là [cổng 18092](http://127.0.0.1:18092/).
+- Mở Tổng quan tại `/`, bảng giá tại `/market/`, tỷ giá tại `/market/exchange-rates/`, tính thu mua tại `/procurement/` và quản trị tại `/cms/`. API đọc dữ liệu là `GET /api/v1/prices/` và `GET /api/v1/exchange-rates/`. Preview thị trường và thu mua tại [cổng 18092](http://127.0.0.1:18092/) dùng PostgreSQL với dữ liệu ICO/VCB thật.
 - Thu thập một tháng bằng `collect_ico --month YYYY-MM`; nạp ba tháng liền kề bằng `collect_ico --months 3`. Tháng hiện tại dùng PDF `I-CIP.pdf`, tháng trước dùng URL archive; tháng tương lai bị từ chối. URL archive tháng 11/2026 trả HTTP 404, trong khi PDF hiện hành trả 200. Dùng thêm `collect_vcb` để nạp tỷ giá.
 - VCB XML lưu bản gốc và từng loại tỷ giá trong `dw_fx_observation`. API hỗ trợ lọc `currency`, `rate_type`. Kiểm tra `unchanged_rates` khi nạp lặp cùng mẫu. Tệp SQL chống trùng nằm trong [kiem-tra-vcb.sql](src/database/kiem-tra-vcb.sql).
 - Compose khai báo 4 dịch vụ chạy thường trực (`db`, `web`, `n8n` ở cổng `5678` và `superset` ở cổng `8088`) cùng one-shot `superset-db-init`.
 
 ### Điều phối thu thập ICO bằng n8n
 
-Workflow ICO, endpoint nội bộ và cấu hình retry đã vào nhánh nhóm. Hiếu có báo cáo chạy thử; chưa có minh chứng đủ bảy ngày chạy theo lịch. Preview 18092 dùng để trình bày dữ liệu đã nạp.
+Workflow ICO, endpoint nội bộ và cấu hình retry đã vào nhánh nhóm. Tại [n8n 15679](http://127.0.0.1:15679/signin), workflow đang **Inactive** và Huy đã review trực quan hai execution CLI đã lưu, một thành công và một lỗi khóa. Chưa có minh chứng đủ bảy ngày chạy theo lịch. Khi quay TH5, trình bày các execution đã lưu và giữ nguyên workflow.
 
 1. Mở [n8n](http://localhost:5678/) và hoàn tất tạo tài khoản quản trị cục bộ ở lần chạy đầu tiên.
 2. Vào **Credentials → Add Credential → Header Auth**, đặt tên `CafeFlow Internal Token` với `Name` là `X-Internal-Token` và `Value` là giá trị `N8N_INTERNAL_TOKEN` trong tệp `.env` cục bộ.
@@ -199,5 +200,5 @@ Các đường dẫn dưới đây đều tính từ thư mục nhóm `nhom08-65
 ## 10. Công việc tiếp theo
 
 1. Chuẩn bị demo TH5 ngày 30/11/2026. Kiểm tra URL, chọn phiên bản, phân người trình bày và bổ sung minh chứng sau diễn tập.
-2. Chốt hợp đồng model/API kế hoạch, snapshot và cảnh báo giữa Huy và Hiếu. Minh sửa trang tin có dữ liệu và thống nhất hợp đồng tin với Hiếu.
+2. Chốt hợp đồng model/API kế hoạch, snapshot và cảnh báo giữa Huy và Hiếu. Sau TH5, Minh và Hiếu thống nhất hợp đồng tin, quyền truy cập và phối hợp với Hiệp về dữ liệu thật.
 3. Xác minh bàn giao Superset cho Trang, kiểm chứng nguồn với Hiệp và bổ sung minh chứng n8n theo phụ thuộc đã ghi trong [tiến độ](docs/tien-do-trien-khai.md#việc-còn-mở-theo-người-phụ-trách).
