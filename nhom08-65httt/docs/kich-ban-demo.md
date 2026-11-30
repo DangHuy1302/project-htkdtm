@@ -1,13 +1,14 @@
 # Kịch bản demo TH5 — CafeFlow Market BI
 
-Ngày 30/11/2026, giờ Việt Nam. Mốc nhánh nhóm `29272172255db9bd8bba31b3383c89e0a856ca42` đạt **158/158 test**. Ba phần trình bày dưới đây gồm hai luồng trực tiếp và một phần minh chứng service. R17 vẫn thiếu ba luồng nghiệp vụ hoàn chỉnh. [Tiến độ](tien-do-trien-khai.md) · [Bảng nghiệm thu](theo-doi-nghiem-thu.md)
+Ngày 30/11/2026, giờ Việt Nam. Mốc nhánh nhóm `92f9674d4e3ed99d2ddb087182a35e71a3ccaace` đạt **163/163 test repository**. Video gồm hai luồng trực tiếp, minh chứng service cảnh báo và phần Tin dùng bài mẫu. R17 vẫn thiếu ba luồng nghiệp vụ hoàn chỉnh. [Tiến độ](tien-do-trien-khai.md) · [Bảng nghiệm thu](theo-doi-nghiem-thu.md)
 
 ## Chọn môi trường
 
 | Môi trường | Cách dùng |
 | --- | --- |
-| [Preview chính 18092](http://127.0.0.1:18092/) | Máy Huy, bản review giao diện CF-002C.1a (`fee12ef`), giữ nguyên khi cập nhật tài liệu. Dùng cho thị trường và thu mua. HTTP và dữ liệu API đã kiểm tra lại ngày 30/11. |
+| [Preview chính 18092](http://127.0.0.1:18092/) | Máy Huy, bản review giao diện CF-002C.1a (`fee12ef`), giữ nguyên khi cập nhật tài liệu. Dùng cho thị trường và thu mua với dữ liệu ICO/VCB thật trên PostgreSQL. HTTP và dữ liệu API đã kiểm tra lại ngày 30/11. |
 | [Dự phòng 18090](http://127.0.0.1:18090/) | Django nền đang chạy, HTTP 200. Dùng cho Tổng quan/thị trường; trước khi trình bày thử lại từng URL. Cùng PostgreSQL với 18092, nên chỉ dự phòng lỗi tiến trình web. |
+| [Preview Tin 18094](http://127.0.0.1:18094/news/) | Preview cục bộ dựa trên `92f9674`, dùng SQLite riêng với 18 bài mẫu có banner dữ liệu kiểm thử. Huy đã review desktop. Sidebar Tin chưa mở chính thức; mở trực tiếp URL. |
 | Mã cuối CF-008C | Kết quả service dưới đây lấy từ test và đối chiếu PostgreSQL chỉ đọc ở `2927217`, tách khỏi bản preview giao diện. |
 
 CSDL đang phục vụ 18092 có **205 giá ICO qua 41 ngày** (01/10–26/11) và **52 quan sát VCB**. Hồ sơ **315 giá ICO qua 63 ngày** trong tháng 9–11 thuộc CSDL kiểm chứng riêng. Dữ liệu fixture dùng để test, gồm bộ 517 quan sát cho giới hạn biểu đồ. [Hồ sơ ICO](kiem-chung-ico.md)
@@ -39,13 +40,21 @@ Dùng kết quả kiểm thử và đối chiếu trên mã CF-008C, không mở
 | CF-008B · `16f1353` | Chi phí **80.495.801 VND**, ngân sách giả định **80.495.800 VND**. Vượt **1 VND** vẫn `met` dù tỷ lệ hiển thị **0,00%**. Thiếu FX lịch sử trả `unavailable`. |
 | CF-008C · `2927217` | Tại **00:50:43 ngày 30/11**, ICO ID 205 có tuổi **4 ngày lịch**, FX ID 52 khoảng **11 giờ 32 phút**. Ngưỡng giả định nhỏ hơn tuổi trả `met`, bằng hoặc lớn hơn trả `not_met`. Chưa đặt ngưỡng trả `unavailable/threshold_unconfigured`. Fixture kiểm tra thiếu quan sát đã đến hạn và còn bản hợp lệ khi collector thất bại. |
 
-Các service đánh giá chỉ đọc và giữ bằng chứng. Chưa tạo, lưu hoặc gửi sự kiện cảnh báo. Có thể chỉ ra test trong `cafeflow.test_price_alerts`, `cafeflow.test_budget_alerts` và `cafeflow.test_data_quality_alerts`. Kết quả **158/158** là test toàn repository, gồm các ca này.
+Các service đánh giá chỉ đọc và giữ bằng chứng. Chưa tạo, lưu hoặc gửi sự kiện cảnh báo. Có thể chỉ ra test trong `cafeflow.test_price_alerts`, `cafeflow.test_budget_alerts` và `cafeflow.test_data_quality_alerts`. Kết quả **158/158** là test toàn repository tại `2927217`, gồm các ca này.
+
+## Phần 4 — Tin thị trường (45–60 giây)
+
+1. **0–10 giây** — Mở [danh sách Tin](http://127.0.0.1:18094/news/) và chỉ vào banner dữ liệu kiểm thử. Nói rõ preview dùng 18 bài mẫu trong SQLite riêng.
+2. **10–25 giây** — Chỉ tên nguồn, chủ đề và mở trang tiếp theo để minh họa phân trang.
+3. **25–45 giây** — Mở chi tiết từ danh sách. Chỉ trích đoạn, ngày đăng, ngày thu thập, vị trí liên kết nguồn và nhãn **Chưa phân tích AI**. Dùng liên kết quay lại danh sách.
+4. **45–55 giây** — Mở một bài thiếu metadata và chỉ ra cách trang hiển thị thông tin còn thiếu. Kết thúc tại danh sách.
+
+Huy đã review trực quan trên desktop. CF-SYNC-005 kiểm thử tích hợp CF-006B của Minh (`38181c4`); CF-006B.1 của Huy (`92f9674`) kiểm tra URL nguồn trước khi render và giữ nhãn AI riêng với chất lượng metadata. Chưa xác minh trực quan mobile. Sidebar Tin, quyền truy cập, quyền sử dụng nội dung nguồn, API và tin thật tiếp tục sau TH5. 18 bài mẫu không tính vào chỉ tiêu 60 tin sạch; R13 vẫn ĐL.
 
 ## Phần trình diễn của thành viên
 
 - **Superset** — Chỉ chạy trực tiếp khi Hiếu/Trang xác nhận URL, đăng nhập, dataset và chart ở môi trường CafeFlow. Dữ liệu demo của Huy chưa có sáu views và migration tin. Cổng 8088 trên máy Huy thuộc stack khác. [Hướng dẫn bàn giao](../README.md#khởi-tạo-và-bàn-giao-apache-superset-bi)
-- **Tin** — Chỉ chạy trực tiếp sau khi Minh sửa danh sách có bài và kiểm thử trang chi tiết. Đợt kiểm tra trước thấy `/news/` có bài trả HTTP 500 vì thiếu `news-detail`.
-- **Collector/n8n** — Dùng hồ sơ thu thập, nạp lặp và lỗi nguồn đã có. Workflow ICO ghi lịch **08:30 ICT**; Hiếu báo đã chạy thử trên môi trường của mình. Chưa đủ minh chứng bảy ngày log theo lịch. [Hồ sơ ICO](kiem-chung-ico.md) · [Đặc tả n8n](dac-ta-tich-hop-n8n.md)
+- **Collector/n8n** — Mở [n8n 15679](http://127.0.0.1:15679/signin), vào workflow **CafeFlow - ICO Daily Collection** và mở **Executions**. Huy đã review trực quan hai execution CLI đã lưu, `#1` trả HTTP 200 và `#2` trả HTTP 409 (`collection_locked`). Chỉ vào lịch cấu hình **08:30 ICT**, giữ workflow **Inactive** và dùng lịch sử có sẵn. Tránh quay thông tin đăng nhập hoặc token. Chưa đủ minh chứng bảy ngày log theo lịch. [Hồ sơ ICO](kiem-chung-ico.md) · [Đặc tả n8n](dac-ta-tich-hop-n8n.md)
 
 ## 1. Chuẩn bị web/db bằng Compose nếu cần
 
@@ -53,7 +62,7 @@ Các service đánh giá chỉ đọc và giữ bằng chứng. Chưa tạo, lư
 
 ```powershell
 $repo = (Get-Location).Path
-$sha = '29272172255db9bd8bba31b3383c89e0a856ca42'
+$sha = '92f9674d4e3ed99d2ddb087182a35e71a3ccaace'
 $demoEnv = Join-Path $repo 'nhom08-65httt\src\.env'
 if (-not (Test-Path -LiteralPath $demoEnv)) { throw 'Chuẩn bị .env theo README nhóm.' }
 $export = Join-Path $repo ('nhom08-65httt\.verification\th5-' + [Guid]::NewGuid().ToString('N'))
@@ -78,4 +87,4 @@ DB mới cần dữ liệu và tài khoản demo phù hợp. ID quan sát có th
 
 ## Kiểm tra trước buổi báo cáo
 
-Chạy thử ba phần, kiểm tra API và đăng nhập trước buổi báo cáo. Ghi URL, SHA, người trình bày và ảnh đã loại thông tin nhạy cảm. [README giảng viên](../../README.md)
+Chạy thử các phần trong video; kiểm tra API, đăng nhập và banner dữ liệu mẫu trước buổi báo cáo. Ghi URL, SHA, người trình bày và ảnh đã loại thông tin nhạy cảm. [README giảng viên](../../README.md)
