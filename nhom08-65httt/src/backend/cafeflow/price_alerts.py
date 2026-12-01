@@ -1,6 +1,6 @@
-"""Evaluate a single price against a threshold without creating an alert."""
+"""Evaluate single prices and threshold crossings without creating an alert."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from decimal import Context, Decimal, DecimalException, ROUND_HALF_EVEN
 from enum import StrEnum
@@ -71,6 +71,23 @@ class PriceThresholdResult:
     alert_type: str = "market_price_threshold"
 
 
+@dataclass(frozen=True)
+class PriceThresholdCrossingResult:
+    rule: PriceThresholdRule
+    evaluated_at: datetime
+    status: ThresholdStatus
+    reason_code: str
+    current_observation_id: int | None = None
+    previous_observation_id: int | None = None
+    current_status: ThresholdStatus | None = None
+    previous_status: ThresholdStatus | None = None
+    current_evidence: PriceThresholdEvidence | None = None
+    previous_evidence: PriceThresholdEvidence | None = None
+    current_delta: Decimal | None = None
+    previous_delta: Decimal | None = None
+    alert_type: str = "market_price_threshold_crossing"
+
+
 def _is_positive_decimal(value):
     return isinstance(value, Decimal) and value.is_finite() and value > 0
 
@@ -106,7 +123,12 @@ def evaluate_price_threshold(
 
     if observation is None:
         return unavailable("observation_not_found")
-    if not _is_id(observation_id) or not _is_positive_decimal(observation.value):
+    if (
+        not _is_id(observation_id)
+        or not _is_id(observation.revision)
+        or type(observation.effective_date) is not date
+        or not _is_positive_decimal(observation.value)
+    ):
         return unavailable("invalid_observation")
     if not observation.is_current:
         return unavailable("observation_not_current")
@@ -167,3 +189,151 @@ def evaluate_price_threshold_by_id(
         result = evaluate_price_threshold(rule, None, evaluated_at=evaluated_at)
         return PriceThresholdResult(rule, evaluated_at, result.status, result.reason_code, observation_id)
     return evaluate_price_threshold(rule, observation, evaluated_at=evaluated_at)
+
+
+def evaluate_price_threshold_crossing(
+    rule: PriceThresholdRule,
+    current_observation: PriceObservation | None,
+    previous_observation: PriceObservation | None,
+    *,
+    evaluated_at: datetime,
+) -> PriceThresholdCrossingResult:
+    """Detect a threshold transition from not_met (previous) to met (current)."""
+    current_id = current_observation.pk if current_observation is not None else None
+    previous_id = previous_observation.pk if previous_observation is not None else None
+
+    current_result = evaluate_price_threshold(rule, current_observation, evaluated_at=evaluated_at)
+    if current_result.status == ThresholdStatus.UNAVAILABLE:
+        return PriceThresholdCrossingResult(
+            rule,
+            evaluated_at,
+            ThresholdStatus.UNAVAILABLE,
+            current_result.reason_code,
+            current_id,
+            previous_id,
+            current_status=ThresholdStatus.UNAVAILABLE,
+        )
+
+    previous_result = evaluate_price_threshold(rule, previous_observation, evaluated_at=evaluated_at)
+    if previous_result.status == ThresholdStatus.UNAVAILABLE:
+        return PriceThresholdCrossingResult(
+            rule,
+            evaluated_at,
+            ThresholdStatus.UNAVAILABLE,
+            f"previous_{previous_result.reason_code}",
+            current_result.observation_id,
+            previous_id,
+            current_status=current_result.status,
+            previous_status=ThresholdStatus.UNAVAILABLE,
+            current_evidence=current_result.evidence,
+            current_delta=current_result.delta,
+        )
+
+    if current_observation.pk == previous_observation.pk:
+        return PriceThresholdCrossingResult(
+            rule,
+            evaluated_at,
+            ThresholdStatus.UNAVAILABLE,
+            "duplicate_observation",
+            current_result.observation_id,
+            previous_result.observation_id,
+            current_status=current_result.status,
+            previous_status=previous_result.status,
+        )
+    if previous_observation.series.source_id != current_observation.series.source_id:
+        return PriceThresholdCrossingResult(
+            rule,
+            evaluated_at,
+            ThresholdStatus.UNAVAILABLE,
+            "previous_series_mismatch",
+            current_result.observation_id,
+            previous_result.observation_id,
+            current_status=current_result.status,
+            previous_status=previous_result.status,
+        )
+    if previous_observation.effective_date >= current_observation.effective_date:
+        return PriceThresholdCrossingResult(
+            rule,
+            evaluated_at,
+            ThresholdStatus.UNAVAILABLE,
+            "invalid_observation_order",
+            current_result.observation_id,
+            previous_result.observation_id,
+            current_status=current_result.status,
+            previous_status=previous_result.status,
+        )
+
+    if previous_result.status == ThresholdStatus.NOT_MET and current_result.status == ThresholdStatus.MET:
+        status = ThresholdStatus.MET
+        reason_code = "threshold_crossed"
+    elif previous_result.status == ThresholdStatus.MET and current_result.status == ThresholdStatus.MET:
+        status = ThresholdStatus.NOT_MET
+        reason_code = "already_met"
+    elif previous_result.status == ThresholdStatus.MET and current_result.status == ThresholdStatus.NOT_MET:
+        status = ThresholdStatus.NOT_MET
+        reason_code = "condition_exited"
+    else:
+        status = ThresholdStatus.NOT_MET
+        reason_code = "condition_not_met"
+
+    return PriceThresholdCrossingResult(
+        rule,
+        evaluated_at,
+        status,
+        reason_code,
+        current_result.observation_id,
+        previous_result.observation_id,
+        current_status=current_result.status,
+        previous_status=previous_result.status,
+        current_evidence=current_result.evidence,
+        previous_evidence=previous_result.evidence,
+        current_delta=current_result.delta,
+        previous_delta=previous_result.delta,
+    )
+
+
+def evaluate_price_threshold_crossing_by_id(
+    rule: PriceThresholdRule,
+    current_observation_id: int | None,
+    previous_observation_id: int | None,
+    *,
+    evaluated_at: datetime,
+) -> PriceThresholdCrossingResult:
+    """Load current and previous observations in one query without raw payloads."""
+    if current_observation_id is not None and not _is_id(current_observation_id):
+        return PriceThresholdCrossingResult(rule, evaluated_at, ThresholdStatus.UNAVAILABLE, "invalid_observation_id")
+    if previous_observation_id is not None and not _is_id(previous_observation_id):
+        return PriceThresholdCrossingResult(
+            rule,
+            evaluated_at,
+            ThresholdStatus.UNAVAILABLE,
+            "invalid_previous_observation_id",
+            current_observation_id,
+        )
+
+    ids = list(dict.fromkeys(obs_id for obs_id in (current_observation_id, previous_observation_id) if obs_id is not None))
+    observations = (
+        {
+            obs.pk: obs
+            for obs in (
+                PriceObservation.objects.select_related("series__source", "run__raw_document")
+                .defer("run__raw_document__payload", "run__error")
+                .filter(pk__in=ids)
+            )
+        }
+        if ids
+        else {}
+    )
+    current_obs = observations.get(current_observation_id) if current_observation_id is not None else None
+    previous_obs = observations.get(previous_observation_id) if previous_observation_id is not None else None
+    result = evaluate_price_threshold_crossing(rule, current_obs, previous_obs, evaluated_at=evaluated_at)
+    if (
+        result.current_observation_id != current_observation_id
+        or result.previous_observation_id != previous_observation_id
+    ):
+        return replace(
+            result,
+            current_observation_id=current_observation_id,
+            previous_observation_id=previous_observation_id,
+        )
+    return result
