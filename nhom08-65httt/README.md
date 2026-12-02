@@ -69,7 +69,7 @@ Workflow ICO, endpoint nội bộ và cấu hình retry đã vào nhánh nhóm. 
 
 ### Khởi tạo và bàn giao Apache Superset (BI)
 
-CF-SYNC-004 kiểm tra cấu hình Compose và thực thi sáu view cùng quyền BI trên PostgreSQL test riêng. Hiếu báo Superset 4.1.2 hoạt động trên máy Hiếu. Chưa xác minh độc lập môi trường đó hoặc quyền truy cập của Trang. Cổng `8088` trên máy Huy đang thuộc một stack riêng. Compose yêu cầu `SUPERSET_SECRET_KEY` và `SUPERSET_META_PASSWORD` khi đọc cấu hình, kể cả khi chỉ chọn `db web`.
+CF-SYNC-004 kiểm tra cấu hình Compose và thực thi sáu view cùng quyền BI trên PostgreSQL test riêng. DDL hiện bổ sung thêm hai view cho TT04/CL02/CL03; cần chạy lại `reporting-views-bi.sql` và `setup-bi-readonly.sql` bên dưới để áp dụng chúng trên DB. Hiếu báo Superset 4.1.2 hoạt động trên máy Hiếu. Chưa xác minh độc lập môi trường đó hoặc quyền truy cập của Trang. Cổng `8088` trên máy Huy đang thuộc một stack riêng. Compose yêu cầu `SUPERSET_SECRET_KEY` và `SUPERSET_META_PASSWORD` khi đọc cấu hình, kể cả khi chỉ chọn `db web`.
 
 - **Yêu cầu môi trường:** Docker Desktop (Linux containers), cổng `8088` còn trống (hoặc đổi `SUPERSET_PORT` trong `.env`), đã khai báo đủ `SUPERSET_SECRET_KEY`, `SUPERSET_META_PASSWORD`, `SUPERSET_ADMIN_USERNAME`, `SUPERSET_ADMIN_PASSWORD`, `SUPERSET_BI_DB_PASSWORD` và tài khoản dựng dashboard `SUPERSET_ANALYST_*` trong `.env` cục bộ (không commit `.env`).
 - **Khởi động & khởi tạo metadata/tài khoản:**
@@ -92,7 +92,7 @@ CF-SYNC-004 kiểm tra cấu hình Compose và thực thi sáu view cùng quyề
   Get-Content -LiteralPath .\database\setup-bi-readonly.sql |
       docker compose exec -T -e BI_USER="$biUser" -e BI_PASS="$biPass" -e APP_DB="$pgDb" db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v bi_user="$BI_USER" -v bi_pass="$BI_PASS" -v app_db="$APP_DB"'
   ```
-  Role `cafeflow_bi_ro` không phải superuser; chỉ có `CONNECT` trên `cafeflow`, `USAGE` trên `reporting` và `SELECT` trên 6 reporting views, không có quyền ghi/DDL hay đọc `auth_user`. Nếu trước đó `superset` khởi động trước khi chạy script, chỉ cần chạy lại `docker compose restart superset` (hoặc giữ nguyên vì `bootstrap_bi.py` đã cấu hình sẵn `CafeFlow PostgreSQL (BI Read-Only)` với `allow_dml=False`).
+  Role `cafeflow_bi_ro` không phải superuser; chỉ có `CONNECT` trên `cafeflow`, `USAGE` trên `reporting` và `SELECT` trên 8 reporting views, không có quyền ghi/DDL hay đọc `auth_user`. Nếu trước đó `superset` khởi động trước khi chạy script, chỉ cần chạy lại `docker compose restart superset` (hoặc giữ nguyên vì `bootstrap_bi.py` đã cấu hình sẵn `CafeFlow PostgreSQL (BI Read-Only)` với `allow_dml=False`).
 - **Tài khoản người dựng dashboard (Trang) & URL truy cập nội bộ:**
   - Tài khoản tạo qua `SUPERSET_ANALYST_USERNAME` / `SUPERSET_ANALYST_PASSWORD` được gán role `Alpha` + `sql_lab` (tạo dataset, chart, dashboard và truy vấn `SELECT`, không giữ quyền `Admin` hệ thống). Mật khẩu gửi qua kênh riêng, tuyệt đối không đưa lên GitHub.
   - Trên máy chạy Compose: mở `http://127.0.0.1:8088/` (`SUPERSET_BIND_HOST=127.0.0.1`).

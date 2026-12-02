@@ -1,4 +1,4 @@
--- CF-005: Định nghĩa 6 view dưới schema reporting theo tài liệu docs/postgresql-view-tu-dien-kpi.md.
+-- CF-005: Định nghĩa 8 view dưới schema reporting theo tài liệu docs/postgresql-view-tu-dien-kpi.md.
 -- Chỉ tạo view đọc từ các bảng trong schema public (không thay đổi Django models/migrations).
 
 CREATE SCHEMA IF NOT EXISTS reporting;
@@ -173,3 +173,40 @@ SELECT s.code AS source_code,
 FROM news_article AS n
 JOIN market_source AS s ON s.id = n.source_id
 GROUP BY s.code, s.name;
+
+-- 7. Metadata bài viết cho TT04; không trả tiêu đề, URL hoặc excerpt.
+-- Một dòng tương ứng một bài để Superset lọc theo ngày/chủ đề/trạng thái.
+CREATE OR REPLACE VIEW reporting.v_news_topics AS
+SELECT n.id AS article_id,
+       s.code AS source_code,
+       s.name AS source_name,
+       n.published_at,
+       COALESCE(NULLIF(TRIM(n.topic), ''), 'Chưa phân chủ đề') AS topic_label,
+       n.quality_status,
+       n.collected_at,
+       1::bigint AS article_count
+FROM news_article AS n
+JOIN market_source AS s ON s.id = n.source_id;
+
+-- 8. Lịch sử collector cho CL02/CL03; không đưa thông báo lỗi thô ra BI.
+CREATE OR REPLACE VIEW reporting.v_collection_history AS
+SELECT r.id AS run_id,
+       s.code AS source_code,
+       s.name AS source_name,
+       r.status,
+       r.http_status,
+       r.started_at,
+       r.collected_at,
+       r.finished_at,
+       r.rows_received,
+       (r.rows_received - r.rejected_count) AS accepted_count,
+       r.created_count,
+       r.revised_count,
+       r.unchanged_count,
+       r.rejected_count,
+       CASE
+           WHEN r.rows_received = 0 THEN NULL
+           ELSE ROUND(((r.rows_received - r.rejected_count)::numeric / r.rows_received) * 100, 2)
+       END AS valid_rate_pct
+FROM raw_collection_run AS r
+JOIN market_source AS s ON s.id = r.source_id;

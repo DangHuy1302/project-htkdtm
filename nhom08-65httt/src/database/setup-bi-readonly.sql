@@ -24,5 +24,7 @@ FROM unnest(ARRAY[
     'v_latest_collection_runs',
     'v_ico_robustas_kpi',
     'v_current_price_summary',
-    'v_news_quality_by_source'
+    'v_news_quality_by_source',
+    'v_news_topics',
+    'v_collection_history'
 ]) AS view_name \gexec

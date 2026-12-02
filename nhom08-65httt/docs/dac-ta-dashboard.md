@@ -115,7 +115,7 @@ Trang đã chuẩn bị bộ truy vấn `SELECT` chỉ đọc dựa trên schema
 - [doi-chieu-kpi-ico.sql](../src/database/doi-chieu-kpi-ico.sql): đối chiếu KPI-01 (giá mới nhất hợp lệ), KPI-02 (hai quan sát liên tiếp và phần trăm biến động, trả `NULL` nếu thiếu mốc trước) và KPI-03 (độ mới dữ liệu theo `effective_date` tách với `collected_at`).
 - [kiem-tra-chat-luong-ico.sql](../src/database/kiem-tra-chat-luong-ico.sql): đối chiếu chuỗi thời gian `robustas` (TT03), kiểm tra chống trùng `is_current`, tỷ lệ hợp lệ theo lần chạy (CL02) và chi tiết dòng lỗi `raw_quality_issue` (CL03).
 - [doi-chieu-ty-gia-vcb.sql](../src/database/doi-chieu-ty-gia-vcb.sql): đối chiếu tỷ giá USD Vietcombank (`cash_buy`, `transfer_buy`, `sell`).
-- [reporting-views-bi.sql](../src/database/reporting-views-bi.sql): DDL tạo 6 view `reporting.*` theo từ điển dữ liệu của Hiệp (`v_current_prices`, `v_latest_exchange_rates`, `v_latest_collection_runs`, `v_ico_robustas_kpi`, `v_current_price_summary`, `v_news_quality_by_source`).
+- [reporting-views-bi.sql](../src/database/reporting-views-bi.sql): DDL tạo 8 view `reporting.*` theo từ điển dữ liệu của Hiệp (`v_current_prices`, `v_latest_exchange_rates`, `v_latest_collection_runs`, `v_ico_robustas_kpi`, `v_current_price_summary`, `v_news_quality_by_source`, `v_news_topics`, `v_collection_history`).
 
 Các truy vấn này sẵn sàng chạy trên PostgreSQL có dữ liệu ICO thật (chưa có minh chứng chạy thực tế trên máy chưa cài Docker/PostgreSQL).
 
