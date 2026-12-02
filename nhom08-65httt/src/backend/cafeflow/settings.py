@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     "market",
     "accounts",
     "procurement",
+    "alerts",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

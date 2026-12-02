@@ -9,7 +9,7 @@ Nhóm: `nhom08-65httt`
 Mốc bàn giao TH5 ngày 30/11/2026 là `92f9674d4e3ed99d2ddb087182a35e71a3ccaace` (CF-006B.1), **163/163 test repository đạt** trên mã đã commit. Django/Wagtail phục vụ giao diện và quản trị, DRF phục vụ API, PostgreSQL lưu dữ liệu nguồn và quan sát. Tổng quan hiển thị giá ICO Robustas, biến động giữa hai quan sát hợp lệ, tuổi dữ liệu nguồn và biểu đồ 30/90 ngày/toàn bộ.
 
 - **Dùng được trên web** — Tổng quan, giá, tỷ giá và trang tính thu mua dành cho Admin/Analyst. Trang `/procurement/` hỗ trợ tính tham chiếu ở chế độ `current_planning` và `historical_reference`, có truy vết giá/FX. CF-003E–F đã bổ sung API `/api/v1/plans/` để quản lý `PurchasePlan` và lưu, đọc lại snapshot bất biến. Tích hợp thao tác lưu vào giao diện thu mua thuộc CF-007D. Xem [hợp đồng API thu mua](docs/hop-dong-api-thu-mua.md).
-- **Có mã và kiểm thử service** — Đánh giá ngưỡng giá tuyệt đối, vượt ngân sách, dữ liệu cũ hoặc thiếu. Chưa có sự kiện cảnh báo được tạo, lưu hoặc gửi. Collector HTML và RSS Giacaphe đã có mã. Preview Huy chưa có giá Giacaphe và chưa áp dụng migration `NewsArticle`.
+- **Có mã và kiểm thử service** — Đánh giá ngưỡng giá tuyệt đối, vượt ngân sách, dữ liệu cũ hoặc thiếu. CF-003H–I đã có model lưu sự kiện, lịch sử và API xử lý. Việc tự phát sinh sự kiện từ service đánh giá thuộc CF-008E. Collector HTML và RSS Giacaphe đã có mã. Preview Huy chưa có giá Giacaphe và chưa áp dụng migration `NewsArticle`.
 - **Tin thị trường** — CF-006B của Minh (`38181c4`) hoàn thiện chi tiết và sửa lỗi danh sách có bài. CF-006B.1 của Huy (`92f9674`) kiểm tra URL nguồn và hiển thị nhãn **Chưa phân tích AI**. Huy đã review desktop danh sách, chi tiết, phân trang và ca thiếu metadata trên [preview Tin 18094](http://127.0.0.1:18094/news/). Preview này dùng SQLite riêng và 18 bài có banner dữ liệu mẫu. Các bài mẫu không tính vào chỉ tiêu 60 tin sạch.
 - **API tin thị trường** — CF-003G đã bổ sung API danh sách và chi tiết tin cho Admin/Analyst.
 - **Còn mở** — Sidebar, tích hợp giao diện và quyền sử dụng nội dung nguồn vẫn cần nhóm xác nhận. API nghiệp vụ theo đối tượng, AI, dashboard chính thức và bảy ngày log n8n theo lịch vẫn còn mở. R01–R17 hiện có **15 ĐL, 2 CXN, 0 CKT, 0 ĐNT**. [Nhật ký tiến độ](docs/tien-do-trien-khai.md) · [Bảng nghiệm thu](docs/theo-doi-nghiem-thu.md) · [Demo TH5](docs/kich-ban-demo.md)
@@ -93,6 +93,20 @@ docker compose exec -T web python manage.py test cafeflow.test_news_api cafeflow
 ```
 
 Đăng nhập bằng Admin/Analyst hoặc superuser rồi mở `/api/v1/news/` trên cổng web. DB chưa có tin trả danh sách rỗng. Nếu đã có tin, dùng ID trả về để thử `/api/v1/news/{id}/`. CF-003G dùng migration tin hiện có và không tạo migration mới. Xem [quyền, bộ lọc và JSON mẫu](docs/hop-dong-api-tin-thi-truong.md).
+
+### Cập nhật API cảnh báo (CF-003H–I)
+
+Chạy trong `nhom08-65httt/src`, giữ nguyên Compose project và `.env` đang dùng để nối đúng volume PostgreSQL.
+
+```powershell
+docker compose up -d --build db web
+# Chạy các lệnh sau khi web khởi động xong.
+docker compose exec -T web python manage.py migrate --check
+docker compose exec -T web python manage.py showmigrations alerts
+docker compose exec -T web python manage.py test alerts --noinput
+```
+
+Cả `0001_initial` và `0002_preserve_alert_audit` cần hiện `[X]`. Đăng nhập bằng Admin/Analyst hoặc superuser rồi mở `/api/v1/alerts/`. Danh sách rỗng là hợp lệ khi chưa có sự kiện từ CF-008E. Xem [hợp đồng lưu sự kiện cho Huy](docs/tich-hop-luu-canh-bao.md) và [hợp đồng API cho Minh](docs/hop-dong-api-canh-bao.md).
 
 ### Điều phối thu thập ICO bằng n8n
 
@@ -219,6 +233,8 @@ Các đường dẫn dưới đây đều tính từ thư mục nhóm `nhom08-65
 - [Kế hoạch triển khai, schema và hợp đồng API](docs/ke-hoach-trien-khai.md)
 - [Hợp đồng API kế hoạch thu mua và snapshot](docs/hop-dong-api-thu-mua.md)
 - [Hợp đồng API đọc tin thị trường](docs/hop-dong-api-tin-thi-truong.md)
+- [Tích hợp lưu sự kiện cảnh báo](docs/tich-hop-luu-canh-bao.md)
+- [Hợp đồng API xử lý cảnh báo](docs/hop-dong-api-canh-bao.md)
 - [Nhật ký tiến độ triển khai](docs/tien-do-trien-khai.md)
 - [Theo dõi nghiệm thu R01–R17](docs/theo-doi-nghiem-thu.md)
 - [Kịch bản demo CafeFlow](docs/kich-ban-demo.md)
@@ -239,5 +255,5 @@ Các đường dẫn dưới đây đều tính từ thư mục nhóm `nhom08-65
 ## 10. Công việc tiếp theo
 
 1. Chuẩn bị demo TH5 ngày 30/11/2026. Kiểm tra URL, chọn phiên bản, phân người trình bày và bổ sung minh chứng sau diễn tập.
-2. Huy tích hợp lưu và đọc snapshot vào giao diện thu mua (`CF-007D`) theo hợp đồng API của `CF-003E–F`. Huy và Hiếu tiếp tục chốt hợp đồng lưu và xử lý cảnh báo (`CF-003H–I`). Minh tích hợp giao diện tin với API đã bàn giao và phối hợp với Hiệp về dữ liệu thật.
+2. Huy tích hợp lưu và đọc snapshot vào giao diện thu mua (`CF-007D`) theo hợp đồng API của `CF-003E–F`. Huy nối service đánh giá với điểm lưu cảnh báo (`CF-008E`) và Minh tích hợp giao diện xử lý qua API `CF-003I`. Minh tích hợp giao diện tin với API đã bàn giao và phối hợp với Hiệp về dữ liệu thật.
 3. Xác minh bàn giao Superset cho Trang, kiểm chứng nguồn với Hiệp và bổ sung minh chứng n8n theo phụ thuộc đã ghi trong [tiến độ](docs/tien-do-trien-khai.md#việc-còn-mở-theo-người-phụ-trách).
