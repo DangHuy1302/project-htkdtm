@@ -5,8 +5,13 @@ from decimal import Decimal, localcontext
 from django.test import SimpleTestCase, TestCase
 
 from cafeflow.price_alerts import (
+    PriceChangeMetric,
+    PriceChangeRule,
     PriceThresholdRule,
     ThresholdStatus,
+    evaluate_price_change,
+    evaluate_price_change_by_id,
+    evaluate_price_change_for_series,
     evaluate_price_threshold,
     evaluate_price_threshold_by_id,
     evaluate_price_threshold_crossing,
@@ -19,6 +24,10 @@ AT = datetime(2026, 11, 26, 17, tzinfo=UTC)
 DAY = date(2026, 11, 27)  # Midnight at the start of this day in Vietnam.
 PRICE = Decimal("140.2700")
 RULE = PriceThresholdRule("robustas-alert", 5, PRICE, "gte", "USD", "usd_cent_per_lb", "indicator", "v2")
+CHANGE_RULE = PriceChangeRule(
+    "robustas-change", 5, PriceChangeMetric.PERCENTAGE, Decimal("2"), "gte",
+    "USD", "usd_cent_per_lb", "indicator", "v1",
+)
 
 
 class PriceThresholdTests(SimpleTestCase):
@@ -133,10 +142,29 @@ class PriceThresholdTests(SimpleTestCase):
         self.assertEqual(result.reason_code, "invalid_evaluation_time")
         result = evaluate_price_threshold(RULE, self.price, evaluated_at=AT - timedelta(seconds=1))
         self.assertEqual(result.reason_code, "future_observation")
+
+        self.price.run.started_at = AT
+        self.price.run.finished_at = AT
+        self.price.run.collected_at = AT
         self.assertEqual(evaluate_price_threshold(RULE, self.price, evaluated_at=AT).status, ThresholdStatus.MET)
-        self.price.run.collected_at = AT + timedelta(seconds=1)
-        result = evaluate_price_threshold(RULE, self.price, evaluated_at=AT)
-        self.assertEqual(result.reason_code, "future_observation")
+
+        for collected_at, started_at, finished_at, expected_status in (
+            (AT, None, None, ThresholdStatus.MET),
+            (AT + timedelta(seconds=1), AT - timedelta(minutes=1), AT, ThresholdStatus.UNAVAILABLE),
+            (None, AT + timedelta(seconds=1), None, ThresholdStatus.UNAVAILABLE),
+            (None, None, AT + timedelta(seconds=1), ThresholdStatus.UNAVAILABLE),
+            (AT, AT + timedelta(seconds=1), AT, ThresholdStatus.UNAVAILABLE),
+            (AT, AT - timedelta(minutes=1), AT + timedelta(seconds=1), ThresholdStatus.UNAVAILABLE),
+        ):
+            with self.subTest(collected_at=collected_at, started_at=started_at, finished_at=finished_at):
+                self.price.run.collected_at = collected_at
+                self.price.run.started_at = started_at
+                self.price.run.finished_at = finished_at
+                res = evaluate_price_threshold(RULE, self.price, evaluated_at=AT)
+                if expected_status == ThresholdStatus.MET:
+                    self.assertEqual(res.status, ThresholdStatus.MET)
+                else:
+                    self.assertEqual((res.status, res.reason_code), (ThresholdStatus.UNAVAILABLE, "future_observation"))
 
     def test_evidence_snapshots_trace_without_mutating_inputs(self):
         result = evaluate_price_threshold(RULE, self.price, evaluated_at=AT)
@@ -153,13 +181,30 @@ class PriceThresholdTests(SimpleTestCase):
             result.evidence.price = Decimal("1")
 
 
+def _create_run(
+    source: Source,
+    *,
+    status: str = CollectionRun.Status.SUCCEEDED,
+    started_at: datetime = AT - timedelta(minutes=5),
+    finished_at: datetime | None = None,
+    collected_at: datetime | None = None,
+    source_url: str = "",
+) -> CollectionRun:
+    run = CollectionRun.objects.create(
+        source=source, status=status, finished_at=finished_at, collected_at=collected_at, source_url=source_url,
+    )
+    CollectionRun.objects.filter(pk=run.pk).update(started_at=started_at)
+    run.started_at = started_at
+    return run
+
+
 class PriceThresholdLookupTests(TestCase):
     def test_lookup_reads_one_observation_with_optional_trace_and_performs_no_writes(self):
         source = Source.objects.create(code="ico", name="ICO")
         series = PriceSeries.objects.create(
             source=source, code="robustas", currency="USD", unit="usd_cent_per_lb", price_type="indicator",
         )
-        run = CollectionRun.objects.create(source=source, status=CollectionRun.Status.SUCCEEDED)
+        run = _create_run(source)
         price = PriceObservation.objects.create(series=series, run=run, value=PRICE, effective_date=DAY)
         rule = replace(RULE, series_id=series.pk)
         with self.assertNumQueries(1):
@@ -371,7 +416,7 @@ class PriceThresholdCrossingLookupTests(TestCase):
         series = PriceSeries.objects.create(
             source=source, code="robustas", currency="USD", unit="usd_cent_per_lb", price_type="indicator",
         )
-        run = CollectionRun.objects.create(source=source, status=CollectionRun.Status.SUCCEEDED)
+        run = _create_run(source)
         previous = PriceObservation.objects.create(
             series=series, run=run, value=Decimal("136.2900"), effective_date=DAY - timedelta(days=1),
         )
@@ -392,7 +437,7 @@ class PriceThresholdCrossingLookupTests(TestCase):
         series = PriceSeries.objects.create(
             source=source, code="robustas", currency="USD", unit="usd_cent_per_lb", price_type="indicator",
         )
-        run = CollectionRun.objects.create(source=source, status=CollectionRun.Status.SUCCEEDED)
+        run = _create_run(source)
         previous = PriceObservation.objects.create(
             series=series, run=run, value=Decimal("136.2900"), effective_date=DAY - timedelta(days=1),
         )
@@ -417,3 +462,275 @@ class PriceThresholdCrossingLookupTests(TestCase):
         self.assertEqual((both_omitted.current_observation_id, both_omitted.previous_observation_id), (None, None))
         self.assertEqual(bad_curr.reason_code, "invalid_observation_id")
         self.assertEqual((bad_prev.reason_code, bad_prev.current_observation_id), ("invalid_previous_observation_id", current.pk))
+
+
+class PriceChangeTests(SimpleTestCase):
+    def setUp(self):
+        self.source = Source(pk=1, code="ico", name="ICO")
+        self.prev_raw = RawDocument(pk=10, source=self.source, content_hash="a" * 64)
+        self.curr_raw = RawDocument(pk=11, source=self.source, content_hash="b" * 64)
+        self.prev_run = CollectionRun(
+            pk=6, source=self.source, source_url="https://example.org/ico/prev", raw_document=self.prev_raw,
+            status=CollectionRun.Status.SUCCEEDED, collected_at=AT - timedelta(days=1),
+        )
+        self.curr_run = CollectionRun(
+            pk=7, source=self.source, source_url="https://example.org/ico", raw_document=self.curr_raw,
+            status=CollectionRun.Status.SUCCEEDED, collected_at=AT,
+        )
+        self.series = PriceSeries(
+            pk=5, source=self.source, code="robustas", commodity="coffee", market="global",
+            currency="USD", unit="usd_cent_per_lb", price_type="indicator",
+        )
+        self.previous = PriceObservation(
+            pk=200, series=self.series, run=self.prev_run, effective_date=DAY - timedelta(days=1),
+            revision=1, value=Decimal("136.2900"),
+        )
+        self.current = PriceObservation(
+            pk=205, series=self.series, run=self.curr_run, effective_date=DAY,
+            revision=2, value=PRICE,
+        )
+
+    def test_increase_decrease_and_unchanged_for_absolute_and_percentage(self):
+        cases = (
+            ("136.2900", "140.2700", Decimal("3.9800"), Decimal("2.9202"), PriceChangeMetric.ABSOLUTE, "gte", Decimal("3"), ThresholdStatus.MET, "usd_cent_per_lb"),
+            ("136.2900", "140.2700", Decimal("3.9800"), Decimal("2.9202"), PriceChangeMetric.PERCENTAGE, "gte", Decimal("2"), ThresholdStatus.MET, "percent"),
+            ("100.0000", "97.0000", Decimal("-3.0000"), Decimal("-3.0000"), PriceChangeMetric.PERCENTAGE, "lte", Decimal("-3"), ThresholdStatus.MET, "percent"),
+            ("100.0000", "97.0000", Decimal("-3.0000"), Decimal("-3.0000"), PriceChangeMetric.ABSOLUTE, "lt", Decimal("-3"), ThresholdStatus.NOT_MET, "usd_cent_per_lb"),
+            ("100.0000", "100.0000", Decimal("0.0000"), Decimal("0.0000"), PriceChangeMetric.PERCENTAGE, "lte", Decimal("0"), ThresholdStatus.MET, "percent"),
+            ("100.0000", "100.0000", Decimal("0.0000"), Decimal("0.0000"), PriceChangeMetric.ABSOLUTE, "gt", Decimal("0"), ThresholdStatus.NOT_MET, "usd_cent_per_lb"),
+        )
+        for prev_val, curr_val, exp_abs, exp_pct_disp, metric, op, th, exp_status, exp_unit in cases:
+            with self.subTest(prev_val=prev_val, curr_val=curr_val, metric=metric, op=op, th=th):
+                self.previous.value = Decimal(prev_val)
+                self.current.value = Decimal(curr_val)
+                rule = replace(CHANGE_RULE, metric=metric, operator=op, threshold=th)
+                result = evaluate_price_change(rule, self.current, self.previous, evaluated_at=AT)
+                self.assertEqual(result.status, exp_status)
+                self.assertEqual(result.reason_code, "condition_met" if exp_status == ThresholdStatus.MET else "condition_not_met")
+                self.assertEqual(result.absolute_change, exp_abs)
+                self.assertEqual(result.percentage_change_display, exp_pct_disp)
+                self.assertEqual(result.evaluated_unit, exp_unit)
+                self.assertEqual(result.period_days, 1)
+
+    def test_all_four_operators_and_equality_boundaries_for_both_metrics(self):
+        self.previous.value = Decimal("100.0000")
+        self.current.value = Decimal("105.0000")
+        for metric, boundary in (
+            (PriceChangeMetric.ABSOLUTE, Decimal("5.0000")),
+            (PriceChangeMetric.PERCENTAGE, Decimal("5.0000")),
+        ):
+            for threshold, expected in (
+                (boundary - Decimal("0.0001"), (True, True, False, False)),
+                (boundary, (False, True, False, True)),
+                (boundary + Decimal("0.0001"), (False, False, True, True)),
+            ):
+                for operator, matches in zip(("gt", "gte", "lt", "lte"), expected):
+                    with self.subTest(metric=metric, threshold=threshold, operator=operator):
+                        rule = replace(CHANGE_RULE, metric=metric, operator=operator, threshold=threshold)
+                        result = evaluate_price_change(rule, self.current, self.previous, evaluated_at=AT)
+                        self.assertEqual(result.status, ThresholdStatus.MET if matches else ThresholdStatus.NOT_MET)
+
+    def test_negative_threshold_uses_signed_value_without_absolute_conversion(self):
+        self.previous.value = Decimal("100.0000")
+        self.current.value = Decimal("105.0000")
+        drop_rule = replace(CHANGE_RULE, metric=PriceChangeMetric.PERCENTAGE, operator="lte", threshold=Decimal("-3"))
+        self.assertEqual(evaluate_price_change(drop_rule, self.current, self.previous, evaluated_at=AT).status, ThresholdStatus.NOT_MET)
+
+        self.current.value = Decimal("96.5000")
+        result = evaluate_price_change(drop_rule, self.current, self.previous, evaluated_at=AT)
+        self.assertEqual(result.status, ThresholdStatus.MET)
+        self.assertEqual(result.percentage_change, Decimal("-3.5"))
+        self.assertEqual(result.delta, Decimal("-0.5"))
+
+    def test_tiny_differences_around_threshold_avoid_premature_rounding(self):
+        # 3.98 / 136.29 * 100 = 2.9202435982... (> 2.9202 even though display rounds to 2.9202).
+        rule = replace(CHANGE_RULE, metric=PriceChangeMetric.PERCENTAGE, operator="gt", threshold=Decimal("2.9202"))
+        result = evaluate_price_change(rule, self.current, self.previous, evaluated_at=AT)
+        self.assertEqual(result.status, ThresholdStatus.MET)
+        self.assertEqual(result.percentage_change_display, Decimal("2.9202"))
+        self.assertEqual(
+            evaluate_price_change(replace(rule, operator="lte"), self.current, self.previous, evaluated_at=AT).status,
+            ThresholdStatus.NOT_MET,
+        )
+
+        # Repeating decimal 100 / 3 = 33.3333... > 33.33333333333333333333333333333333, ignoring ambient context prec=2.
+        self.previous.value = Decimal("3.0000")
+        self.current.value = Decimal("4.0000")
+        rep_rule = replace(
+            CHANGE_RULE, metric=PriceChangeMetric.PERCENTAGE, operator="gt",
+            threshold=Decimal("33.33333333333333333333333333333333"),
+        )
+        with localcontext() as context:
+            context.prec = 2
+            rep_result = evaluate_price_change(rep_rule, self.current, self.previous, evaluated_at=AT)
+        self.assertEqual(rep_result.status, ThresholdStatus.MET)
+
+    def test_invalid_rules_thresholds_and_previous_zero_or_invalid_values(self):
+        for args, reason in (
+            ({"rule_id": ""}, "invalid_rule"),
+            ({"series_id": True}, "invalid_rule"),
+            ({"metric": "ratio"}, "unsupported_change_metric"),
+            ({"metric": 1}, "unsupported_change_metric"),
+            ({"operator": "!="}, "unsupported_operator"),
+            ({"currency": "EUR"}, "unsupported_currency"),
+            ({"unit": "kg"}, "unsupported_unit"),
+            ({"price_type": "spot"}, "unsupported_price_type"),
+        ):
+            with self.subTest(args=args):
+                res = evaluate_price_change(replace(CHANGE_RULE, **args), self.current, self.previous, evaluated_at=AT)
+                self.assertEqual((res.status, res.reason_code), (ThresholdStatus.UNAVAILABLE, reason))
+
+        for bad_threshold in (Decimal("NaN"), Decimal("Infinity"), Decimal("-Infinity"), 2.0, 2, "2", None):
+            with self.subTest(bad_threshold=bad_threshold):
+                res = evaluate_price_change(replace(CHANGE_RULE, threshold=bad_threshold), self.current, self.previous, evaluated_at=AT)
+                self.assertEqual((res.status, res.reason_code), (ThresholdStatus.UNAVAILABLE, "invalid_threshold"))
+
+        for bad_prev in (Decimal("0"), Decimal("-1"), Decimal("NaN"), Decimal("Infinity"), 100.0):
+            with self.subTest(bad_prev=bad_prev):
+                self.previous.value = bad_prev
+                res = evaluate_price_change(CHANGE_RULE, self.current, self.previous, evaluated_at=AT)
+                self.assertEqual((res.status, res.reason_code), (ThresholdStatus.UNAVAILABLE, "previous_invalid_observation"))
+                self.assertIsNotNone(res.current_evidence)
+
+    def test_rejects_missing_mismatched_invalid_future_and_bad_order_and_traces_multiday_gap(self):
+        missing_prev = evaluate_price_change(CHANGE_RULE, self.current, None, evaluated_at=AT)
+        self.assertEqual((missing_prev.status, missing_prev.reason_code), (ThresholdStatus.UNAVAILABLE, "previous_observation_not_found"))
+        self.assertIsNotNone(missing_prev.current_evidence)
+        self.assertIsNone(missing_prev.previous_evidence)
+
+        missing_curr = evaluate_price_change(CHANGE_RULE, None, self.previous, evaluated_at=AT)
+        self.assertEqual((missing_curr.status, missing_curr.reason_code), (ThresholdStatus.UNAVAILABLE, "observation_not_found"))
+
+        other_source = Source(pk=2, code="giacaphe", name="Giacaphe")
+        self.previous.series = PriceSeries(
+            pk=6, source=other_source, code="arabicas", commodity="coffee", market="global",
+            currency="USD", unit="usd_cent_per_lb", price_type="indicator",
+        )
+        self.prev_run.source = other_source
+        self.assertEqual(evaluate_price_change(CHANGE_RULE, self.current, self.previous, evaluated_at=AT).reason_code, "previous_series_mismatch")
+        self.previous.series = self.series
+        self.prev_run.source = self.source
+
+        self.previous.is_current = False
+        self.assertEqual(evaluate_price_change(CHANGE_RULE, self.current, self.previous, evaluated_at=AT).reason_code, "previous_observation_not_current")
+        self.previous.is_current = True
+
+        self.previous.revision = 0
+        self.assertEqual(evaluate_price_change(CHANGE_RULE, self.current, self.previous, evaluated_at=AT).reason_code, "previous_invalid_observation")
+        self.previous.revision = 1
+
+        self.prev_run.status = CollectionRun.Status.FAILED
+        self.assertEqual(evaluate_price_change(CHANGE_RULE, self.current, self.previous, evaluated_at=AT).reason_code, "previous_invalid_collection_run")
+        self.prev_run.status = CollectionRun.Status.SUCCEEDED
+
+        self.assertEqual(evaluate_price_change(CHANGE_RULE, self.current, self.current, evaluated_at=AT).reason_code, "duplicate_observation")
+        self.assertEqual(evaluate_price_change(CHANGE_RULE, self.current, replace_obs_date(self.previous, DAY), evaluated_at=AT).reason_code, "invalid_observation_order")
+        self.assertEqual(evaluate_price_change(CHANGE_RULE, self.current, self.previous, evaluated_at=AT - timedelta(days=1)).reason_code, "future_observation")
+
+        self.prev_run.collected_at = None
+        self.prev_run.started_at = AT + timedelta(seconds=1)
+        self.assertEqual(evaluate_price_change(CHANGE_RULE, self.current, self.previous, evaluated_at=AT).reason_code, "previous_future_observation")
+        self.prev_run.started_at = AT - timedelta(days=1)
+        self.prev_run.finished_at = AT + timedelta(seconds=1)
+        self.assertEqual(evaluate_price_change(CHANGE_RULE, self.current, self.previous, evaluated_at=AT).reason_code, "previous_future_observation")
+        self.prev_run.collected_at = AT
+        self.prev_run.started_at = AT
+        self.prev_run.finished_at = AT
+        self.curr_run.started_at = AT
+        self.curr_run.finished_at = AT
+        self.assertEqual(evaluate_price_change(CHANGE_RULE, self.current, self.previous, evaluated_at=AT).status, ThresholdStatus.MET)
+
+        gap_prev = replace_obs_date(self.previous, DAY - timedelta(days=5))
+        res = evaluate_price_change(CHANGE_RULE, self.current, gap_prev, evaluated_at=AT)
+        self.assertEqual(res.alert_type, "market_price_change")
+        self.assertEqual(res.period_days, 5)
+        self.assertEqual((res.current_evidence.observation_id, res.current_evidence.revision, res.current_evidence.content_hash), (205, 2, "b" * 64))
+        self.assertEqual((res.previous_evidence.observation_id, res.previous_evidence.revision, res.previous_evidence.content_hash), (200, 1, "a" * 64))
+        self.assertEqual((res.rule.rule_id, res.rule.rule_version, res.evaluated_at), ("robustas-change", "v1", AT))
+        with self.assertRaises(FrozenInstanceError):
+            res.current_evidence.price = Decimal("1")
+
+
+class PriceChangeLookupAndSelectionTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.source = Source.objects.create(code="ico", name="ICO")
+        cls.other_source = Source.objects.create(code="giacaphe", name="Giacaphe")
+        cls.series = PriceSeries.objects.create(
+            source=cls.source, code="robustas", currency="USD", unit="usd_cent_per_lb", price_type="indicator",
+        )
+        cls.other_series = PriceSeries.objects.create(
+            source=cls.other_source, code="arabicas", currency="USD", unit="usd_cent_per_lb", price_type="indicator",
+        )
+        cls.ok_run = _create_run(
+            cls.source, collected_at=AT, finished_at=AT, source_url="https://example.org/ico",
+        )
+        cls.other_run = _create_run(
+            cls.other_source, collected_at=AT, finished_at=AT, source_url="https://example.org/gc",
+        )
+        cls.failed_run = _create_run(
+            cls.source, status=CollectionRun.Status.FAILED, collected_at=AT, finished_at=AT,
+        )
+        cls.future_run = _create_run(
+            cls.source, collected_at=AT + timedelta(hours=1),
+        )
+        cls.future_started_run = _create_run(
+            cls.source, started_at=AT + timedelta(seconds=1), collected_at=None,
+        )
+        cls.future_finished_run = _create_run(
+            cls.source, finished_at=AT + timedelta(seconds=1), collected_at=AT,
+        )
+
+    def test_lookup_by_id_queries_once_preserves_missing_and_rejects_invalid_with_zero_queries(self):
+        prev_obs = PriceObservation.objects.create(
+            series=self.series, run=self.ok_run, value=Decimal("136.2900"), effective_date=DAY - timedelta(days=3),
+        )
+        curr_obs = PriceObservation.objects.create(
+            series=self.series, run=self.ok_run, value=PRICE, effective_date=DAY,
+        )
+        rule = replace(CHANGE_RULE, series_id=self.series.pk)
+        with self.assertNumQueries(1):
+            result = evaluate_price_change_by_id(rule, curr_obs.pk, prev_obs.pk, evaluated_at=AT)
+        self.assertEqual((result.status, result.period_days, result.absolute_change), (ThresholdStatus.MET, 3, Decimal("3.9800")))
+        with self.assertNumQueries(1):
+            missing_prev = evaluate_price_change_by_id(rule, curr_obs.pk, 9999, evaluated_at=AT)
+        self.assertEqual((missing_prev.reason_code, missing_prev.current_observation_id, missing_prev.previous_observation_id), ("previous_observation_not_found", curr_obs.pk, 9999))
+        with self.assertNumQueries(0):
+            both_none = evaluate_price_change_by_id(rule, None, None, evaluated_at=AT)
+            bad_curr = evaluate_price_change_by_id(rule, -1, prev_obs.pk, evaluated_at=AT)
+            bad_prev = evaluate_price_change_by_id(rule, curr_obs.pk, True, evaluated_at=AT)
+        self.assertEqual((both_none.reason_code, bad_curr.reason_code, bad_prev.reason_code), ("observation_not_found", "invalid_observation_id", "invalid_previous_observation_id"))
+
+    def test_for_series_selects_latest_two_valid_observations_across_gaps_and_noise_in_one_query(self):
+        rule = replace(CHANGE_RULE, series_id=self.series.pk, metric=PriceChangeMetric.ABSOLUTE, threshold=Decimal("3"))
+        with self.assertNumQueries(1):
+            empty = evaluate_price_change_for_series(rule, evaluated_at=AT)
+        self.assertEqual((empty.status, empty.reason_code), (ThresholdStatus.UNAVAILABLE, "observation_not_found"))
+
+        prev_valid = PriceObservation.objects.create(
+            series=self.series, run=self.ok_run, value=Decimal("136.2900"), effective_date=DAY - timedelta(days=6),
+        )
+        with self.assertNumQueries(1):
+            only_one = evaluate_price_change_for_series(rule, evaluated_at=AT)
+        self.assertEqual((only_one.status, only_one.reason_code), (ThresholdStatus.UNAVAILABLE, "previous_observation_not_found"))
+        self.assertEqual(only_one.current_evidence.observation_id, prev_valid.pk)
+
+        # Interleave non-consecutive IDs, superseded revisions, failed runs, and future rows.
+        PriceObservation.objects.create(series=self.other_series, run=self.other_run, value=Decimal("200.0000"), effective_date=DAY - timedelta(days=2))
+        PriceObservation.objects.create(series=self.series, run=self.ok_run, value=Decimal("150.0000"), effective_date=DAY - timedelta(days=2), revision=1, is_current=False)
+        PriceObservation.objects.create(series=self.series, run=self.failed_run, value=Decimal("160.0000"), effective_date=DAY - timedelta(days=1))
+        PriceObservation.objects.create(series=self.series, run=self.future_started_run, value=Decimal("165.0000"), effective_date=DAY - timedelta(days=5))
+        PriceObservation.objects.create(series=self.series, run=self.future_finished_run, value=Decimal("168.0000"), effective_date=DAY - timedelta(days=3))
+        PriceObservation.objects.create(series=self.series, run=self.future_run, value=Decimal("170.0000"), effective_date=DAY + timedelta(days=1))
+        curr_valid = PriceObservation.objects.create(series=self.series, run=self.ok_run, value=PRICE, effective_date=DAY)
+
+        with self.assertNumQueries(1):
+            result = evaluate_price_change_for_series(rule, evaluated_at=AT)
+        self.assertEqual((result.status, result.reason_code), (ThresholdStatus.MET, "condition_met"))
+        self.assertEqual((result.current_observation_id, result.previous_observation_id), (curr_valid.pk, prev_valid.pk))
+        self.assertEqual((result.period_days, result.absolute_change), (6, Decimal("3.9800")))
+
+        with self.assertNumQueries(0):
+            invalid_rule = evaluate_price_change_for_series(replace(rule, metric="bad"), evaluated_at=AT)
+            naive_time = evaluate_price_change_for_series(rule, evaluated_at=AT.replace(tzinfo=None))
+        self.assertEqual((invalid_rule.reason_code, naive_time.reason_code), ("unsupported_change_metric", "invalid_evaluation_time"))
