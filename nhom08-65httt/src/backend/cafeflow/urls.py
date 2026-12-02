@@ -24,6 +24,7 @@ urlpatterns = [
     path("api/v1/news/", NewsList.as_view(), name="news-api-list"),
     path("api/v1/news/<int:pk>/", NewsDetail.as_view(), name="news-api-detail"),
     path("api/v1/plans/", include("procurement.urls")),
+    path("api/v1/alerts/", include("alerts.urls")),
     path("api/v1/prices/", PriceList.as_view(), name="price-list"),
     path("api/v1/exchange-rates/", ExchangeRateList.as_view(), name="exchange-rate-list"),
     path("api/v1/internal/collectors/ico/", InternalIcoCollectView.as_view(), name="internal-collect-ico"),
