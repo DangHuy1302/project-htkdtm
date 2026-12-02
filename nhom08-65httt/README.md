@@ -6,13 +6,12 @@ Nhóm: `nhom08-65httt`
 
 ## 1. Trạng thái dự án
 
-Mốc bàn giao TH5 ngày 30/11/2026 là `92f9674d4e3ed99d2ddb087182a35e71a3ccaace` (CF-006B.1), **163/163 test repository đạt** trên mã đã commit. Django/Wagtail phục vụ giao diện và quản trị, DRF phục vụ API, PostgreSQL lưu dữ liệu nguồn và quan sát. Tổng quan hiển thị giá ICO Robustas, biến động giữa hai quan sát hợp lệ, tuổi dữ liệu nguồn và biểu đồ 30/90 ngày/toàn bộ.
+Mốc kiểm chứng ngày 03/12/2026 là `7db505f`, **283/283 test backend** trên PostgreSQL test riêng. Roadmap cá nhân Huy **26/42**. Django/Wagtail, DRF và PostgreSQL phục vụ Tổng quan ICO/VCB và các luồng nghiệp vụ.
 
-- **Dùng được trên web** — Tổng quan, giá, tỷ giá và trang tính thu mua dành cho Admin/Analyst. Trang `/procurement/` hỗ trợ tính tham chiếu ở chế độ `current_planning` và `historical_reference`, có truy vết giá/FX. CF-003E–F đã bổ sung API `/api/v1/plans/` để quản lý `PurchasePlan` và lưu, đọc lại snapshot bất biến. Tích hợp thao tác lưu vào giao diện thu mua thuộc CF-007D. Xem [hợp đồng API thu mua](docs/hop-dong-api-thu-mua.md).
-- **Có mã và kiểm thử service** — Đánh giá ngưỡng giá tuyệt đối, vượt ngân sách, dữ liệu cũ hoặc thiếu. CF-003H–I đã có model lưu sự kiện, lịch sử và API xử lý. Việc tự phát sinh sự kiện từ service đánh giá thuộc CF-008E. Collector HTML và RSS Giacaphe đã có mã. Preview Huy chưa có giá Giacaphe và chưa áp dụng migration `NewsArticle`.
-- **Tin thị trường** — CF-006B của Minh (`38181c4`) hoàn thiện chi tiết và sửa lỗi danh sách có bài. CF-006B.1 của Huy (`92f9674`) kiểm tra URL nguồn và hiển thị nhãn **Chưa phân tích AI**. Huy đã review desktop danh sách, chi tiết, phân trang và ca thiếu metadata trên [preview Tin 18094](http://127.0.0.1:18094/news/). Preview này dùng SQLite riêng và 18 bài có banner dữ liệu mẫu. Các bài mẫu không tính vào chỉ tiêu 60 tin sạch.
-- **API tin thị trường** — CF-003G đã bổ sung API danh sách và chi tiết tin cho Admin/Analyst.
-- **Còn mở** — Sidebar, tích hợp giao diện và quyền sử dụng nội dung nguồn vẫn cần nhóm xác nhận. API nghiệp vụ theo đối tượng, AI, dashboard chính thức và bảy ngày log n8n theo lịch vẫn còn mở. R01–R17 hiện có **15 ĐL, 2 CXN, 0 CKT, 0 ĐNT**. [Nhật ký tiến độ](docs/tien-do-trien-khai.md) · [Bảng nghiệm thu](docs/theo-doi-nghiem-thu.md) · [Demo TH5](docs/kich-ban-demo.md)
+- **Thu mua** — `/procurement/plans/` có danh sách, tạo/sửa kế hoạch và lịch sử snapshot bất biến theo quyền. `/procurement/` giữ phép tính nhanh. [Hợp đồng API](docs/hop-dong-api-thu-mua.md)
+- **Cảnh báo** — CF-008E–F tích hợp sáu loại, evidence và dedup PostgreSQL. API hỗ trợ giao việc, xử lý và audit. Chưa mở UI xử lý, bật n8n tích hợp hoặc tự tái kích hoạt cùng khóa. [Điểm tích hợp](docs/tich-hop-luu-canh-bao.md)
+- **Tin và AI** — API Tin chỉ đọc dành cho Admin/Analyst. UI Tin đã có preview fixture dùng để kiểm thử. CF-009A–D đã có schema/prompt/validator; CF-009E–F mới có service độc lập `9272b10`, chờ model/adapter/kiểm thử cạnh tranh. Chưa chạy AI thật. [Hợp đồng Tin](docs/hop-dong-api-tin-thi-truong.md) · [Đặc tả AI](docs/dac-ta-ai-phan-tich-tin.md)
+- **Nghiệm thu** — **16 ĐL, 1 CXN, 0 CKT, 0 ĐNT**. [Tiến độ và thống kê](docs/tien-do-trien-khai.md) · [Bảng R01–R17](docs/theo-doi-nghiem-thu.md) · [Demo](docs/kich-ban-demo.md)
 
 Ngày 29/11, CSDL Compose cục bộ được bổ sung ICO tháng 9–11/2026: 63 ngày có giá, 315 quan sát qua 5 chuỗi, không có dòng bị loại. Lệnh `collect_ico --months 3` lấy hai PDF lưu trữ và PDF hiện hành, đồng thời báo số ngày hợp lệ từng tháng. Chi tiết nằm trong [biên bản kiểm chứng ICO](docs/kiem-chung-ico.md).
 
@@ -53,7 +52,7 @@ docker compose @compose exec -T web python manage.py init_groups
 docker compose @compose exec -T web python manage.py test accounts --noinput
 ```
 
-- Mở Tổng quan tại `/`, bảng giá tại `/market/`, tỷ giá tại `/market/exchange-rates/`, tính thu mua tại `/procurement/` và quản trị tại `/cms/`. API đọc dữ liệu là `GET /api/v1/prices/` và `GET /api/v1/exchange-rates/`. Preview thị trường và thu mua tại [cổng 18092](http://127.0.0.1:18092/) dùng PostgreSQL với dữ liệu ICO/VCB thật.
+- Mở Tổng quan tại `/`, bảng giá tại `/market/`, tỷ giá tại `/market/exchange-rates/`, tính nhanh tại `/procurement/`, kế hoạch đã lưu tại `/procurement/plans/` và quản trị tại `/cms/`. API đọc dữ liệu là `GET /api/v1/prices/` và `GET /api/v1/exchange-rates/`.
 - Thu thập một tháng bằng `collect_ico --month YYYY-MM`; nạp ba tháng liền kề bằng `collect_ico --months 3`. Tháng hiện tại dùng PDF `I-CIP.pdf`, tháng trước dùng URL archive; tháng tương lai bị từ chối. URL archive tháng 11/2026 trả HTTP 404, trong khi PDF hiện hành trả 200. Dùng thêm `collect_vcb` để nạp tỷ giá.
 - VCB XML lưu bản gốc và từng loại tỷ giá trong `dw_fx_observation`. API hỗ trợ lọc `currency`, `rate_type`. Kiểm tra `unchanged_rates` khi nạp lặp cùng mẫu. Tệp SQL chống trùng nằm trong [kiem-tra-vcb.sql](src/database/kiem-tra-vcb.sql).
 - Compose khai báo 4 dịch vụ chạy thường trực (`db`, `web`, `n8n` ở cổng `5678` và `superset` ở cổng `8088`) cùng one-shot `superset-db-init`.
@@ -76,10 +75,10 @@ docker compose exec -T web python manage.py check
 docker compose exec -T web python manage.py migrate --check
 docker compose exec -T web python manage.py showmigrations procurement
 docker compose exec -T web python manage.py init_groups
-docker compose exec -T web python manage.py test accounts procurement --noinput
+docker compose exec -T web python manage.py test accounts procurement cafeflow.test_procurement_saved_plans --noinput
 ```
 
-Cả `0001_initial` và `0002_snapshot_immutable` cần hiện `[X]`. Django chạy test trên cơ sở dữ liệu kiểm thử riêng. Nếu máy mới chưa có tài khoản, tạo một tài khoản thử bằng `docker compose exec web python manage.py createsuperuser`. Đăng nhập tại `/procurement/login/` và mở `/api/v1/plans/` trên cổng `DJANGO_PORT` (mặc định `8000`). API trả HTTP 200, với danh sách rỗng khi tài khoản chưa có kế hoạch. Nếu cần thử lưu snapshot với dữ liệu thật, nạp ICO/VCB như hướng dẫn trên và dùng ID quan sát trên máy mình theo [mẫu request thu mua](docs/hop-dong-api-thu-mua.md#lưu-kịch-bản).
+Cả `0001_initial` và `0002_snapshot_immutable` cần hiện `[X]`. Django chạy test trên cơ sở dữ liệu kiểm thử riêng. Nếu máy mới chưa có tài khoản, tạo một tài khoản thử bằng `docker compose exec web python manage.py createsuperuser`. Đăng nhập tại `/procurement/login/` rồi mở `/procurement/plans/` hoặc gọi `/api/v1/plans/` trên cổng `DJANGO_PORT` (mặc định `8000`). API trả HTTP 200, với danh sách rỗng khi tài khoản chưa có kế hoạch. Nếu cần thử lưu snapshot với dữ liệu thật, nạp ICO/VCB như hướng dẫn trên và dùng ID quan sát trong chính môi trường đó theo [mẫu request thu mua](docs/hop-dong-api-thu-mua.md#lưu-kịch-bản).
 
 ### Cập nhật API tin thị trường (CF-003G)
 
@@ -110,7 +109,7 @@ Cả `0001_initial` và `0002_preserve_alert_audit` cần hiện `[X]`. Đăng n
 
 ### Điều phối thu thập ICO bằng n8n
 
-Workflow ICO, endpoint nội bộ và cấu hình retry đã vào nhánh nhóm. Tại [n8n 15679](http://127.0.0.1:15679/signin), workflow đang **Inactive** và Huy đã review trực quan hai execution CLI đã lưu, một thành công và một lỗi khóa. Chưa có minh chứng đủ bảy ngày chạy theo lịch. Khi quay TH5, trình bày các execution đã lưu và giữ nguyên workflow.
+Workflow ICO, endpoint nội bộ và retry đã vào nhánh nhóm. Hồ sơ TH5 có hai execution CLI đã kiểm tra, một thành công và một lỗi khóa. Chưa bật n8n gọi pipeline cảnh báo, chưa có minh chứng đa nguồn hoặc đủ bảy ngày chạy theo lịch.
 
 1. Mở [n8n](http://localhost:5678/) và hoàn tất tạo tài khoản quản trị cục bộ ở lần chạy đầu tiên.
 2. Vào **Credentials → Add Credential → Header Auth**, đặt tên `CafeFlow Internal Token` với `Name` là `X-Internal-Token` và `Value` là giá trị `N8N_INTERNAL_TOKEN` trong tệp `.env` cục bộ.
@@ -120,7 +119,7 @@ Workflow ICO, endpoint nội bộ và cấu hình retry đã vào nhánh nhóm. 
 
 ### Khởi tạo và bàn giao Apache Superset (BI)
 
-CF-SYNC-004 kiểm tra cấu hình Compose và thực thi sáu view cùng quyền BI trên PostgreSQL test riêng. DDL hiện bổ sung thêm hai view cho TT04/CL02/CL03; cần chạy lại `reporting-views-bi.sql` và `setup-bi-readonly.sql` bên dưới để áp dụng chúng trên DB. Hiếu báo Superset 4.1.2 hoạt động trên máy Hiếu. Chưa xác minh độc lập môi trường đó hoặc quyền truy cập của Trang. Cổng `8088` trên máy Huy đang thuộc một stack riêng. Compose yêu cầu `SUPERSET_SECRET_KEY` và `SUPERSET_META_PASSWORD` khi đọc cấu hình, kể cả khi chỉ chọn `db web`.
+CF-SYNC-004 kiểm tra cấu hình Compose và thực thi sáu view cùng quyền BI trên PostgreSQL test riêng. DDL hiện bổ sung thêm hai view cho TT04/CL02/CL03; cần chạy lại `reporting-views-bi.sql` và `setup-bi-readonly.sql` bên dưới để áp dụng chúng trên DB. Superset 4.1.2 hoạt động theo báo cáo của Hiếu. Chưa xác minh độc lập môi trường đó hoặc quyền truy cập của Trang. Compose yêu cầu `SUPERSET_SECRET_KEY` và `SUPERSET_META_PASSWORD` khi đọc cấu hình, kể cả khi chỉ chọn `db web`.
 
 - **Yêu cầu môi trường:** Docker Desktop (Linux containers), cổng `8088` còn trống (hoặc đổi `SUPERSET_PORT` trong `.env`), đã khai báo đủ `SUPERSET_SECRET_KEY`, `SUPERSET_META_PASSWORD`, `SUPERSET_ADMIN_USERNAME`, `SUPERSET_ADMIN_PASSWORD`, `SUPERSET_BI_DB_PASSWORD` và tài khoản dựng dashboard `SUPERSET_ANALYST_*` trong `.env` cục bộ (không commit `.env`).
 - **Khởi động & khởi tạo metadata/tài khoản:**
@@ -254,6 +253,6 @@ Các đường dẫn dưới đây đều tính từ thư mục nhóm `nhom08-65
 
 ## 10. Công việc tiếp theo
 
-1. Chuẩn bị demo TH5 ngày 30/11/2026. Kiểm tra URL, chọn phiên bản, phân người trình bày và bổ sung minh chứng sau diễn tập.
-2. Huy tích hợp lưu và đọc snapshot vào giao diện thu mua (`CF-007D`) theo hợp đồng API của `CF-003E–F`. Huy nối service đánh giá với điểm lưu cảnh báo (`CF-008E`) và Minh tích hợp giao diện xử lý qua API `CF-003I`. Minh tích hợp giao diện tin với API đã bàn giao và phối hợp với Hiệp về dữ liệu thật.
-3. Xác minh bàn giao Superset cho Trang, kiểm chứng nguồn với Hiệp và bổ sung minh chứng n8n theo phụ thuộc đã ghi trong [tiến độ](docs/tien-do-trien-khai.md#việc-còn-mở-theo-người-phụ-trách).
+1. Chốt quyền trang Tin và quyền trích đoạn, nối giao diện Tin và xử lý cảnh báo với API đã bàn giao.
+2. Chốt chủ trì model/migration cho AI, nối PostgreSQL và chứng minh chống trùng/khôi phục trước khi chạy AI thật và đánh giá tập khóa.
+3. Hoàn thiện bằng chứng Superset, nguồn, n8n và ba luồng R17 theo [tiến độ](docs/tien-do-trien-khai.md#việc-còn-mở-theo-người-phụ-trách).
