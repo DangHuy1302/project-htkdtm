@@ -32,6 +32,12 @@ class LLMError(Exception):
         super().__init__(code.value)
 
 
+class InvalidJSONResponse(LLMError):
+    def __init__(self, reason: str):
+        self.reason = reason
+        super().__init__(LLMErrorCode.INVALID_RESPONSE)
+
+
 @dataclass(frozen=True)
 class LLMConfig:
     provider: str
@@ -91,7 +97,7 @@ _RETRYABLE = {
     LLMErrorCode.CONNECTION,
     LLMErrorCode.PROVIDER_UNAVAILABLE,
 }
-_MAX_RESPONSE_CHARS = 64_000
+MAX_JSON_RESPONSE_CHARS = 64_000
 
 
 def _reject_constant(value: str) -> None:
@@ -101,7 +107,7 @@ def _reject_constant(value: str) -> None:
 def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
     obj = dict(pairs)
     if len(obj) != len(pairs):
-        raise ValueError("Duplicate JSON key")
+        raise InvalidJSONResponse("duplicate_json_key")
     return obj
 
 
@@ -112,20 +118,24 @@ def _parse_number(value: str) -> float:
     return number
 
 
-def _parse_object(raw: str) -> dict[str, object]:
-    if isinstance(raw, str) and len(raw) <= _MAX_RESPONSE_CHARS:
-        try:
-            value = json.loads(
-                raw,
-                parse_constant=_reject_constant,
-                parse_float=_parse_number,
-                object_pairs_hook=_unique_object,
-            )
-            if isinstance(value, dict):
-                return value
-        except (ValueError, RecursionError):
-            pass
-    raise LLMError(LLMErrorCode.INVALID_RESPONSE)
+def parse_json_object(raw: str) -> dict[str, object]:
+    """Parse one bounded JSON object without repairing or coercing the payload."""
+    if not isinstance(raw, str):
+        raise InvalidJSONResponse("invalid_json")
+    if len(raw) > MAX_JSON_RESPONSE_CHARS:
+        raise InvalidJSONResponse("response_too_large")
+    try:
+        value = json.loads(
+            raw,
+            parse_constant=_reject_constant,
+            parse_float=_parse_number,
+            object_pairs_hook=_unique_object,
+        )
+    except (ValueError, RecursionError):
+        raise InvalidJSONResponse("invalid_json") from None
+    if not isinstance(value, dict):
+        raise InvalidJSONResponse("expected_json_object")
+    return value
 
 
 def _http_error_code(exc: http.HTTPError) -> LLMErrorCode:
@@ -158,7 +168,7 @@ class LLMService:
     def complete_json(self, messages: tuple[LLMMessage, ...]) -> dict[str, object]:
         for attempt in range(self._config.max_retries + 1):
             try:
-                return _parse_object(self._transport.complete(self._config, messages))
+                return parse_json_object(self._transport.complete(self._config, messages))
             except http.HTTPError as exc:
                 code = _http_error_code(exc)
             except http.Timeout:
