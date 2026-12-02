@@ -218,6 +218,65 @@ class AlertEvidenceNormalizationTests(SimpleTestCase):
         self.assertEqual(decoded["latest_run"]["run_id"], 8)
         self.assertIsNone(decoded["latest_run"]["collected_at"])
 
+    def test_data_quality_news_without_revision_or_run_id(self):
+        news_stale_rule = DataQualityRule(
+            DataCondition.STALE,
+            DataKind.NEWS,
+            "giacaphe",
+            threshold=timedelta(hours=12),
+            rule_id="news-stale",
+            rule_version="v1",
+        )
+        news_stale_res = DataQualityResult(
+            rule=news_stale_rule,
+            evaluated_at=AT,
+            status=ThresholdStatus.MET,
+            reason_code="stale",
+            age_unit="elapsed_duration",
+            age=timedelta(hours=18),
+            evidence=DataQualityEvidence(
+                observation_id=42,
+                revision=None,
+                effective_at=AT - timedelta(hours=18),
+                collected_at=AT - timedelta(hours=17),
+                source_url="https://giacaphe.com/tin-tuc/bai-42/?token=secret-demo",
+                run_id=None,
+                raw_document_id=None,
+                content_hash="a" * 64,
+            ),
+        )
+        stale_ev = normalize_alert_evidence(news_stale_res)
+        self.assertEqual(
+            (stale_ev.alert_type, stale_ev.status, stale_ev.target.stream_kind),
+            (AlertType.DATA_QUALITY_STALE, ThresholdStatus.MET, "news"),
+        )
+        self.assertIsNone(stale_ev.records[0].revision)
+        self.assertIsNone(stale_ev.records[0].run_id)
+        _, decoded_stale = self._assert_json_safe(stale_ev)
+        self.assertEqual(decoded_stale["target"]["stream_kind"], "news")
+
+        expected_at = AT - timedelta(minutes=30)
+        news_missing_rule = DataQualityRule(
+            DataCondition.MISSING,
+            DataKind.NEWS,
+            "giacaphe",
+            expected_at=expected_at,
+            rule_id="news-missing",
+            rule_version="v1",
+        )
+        news_missing_res = DataQualityResult(
+            rule=news_missing_rule,
+            evaluated_at=AT,
+            status=ThresholdStatus.MET,
+            reason_code="no_observation",
+            age_unit="elapsed_duration",
+            availability_reason="no_observation",
+        )
+        missing_ev = normalize_alert_evidence(news_missing_res)
+        self.assertEqual(missing_ev.alert_type, AlertType.DATA_QUALITY_MISSING)
+        self.assertEqual(dict(missing_ev.metric.details)["expected_at"], expected_at.isoformat())
+        self._assert_json_safe(missing_ev)
+
     def test_deep_immutability_and_independent_to_dict(self):
         rule = PriceChangeRule("chg-abs", 5, PriceChangeMetric.ABSOLUTE, Decimal("3"), "gte", "USD", "usd_cent_per_lb", "indicator", "v1")
         ev = normalize_alert_evidence(evaluate_price_change(rule, self.current, self.previous, evaluated_at=AT))
