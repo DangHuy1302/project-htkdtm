@@ -20,6 +20,7 @@ urlpatterns = [
     ),
     path("market/", price_page, name="price-page"),
     path("market/exchange-rates/", exchange_rate_page, name="exchange-rate-page"),
+    path("api/v1/plans/", include("procurement.urls")),
     path("api/v1/prices/", PriceList.as_view(), name="price-list"),
     path("api/v1/exchange-rates/", ExchangeRateList.as_view(), name="exchange-rate-list"),
     path("api/v1/internal/collectors/ico/", InternalIcoCollectView.as_view(), name="internal-collect-ico"),
