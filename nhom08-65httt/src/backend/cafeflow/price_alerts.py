@@ -577,12 +577,20 @@ def evaluate_price_change_for_series(
     evaluated_at: datetime,
 ) -> PriceChangeResult:
     """Select the latest two valid observations for rule.series_id as of evaluated_at."""
-    evaluation_date, _, rule_error = _validate_rule_and_time(
+    _, _, rule_error = _validate_rule_and_time(
         rule, evaluated_at, positive_threshold=False, require_metric=True,
     )
     if rule_error is not None:
         return PriceChangeResult(rule, evaluated_at, ThresholdStatus.UNAVAILABLE, rule_error)
 
+    current, previous = price_pair_as_of(rule.series_id, evaluated_at=evaluated_at)
+    return evaluate_price_change(rule, current, previous, evaluated_at=evaluated_at)
+
+
+def price_pair_as_of(
+    series_id: int, *, evaluated_at: datetime,
+) -> tuple[PriceObservation | None, PriceObservation | None]:
+    """Select the two most recent current revisions visible at an aware reference time."""
     known_at_evaluation = (
         Q(run__started_at__lte=evaluated_at)
         & (Q(run__finished_at__isnull=True) | Q(run__finished_at__lte=evaluated_at))
@@ -591,9 +599,9 @@ def evaluate_price_change_for_series(
     observations = list(
         valid_market_observations(
             PriceObservation.objects.filter(
-                series_id=rule.series_id,
+                series_id=series_id,
                 revision__gte=1,
-                effective_date__lte=evaluation_date,
+                effective_date__lte=evaluated_at.astimezone(_VIETNAM).date(),
             ).filter(known_at_evaluation),
             "series__source_id",
         )
@@ -601,6 +609,5 @@ def evaluate_price_change_for_series(
         .defer("run__raw_document__payload", "run__error")
         .order_by("-effective_date", "-pk")[:2]
     )
-    current_obs = observations[0] if observations else None
-    previous_obs = observations[1] if len(observations) > 1 else None
-    return evaluate_price_change(rule, current_obs, previous_obs, evaluated_at=evaluated_at)
+    current, previous = (observations + [None, None])[:2]
+    return current, previous
