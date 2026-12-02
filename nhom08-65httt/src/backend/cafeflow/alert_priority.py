@@ -323,7 +323,7 @@ def resolve_alert_priority(
             matched_escalation_count=0,
         )
 
-    matched: list[tuple[int, str, str, Decimal, AlertPriority, Decimal, str]] = []
+    matched: list[tuple[int, str, str, Decimal, bool, AlertPriority, Decimal, str]] = []
     for escalation in type_rule.escalations:
         field_name = (
             escalation.metric_field.value
@@ -358,7 +358,7 @@ def resolve_alert_priority(
                 base_priority=base_priority,
             )
 
-        compared_value = abs(parsed_value) if escalation.use_abs else parsed_value
+        compared_value = parsed_value.copy_abs() if escalation.use_abs else parsed_value
         if _compare_decimal(compared_value, escalation.operator, escalation.threshold):
             matched.append(
                 (
@@ -366,6 +366,7 @@ def resolve_alert_priority(
                     field_name,
                     escalation.operator,
                     escalation.threshold,
+                    escalation.use_abs,
                     escalation.priority,
                     compared_value,
                     actual_unit,
@@ -397,16 +398,16 @@ def resolve_alert_priority(
     # Deterministic tie-break independent of rule declaration order
     chosen = min(
         (item for item in matched if item[0] == best_rank),
-        key=lambda item: (item[1], item[2], item[3]),
+        key=lambda item: (item[1], item[2], item[3], item[4]),
     )
     return AlertPriorityResult(
         alert_type=evidence.alert_type,
-        priority=chosen[4],
+        priority=chosen[5],
         reason_code="escalated_by_policy",
         policy_version=policy_version,
         base_priority=base_priority,
         matched_escalation_count=len(matched),
         evaluated_field=chosen[1],
-        evaluated_value=_format_decimal_plain(chosen[5]),
-        evaluated_unit=chosen[6],
+        evaluated_value=_format_decimal_plain(chosen[6]),
+        evaluated_unit=chosen[7],
     )

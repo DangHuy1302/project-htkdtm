@@ -1,7 +1,7 @@
 import json
 from dataclasses import FrozenInstanceError
 from datetime import UTC, date, datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, localcontext
 
 from django.test import SimpleTestCase, TestCase
 
@@ -441,6 +441,76 @@ class AlertPriorityTests(SimpleTestCase):
         res = resolve_alert_priority(evidence, no_downgrade_policy)
         self.assertEqual(res.priority, AlertPriority.HIGH)
         self.assertEqual(res.reason_code, "base_priority_applied")
+
+    def test_tie_break_is_order_independent_when_only_use_abs_differs(self):
+        esc_signed = PriorityEscalationRule(
+            metric_field=PriorityMetricField.DELTA,
+            operator="lte",
+            threshold=Decimal("100"),
+            unit="USD/ton",
+            priority=AlertPriority.HIGH,
+            use_abs=False,
+        )
+        esc_abs = PriorityEscalationRule(
+            metric_field=PriorityMetricField.DELTA,
+            operator="lte",
+            threshold=Decimal("100"),
+            unit="USD/ton",
+            priority=AlertPriority.HIGH,
+            use_abs=True,
+        )
+        negative_evidence = _make_evidence(observed_value="4950.0", delta="-50.0")
+        policy_signed_first = PriorityPolicy(
+            policy_version="test-use-abs-tie",
+            rules=(
+                AlertTypePriorityRule(
+                    alert_type=AlertType.MARKET_PRICE_THRESHOLD,
+                    base_priority=AlertPriority.LOW,
+                    escalations=(esc_signed, esc_abs),
+                ),
+            ),
+        )
+        policy_abs_first = PriorityPolicy(
+            policy_version="test-use-abs-tie",
+            rules=(
+                AlertTypePriorityRule(
+                    alert_type=AlertType.MARKET_PRICE_THRESHOLD,
+                    base_priority=AlertPriority.LOW,
+                    escalations=(esc_abs, esc_signed),
+                ),
+            ),
+        )
+        res_signed_first = resolve_alert_priority(negative_evidence, policy_signed_first)
+        res_abs_first = resolve_alert_priority(negative_evidence, policy_abs_first)
+        self.assertEqual(res_signed_first, res_abs_first)
+        self.assertEqual(res_signed_first.evaluated_value, "-50.0")
+
+    def test_use_abs_ignores_ambient_decimal_precision(self):
+        evidence = _make_evidence(observed_value="4899.995", delta="-100.005")
+        policy = PriorityPolicy(
+            policy_version="test-copy-abs-precision",
+            rules=(
+                AlertTypePriorityRule(
+                    alert_type=AlertType.MARKET_PRICE_THRESHOLD,
+                    base_priority=AlertPriority.LOW,
+                    escalations=(
+                        PriorityEscalationRule(
+                            metric_field=PriorityMetricField.DELTA,
+                            operator="gt",
+                            threshold=Decimal("100.00"),
+                            unit="USD/ton",
+                            priority=AlertPriority.HIGH,
+                            use_abs=True,
+                        ),
+                    ),
+                ),
+            ),
+        )
+        with localcontext() as ctx:
+            ctx.prec = 2
+            res = resolve_alert_priority(evidence, policy)
+        self.assertEqual(res.priority, AlertPriority.HIGH)
+        self.assertEqual(res.evaluated_value, "100.005")
 
     def test_unit_mismatch_missing_metric_and_invalid_values(self):
         policy = _build_test_fixture_policy()
