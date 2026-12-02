@@ -9,6 +9,7 @@ from django.utils.dateparse import parse_datetime
 
 from cafeflow.procurement_inputs import SelectionMode
 from market.models import CollectionRun, ExchangeRateObservation, PriceObservation, PriceSeries
+from procurement.models import PurchasePlan
 
 
 VIETNAM_TIME = fixed_timezone(timedelta(hours=7))
@@ -73,27 +74,33 @@ class ProcurementForm(forms.Form):
         "ID quan sát tỷ giá", "Nếu nhập cả loại và ID, hai lựa chọn phải khớp.",
     )
     quantity_kg = forms.DecimalField(label="Khối lượng (kg)", min_value=Decimal("0.0001"),
-                                     max_digits=14, decimal_places=4)
+                                     max_digits=14, decimal_places=4,
+                                     widget=forms.NumberInput(attrs={"inputmode": "decimal"}))
     budget_vnd = forms.DecimalField(label="Ngân sách (VND)", min_value=Decimal("1"),
-                                     max_digits=18, decimal_places=0)
+                                     max_digits=18, decimal_places=0,
+                                     widget=forms.NumberInput(attrs={"inputmode": "numeric"}))
     reference_at = forms.CharField(
         label="Thời điểm tham chiếu lịch sử", required=False,
         widget=HistoricalTimeInput(attrs={"step": "any", "maxlength": 40}),
         help_text="Chỉ dùng cho chế độ lịch sử. Chọn ngày giờ Việt Nam (UTC+7), ví dụ 26/11/2026 lúc 16:00.",
     )
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, commodity=None, **kwargs):
         super().__init__(*args, **kwargs)
         prices = PriceObservation.objects.filter(
             series_id=OuterRef("pk"), is_current=True, value__gt=0, value__lt=Decimal("10000000000"),
-            run__status=CollectionRun.Status.SUCCEEDED, run__source__code="ico",
+            run__status=CollectionRun.Status.SUCCEEDED, run__source_id=OuterRef("source_id"),
         )
-        self.fields["price_series_id"].queryset = PriceSeries.objects.filter(
-            Exists(prices), source__code="ico", currency="USD", unit="usd_cent_per_lb",
-            price_type=PriceSeries.PriceType.INDICATOR,
-        ).select_related("source").order_by("name", "pk")
-        for field_name in ("quantity_kg", "budget_vnd"):
-            self.fields[field_name].widget.attrs["inputmode"] = "decimal" if field_name == "quantity_kg" else "numeric"
+        series = PriceSeries.objects.filter(Exists(prices)).select_related("source").order_by("name", "pk")
+        if commodity is None:
+            series = series.filter(
+                source__code="ico", currency="USD", unit="usd_cent_per_lb",
+                price_type=PriceSeries.PriceType.INDICATOR,
+            )
+        else:
+            series = series.filter(commodity__iexact=commodity)
+            self.fields["price_series_id"].label = "Chuỗi giá của hàng hóa"
+        self.fields["price_series_id"].queryset = series
 
     def clean(self):
         values = super().clean()
@@ -121,3 +128,42 @@ class ProcurementForm(forms.Form):
     @property
     def has_advanced_values(self):
         return any(self[name].value() or self[name].errors for name in ("price_observation_id", "fx_observation_id"))
+
+
+class PurchasePlanForm(forms.ModelForm):
+    quantity_kg = forms.DecimalField(
+        label="Khối lượng (kg)", min_value=Decimal("0.001"), max_digits=18, decimal_places=3,
+        widget=forms.NumberInput(attrs={"inputmode": "decimal"}),
+    )
+    budget_vnd = forms.DecimalField(
+        label="Ngân sách (VND)", min_value=Decimal("1"), max_digits=18, decimal_places=0,
+        widget=forms.NumberInput(attrs={"inputmode": "numeric"}),
+    )
+
+    class Meta:
+        model = PurchasePlan
+        fields = ("name", "commodity", "planned_for", "quantity_kg", "budget_vnd")
+        labels = {"name": "Tên kế hoạch", "commodity": "Mã hàng hóa", "planned_for": "Ngày dự kiến"}
+        widgets = {"planned_for": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})}
+        help_texts = {"commodity": "Dùng mã hàng hóa của chuỗi giá, ví dụ robusta."}
+
+
+class PurchasePlanEditForm(PurchasePlanForm):
+    expected_plan_version = forms.IntegerField(min_value=1, max_value=2**63 - 1, widget=forms.HiddenInput())
+
+
+class SavedScenarioForm(ProcurementForm):
+    quantity_kg = None
+    budget_vnd = None
+    expected_plan_version = forms.IntegerField(min_value=1, max_value=2**63 - 1, widget=forms.HiddenInput())
+
+    def selectors(self):
+        values = self.cleaned_data
+        return {
+            "selection_mode": values["selection_mode"],
+            "reference_at": values["reference_at"],
+            "price_series_id": values["price_series_id"].pk,
+            "price_observation_id": values["price_observation_id"],
+            "fx_rate_type": values["fx_rate_type"] or None,
+            "fx_observation_id": values["fx_observation_id"],
+        }

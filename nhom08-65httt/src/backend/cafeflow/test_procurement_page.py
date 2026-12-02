@@ -65,10 +65,10 @@ class ProcurementPageTests(TestCase):
             with self.subTest(user=user.username):
                 self.client.force_login(user)
                 response = self.client.get(reverse("procurement-page"))
-                self.assertContains(response, 'href="/procurement/" aria-current="page"')
+                self.assertContains(response, 'href="/procurement/plans/" aria-current="page"')
                 self.assertContains(response, "Robustas")
                 self.assertContains(response, "Chọn loại tỷ giá")
-                self.assertContains(response, "Lưu kế hoạch và lịch sử kịch bản chưa mở.")
+                self.assertContains(response, "Để lưu kết quả, hãy lập kịch bản từ một kế hoạch đã lưu.")
 
     def test_requires_login_and_denies_other_users(self):
         url = reverse("procurement-page")

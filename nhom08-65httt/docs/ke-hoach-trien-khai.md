@@ -116,6 +116,14 @@ Giao diện CF-002C.1 và snapshot CF-007D cần dùng `selection_mode`, `refere
 - Nguồn chưa tích hợp, chưa có cấu hình, query lỗi hoặc chỉ thấy bản ở tương lai trả `unavailable` với `source_not_integrated`, `source_unconfigured`, `query_failed` hoặc `future_observation`. Lỗi quy tắc trả `unsupported_rule`, `invalid_target` hoặc `invalid_evaluation_time`.
 - Kết quả bất biến giữ loại điều kiện, giá trị tuổi/ngưỡng và đơn vị, source/selector, ID/revision, hiệu lực, thời điểm thu, URL, run/raw/hash nếu có. Run mới nhất theo ID được ghi riêng đến mốc đánh giá và tách RSS với collector giá Giacaphe. Trong môi trường kiểm chứng này, giá Giacaphe và `NewsArticle` mới kiểm thử bằng fixture. Service chỉ đọc, chưa tạo hoặc lưu sự kiện cảnh báo, và không trả raw payload hoặc lỗi nội bộ. Hiệp cần chốt lịch công bố và thời gian kỳ vọng từng nguồn, Hiếu chốt cấu hình/ngưỡng và định danh rule, Trang đối chiếu tuổi dữ liệu và bộ lọc với BI. Chống lặp và nghiệm thu R09 thuộc các mốc sau.
 
+## Giao diện kế hoạch và lịch sử CF-007D–H
+
+- Mở **Kế hoạch thu mua** từ sidebar hoặc `/procurement/plans/`. Analyst thấy kế hoạch của mình, Admin có thể xem và chỉnh sửa các kế hoạch theo phạm vi API. Danh sách, chi tiết và lịch sử dùng quyền phía máy chủ. `/procurement/` vẫn là trang tính tham chiếu nhanh.
+- Tạo hoặc sửa kế hoạch với mã hàng hóa của chuỗi giá. Khối lượng cho phép đến ba số lẻ, ngân sách là đồng nguyên. Khi sửa, nếu phiên bản đã thay đổi thì form trả 409 và giữ dữ liệu nhập; mở lại kế hoạch để đối chiếu phiên bản mới trước khi lưu.
+- Chọn **Lập kịch bản**, chọn chế độ, chuỗi giá và tỷ giá nếu giá bằng USD. Nhập ID giá/FX khi cần chỉ định quan sát. Giá VND không dùng FX. Nút **Tính và lưu kịch bản** gọi `procurement.services.create_scenario()` với dữ liệu kế hoạch đã lưu. Ngày lịch sử nhập theo giờ Việt Nam. Khi lưu thành công, trang chuyển tới chi tiết bản ghi trong lịch sử.
+- Trang lịch sử đọc nguyên snapshot, gồm phiên bản kế hoạch, ngày tham chiếu, ID/revision giá và FX, chi phí, ngân sách, chênh lệch và tỷ lệ. Sửa kế hoạch hoặc cập nhật quan sát không tính lại bản ghi cũ. Refresh trang chi tiết chỉ đọc; một lần gửi POST lưu mới tạo revision mới theo hợp đồng của Hiếu.
+- Luồng kiểm thử dùng fixture trên PostgreSQL test riêng. Ca tham chiếu 1.000 kg và ngân sách 85.000.000 VND là giả định; số liệu giá/FX thực chỉ đối chiếu bằng đọc trên CSDL thị trường. Tích hợp lưu kịch bản không phát sinh giao dịch thu mua.
+
 ## Thứ tự chạy thử và tiêu chí nghiệm thu
 
 | Bước | Chủ trì và mã R | Minh chứng cần có |

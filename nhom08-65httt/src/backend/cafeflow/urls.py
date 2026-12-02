@@ -3,6 +3,7 @@ from django.contrib.auth.views import LoginView
 from django.urls import include, path, reverse_lazy
 from wagtail.admin import urls as wagtailadmin_urls
 
+from cafeflow import procurement_plan_views as plans
 from cafeflow.news_api import NewsDetail, NewsList
 from cafeflow.procurement_views import procurement_page
 from cafeflow.views import news_detail, news_list, overview
@@ -14,6 +15,13 @@ urlpatterns = [
     path("news/", news_list, name="news-list"),
     path("news/<int:news_id>/", news_detail, name="news-detail"),
     path("procurement/", procurement_page, name="procurement-page"),
+    path("procurement/plans/", plans.plan_list, name="procurement-plan-list"),
+    path("procurement/plans/new/", plans.plan_create, name="procurement-plan-create"),
+    path("procurement/plans/<int:pk>/", plans.plan_detail, name="procurement-plan-detail"),
+    path("procurement/plans/<int:pk>/edit/", plans.plan_edit, name="procurement-plan-edit"),
+    path("procurement/plans/<int:pk>/scenarios/new/", plans.scenario_create, name="procurement-scenario-create"),
+    path("procurement/plans/<int:pk>/scenarios/<int:snapshot_id>/", plans.snapshot_detail,
+         name="procurement-snapshot-detail"),
     path(
         "procurement/login/",
         LoginView.as_view(template_name="cafeflow/procurement_access.html", next_page=reverse_lazy("procurement-page")),
