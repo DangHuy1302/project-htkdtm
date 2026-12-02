@@ -8,7 +8,7 @@ Nhóm: `nhom08-65httt`
 
 Mốc bàn giao TH5 ngày 30/11/2026 là `92f9674d4e3ed99d2ddb087182a35e71a3ccaace` (CF-006B.1), **163/163 test repository đạt** trên mã đã commit. Django/Wagtail phục vụ giao diện và quản trị, DRF phục vụ API, PostgreSQL lưu dữ liệu nguồn và quan sát. Tổng quan hiển thị giá ICO Robustas, biến động giữa hai quan sát hợp lệ, tuổi dữ liệu nguồn và biểu đồ 30/90 ngày/toàn bộ.
 
-- **Dùng được trên web** — Tổng quan, giá, tỷ giá và trang tính thu mua dành cho Admin/Analyst. Thu mua hỗ trợ `current_planning` và `historical_reference`, có truy vết giá/FX. Kết quả tính chưa được lưu thành `PurchasePlan` hoặc snapshot.
+- **Dùng được trên web** — Tổng quan, giá, tỷ giá và trang tính thu mua dành cho Admin/Analyst. Trang `/procurement/` hỗ trợ tính tham chiếu ở chế độ `current_planning` và `historical_reference`, có truy vết giá/FX. CF-003E–F đã bổ sung API `/api/v1/plans/` để quản lý `PurchasePlan` và lưu, đọc lại snapshot bất biến. Tích hợp thao tác lưu vào giao diện thu mua thuộc CF-007D. Xem [hợp đồng API thu mua](docs/hop-dong-api-thu-mua.md).
 - **Có mã và kiểm thử service** — Đánh giá ngưỡng giá tuyệt đối, vượt ngân sách, dữ liệu cũ hoặc thiếu. Chưa có sự kiện cảnh báo được tạo, lưu hoặc gửi. Collector HTML và RSS Giacaphe đã có mã. Preview Huy chưa có giá Giacaphe và chưa áp dụng migration `NewsArticle`.
 - **Tin thị trường** — CF-006B của Minh (`38181c4`) hoàn thiện chi tiết và sửa lỗi danh sách có bài. CF-006B.1 của Huy (`92f9674`) kiểm tra URL nguồn và hiển thị nhãn **Chưa phân tích AI**. Huy đã review desktop danh sách, chi tiết, phân trang và ca thiếu metadata trên [preview Tin 18094](http://127.0.0.1:18094/news/). Preview này dùng SQLite riêng và 18 bài có banner dữ liệu mẫu. Các bài mẫu không tính vào chỉ tiêu 60 tin sạch.
 - **Còn mở** — Sidebar Tin chưa mở chính thức. Quyền truy cập, quyền sử dụng nội dung nguồn, API tin và dữ liệu tin thật sẽ tiếp tục sau TH5. API nghiệp vụ theo đối tượng, AI, dashboard chính thức và bảy ngày log n8n theo lịch vẫn còn mở. R01–R17 hiện có **15 ĐL, 2 CXN, 0 CKT, 0 ĐNT**. [Nhật ký tiến độ](docs/tien-do-trien-khai.md) · [Bảng nghiệm thu](docs/theo-doi-nghiem-thu.md) · [Demo TH5](docs/kich-ban-demo.md)
@@ -56,6 +56,29 @@ docker compose @compose exec -T web python manage.py test accounts --noinput
 - Thu thập một tháng bằng `collect_ico --month YYYY-MM`; nạp ba tháng liền kề bằng `collect_ico --months 3`. Tháng hiện tại dùng PDF `I-CIP.pdf`, tháng trước dùng URL archive; tháng tương lai bị từ chối. URL archive tháng 11/2026 trả HTTP 404, trong khi PDF hiện hành trả 200. Dùng thêm `collect_vcb` để nạp tỷ giá.
 - VCB XML lưu bản gốc và từng loại tỷ giá trong `dw_fx_observation`. API hỗ trợ lọc `currency`, `rate_type`. Kiểm tra `unchanged_rates` khi nạp lặp cùng mẫu. Tệp SQL chống trùng nằm trong [kiem-tra-vcb.sql](src/database/kiem-tra-vcb.sql).
 - Compose khai báo 4 dịch vụ chạy thường trực (`db`, `web`, `n8n` ở cổng `5678` và `superset` ở cổng `8088`) cùng one-shot `superset-db-init`.
+
+### Cập nhật backend thu mua sau khi lấy code mới (CF-003E–F)
+
+Sau khi chuẩn bị `.env` như trên, chạy trong `nhom08-65httt/src`. Nếu trước đây bạn dùng `-p <tên-project>`, giữ đúng tên project đó trong mọi lệnh để Compose dùng lại volume hiện có. Giữ thông tin đăng nhập PostgreSQL đã dùng với volume.
+
+```powershell
+docker compose config --quiet
+docker compose up -d --build db web
+docker compose ps
+docker compose logs --tail 80 web
+```
+
+`--build` cập nhật image web theo mã mới. Khi log báo Django đã khởi động, kiểm tra migration và chạy test. Nếu web thoát khi startup, xem lỗi trong log trước khi tiếp tục.
+
+```powershell
+docker compose exec -T web python manage.py check
+docker compose exec -T web python manage.py migrate --check
+docker compose exec -T web python manage.py showmigrations procurement
+docker compose exec -T web python manage.py init_groups
+docker compose exec -T web python manage.py test accounts procurement --noinput
+```
+
+Cả `0001_initial` và `0002_snapshot_immutable` cần hiện `[X]`. Django chạy test trên cơ sở dữ liệu kiểm thử riêng. Nếu máy mới chưa có tài khoản, tạo một tài khoản thử bằng `docker compose exec web python manage.py createsuperuser`. Đăng nhập tại `/procurement/login/` và mở `/api/v1/plans/` trên cổng `DJANGO_PORT` (mặc định `8000`). API trả HTTP 200, với danh sách rỗng khi tài khoản chưa có kế hoạch. Nếu cần thử lưu snapshot với dữ liệu thật, nạp ICO/VCB như hướng dẫn trên và dùng ID quan sát trên máy mình theo [mẫu request thu mua](docs/hop-dong-api-thu-mua.md#lưu-kịch-bản).
 
 ### Điều phối thu thập ICO bằng n8n
 
@@ -180,6 +203,7 @@ Các đường dẫn dưới đây đều tính từ thư mục nhóm `nhom08-65
 - [Danh sách và phân công nhóm](danhsachnhom.md)
 - [Đề cương CafeFlow Market BI](docs/De_cuong_CafeFlow_Market_BI_Nhom8.docx)
 - [Kế hoạch triển khai, schema và hợp đồng API](docs/ke-hoach-trien-khai.md)
+- [Hợp đồng API kế hoạch thu mua và snapshot](docs/hop-dong-api-thu-mua.md)
 - [Nhật ký tiến độ triển khai](docs/tien-do-trien-khai.md)
 - [Theo dõi nghiệm thu R01–R17](docs/theo-doi-nghiem-thu.md)
 - [Kịch bản demo CafeFlow](docs/kich-ban-demo.md)
@@ -200,5 +224,5 @@ Các đường dẫn dưới đây đều tính từ thư mục nhóm `nhom08-65
 ## 10. Công việc tiếp theo
 
 1. Chuẩn bị demo TH5 ngày 30/11/2026. Kiểm tra URL, chọn phiên bản, phân người trình bày và bổ sung minh chứng sau diễn tập.
-2. Chốt hợp đồng model/API kế hoạch, snapshot và cảnh báo giữa Huy và Hiếu. Sau TH5, Minh và Hiếu thống nhất hợp đồng tin, quyền truy cập và phối hợp với Hiệp về dữ liệu thật.
+2. Huy tích hợp lưu và đọc snapshot vào giao diện thu mua (`CF-007D`) theo hợp đồng API của `CF-003E–F`. Huy và Hiếu tiếp tục chốt hợp đồng lưu và xử lý cảnh báo (`CF-003H–I`). Sau TH5, Minh và Hiếu thống nhất hợp đồng tin, quyền truy cập và phối hợp với Hiệp về dữ liệu thật.
 3. Xác minh bàn giao Superset cho Trang, kiểm chứng nguồn với Hiệp và bổ sung minh chứng n8n theo phụ thuộc đã ghi trong [tiến độ](docs/tien-do-trien-khai.md#việc-còn-mở-theo-người-phụ-trách).
