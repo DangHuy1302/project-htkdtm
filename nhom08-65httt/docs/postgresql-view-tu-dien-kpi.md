@@ -139,7 +139,7 @@ Unique: `(source_id, currency_code, rate_type, effective_at, revision)`. Partial
 
 ## 3. Mô tả reporting views PostgreSQL
 
-Các view được thiết kế dưới schema `reporting`, đọc từ các bảng nghiệp vụ trong `public`; chúng không thay thế Django models/migrations. Các view dưới đây hiện chỉ được mô tả trong tài liệu này.
+Các view được thiết kế dưới schema `reporting`, đọc từ các bảng nghiệp vụ trong `public`; chúng không thay thế Django models/migrations. DDL nằm trong [reporting-views-bi.sql](../src/database/reporting-views-bi.sql).
 
 | View | Mục đích và quy tắc |
 | --- | --- |
@@ -149,6 +149,8 @@ Các view được thiết kế dưới schema `reporting`, đọc từ các b�
 | `reporting.v_ico_robustas_kpi` | Lấy giá ICO Robustas mới nhất, giá có hiệu lực liền trước, mức/phần trăm biến động, tuổi dữ liệu theo ngày Việt Nam và thông tin run mới nhất của ICO. Không có giá phù hợp thì trả 0 dòng. |
 | `reporting.v_current_price_summary` | Đếm, ngày mới nhất và min/max theo nguồn, loại giá, thị trường, hàng hóa, tiền tệ, đơn vị; không cộng giá khác đơn vị. |
 | `reporting.v_news_quality_by_source` | Đếm tin `valid`/`partial`, bài thiếu ngày đăng/excerpt, thời điểm thu thập mới nhất và độ dài excerpt trung bình; không trả nội dung tin. |
+| `reporting.v_news_topics` | Một dòng metadata không chứa nội dung cho mỗi bài, gồm nguồn, ngày đăng, chủ đề đã chuẩn hóa, trạng thái chất lượng và `article_count = 1`; dùng cho TT04. |
+| `reporting.v_collection_history` | Một dòng cho mỗi lần chạy, gồm số dòng nhận/được chấp nhận/bị loại, trạng thái, thời gian và tỷ lệ hợp lệ; không trả cột `error`, dùng cho CL02/CL03. |
 
 KPI Robustas dùng bộ lọc tương ứng Dashboard: `source.code = 'ico'`, `series.code = 'robustas'`, `price_type = 'indicator'`, `market = 'global'`, `currency = 'USD'`, `unit = 'usd_cent_per_lb'`, `contract_code` rỗng, `is_current = TRUE`, `0 < value < 10000000000`. Thứ tự giá mới/cũ: `effective_date DESC, id DESC`.
 

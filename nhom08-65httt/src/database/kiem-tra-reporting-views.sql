@@ -1,4 +1,4 @@
--- CF-005: Truy vấn kiểm tra toàn vẹn 6 view dưới schema reporting
+-- CF-005: Truy vấn kiểm tra toàn vẹn 8 view dưới schema reporting
 -- (được tạo bởi src/database/reporting-views-bi.sql theo docs/postgresql-view-tu-dien-kpi.md).
 
 -- =============================================================================
@@ -14,7 +14,11 @@ SELECT 'reporting.v_ico_robustas_kpi', COUNT(*) FROM reporting.v_ico_robustas_kp
 UNION ALL
 SELECT 'reporting.v_current_price_summary', COUNT(*) FROM reporting.v_current_price_summary
 UNION ALL
-SELECT 'reporting.v_news_quality_by_source', COUNT(*) FROM reporting.v_news_quality_by_source;
+SELECT 'reporting.v_news_quality_by_source', COUNT(*) FROM reporting.v_news_quality_by_source
+UNION ALL
+SELECT 'reporting.v_news_topics', COUNT(*) FROM reporting.v_news_topics
+UNION ALL
+SELECT 'reporting.v_collection_history', COUNT(*) FROM reporting.v_collection_history;
 
 -- =============================================================================
 -- 2. Kiểm tra tính duy nhất trên v_current_prices (phải trả 0 dòng)
@@ -48,3 +52,7 @@ SELECT * FROM reporting.v_current_price_summary
 ORDER BY source_code, price_type, market, unit;
 
 SELECT * FROM reporting.v_news_quality_by_source ORDER BY source_code;
+
+SELECT * FROM reporting.v_news_topics ORDER BY source_code, published_at DESC;
+
+SELECT * FROM reporting.v_collection_history ORDER BY started_at DESC, run_id DESC;
