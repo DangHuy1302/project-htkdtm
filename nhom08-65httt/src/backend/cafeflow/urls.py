@@ -3,6 +3,7 @@ from django.contrib.auth.views import LoginView
 from django.urls import include, path, reverse_lazy
 from wagtail.admin import urls as wagtailadmin_urls
 
+from cafeflow.news_api import NewsDetail, NewsList
 from cafeflow.procurement_views import procurement_page
 from cafeflow.views import news_detail, news_list, overview
 from market.internal_views import InternalIcoCollectView
@@ -20,6 +21,8 @@ urlpatterns = [
     ),
     path("market/", price_page, name="price-page"),
     path("market/exchange-rates/", exchange_rate_page, name="exchange-rate-page"),
+    path("api/v1/news/", NewsList.as_view(), name="news-api-list"),
+    path("api/v1/news/<int:pk>/", NewsDetail.as_view(), name="news-api-detail"),
     path("api/v1/plans/", include("procurement.urls")),
     path("api/v1/prices/", PriceList.as_view(), name="price-list"),
     path("api/v1/exchange-rates/", ExchangeRateList.as_view(), name="exchange-rate-list"),
