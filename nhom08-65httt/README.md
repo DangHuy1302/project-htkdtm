@@ -105,7 +105,7 @@ docker compose exec -T web python manage.py showmigrations alerts
 docker compose exec -T web python manage.py test alerts --noinput
 ```
 
-Cả `0001_initial` và `0002_preserve_alert_audit` cần hiện `[X]`. Đăng nhập bằng Admin/Analyst hoặc superuser rồi mở `/api/v1/alerts/`. Danh sách rỗng là hợp lệ khi chưa có sự kiện từ CF-008E. Xem [hợp đồng lưu sự kiện cho Huy](docs/tich-hop-luu-canh-bao.md) và [hợp đồng API cho Minh](docs/hop-dong-api-canh-bao.md).
+Cả `0001_initial` và `0002_preserve_alert_audit` cần hiện `[X]`. Đăng nhập bằng Admin/Analyst hoặc superuser rồi mở `/api/v1/alerts/`. Admin/superuser có thể kiểm tra danh sách người nhận việc tại `/api/v1/alerts/assignees/`. Danh sách rỗng là hợp lệ khi chưa có sự kiện từ CF-008E. Xem [hợp đồng lưu sự kiện cho Huy](docs/tich-hop-luu-canh-bao.md) và [hợp đồng API cho Minh](docs/hop-dong-api-canh-bao.md).
 
 ### Điều phối thu thập ICO bằng n8n
 

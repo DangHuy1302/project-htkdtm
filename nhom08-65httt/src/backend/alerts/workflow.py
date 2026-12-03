@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db.models import Q
 
 from accounts.roles import ADMIN_GROUP, ANALYST_GROUP
 
@@ -30,6 +31,12 @@ def allowed_transitions(alert, actor, *, is_admin):
 
 def can_assign(alert, *, is_admin):
     return is_admin and bool(TRANSITIONS[alert.status])
+
+
+def eligible_assignees():
+    return get_user_model().objects.filter(is_active=True).filter(
+        Q(is_superuser=True) | Q(groups__name__in=(ADMIN_GROUP, ANALYST_GROUP)),
+    ).distinct()
 
 
 def apply_locked_action(*, alert, actor, is_admin, kind, request_id, expected_version, note, **change):
@@ -75,11 +82,11 @@ def apply_locked_action(*, alert, actor, is_admin, kind, request_id, expected_ve
         if next_assignee is None:
             assignment.delete()
         else:
-            user = get_user_model().objects.filter(pk=next_assignee, is_active=True).first()
-            if not user or not (
-                user.is_superuser or user.groups.filter(name__in=(ADMIN_GROUP, ANALYST_GROUP)).exists()
-            ):
-                raise AlertActionError(400, "invalid_assignee", "Choose an active Admin or Analyst.", "assignee_id")
+            user = eligible_assignees().filter(pk=next_assignee).first()
+            if user is None:
+                raise AlertActionError(
+                    400, "invalid_assignee", "Choose an active Admin, Analyst or superuser.", "assignee_id",
+                )
             AlertAssignment.objects.update_or_create(alert=alert, defaults={"assignee": user, "assigned_by": actor})
 
     previous_status = alert.status
