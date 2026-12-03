@@ -10,11 +10,12 @@ API dùng JSON và Django session. Với POST, gửi cookie session và header `
 | `GET /api/v1/alerts/{id}/` | Chi tiết, gồm `evidence` chuẩn hóa. Đọc lịch sử qua `actions_url`. |
 | `GET /api/v1/alerts/{id}/actions/` | Lịch sử chuyển trạng thái và giao việc, mới nhất trước, phân trang 25 mục. |
 | `POST /api/v1/alerts/{id}/actions/` | Chuyển trạng thái. |
+| `GET /api/v1/alerts/assignees/` | Danh sách tài khoản có thể được giao việc. Chỉ Admin/superuser được xem. |
 | `POST /api/v1/alerts/{id}/assignment/` | Giao hoặc bỏ người phụ trách. Admin/superuser thực hiện khi cảnh báo còn mở. |
 
 - Admin và superuser xem tất cả, giao việc và chuyển các trạng thái hợp lệ. Analyst xem cảnh báo thị trường/chất lượng dữ liệu; với cảnh báo ngân sách, Analyst xem khi là chủ kế hoạch hoặc người phụ trách hiện tại. Analyst chỉ chuyển trạng thái cho cảnh báo được giao cho mình, kể cả khi sở hữu kế hoạch.
 - Chỉ tài khoản Admin/Analyst đang hoạt động hoặc superuser đang hoạt động được giao việc. Admin giao cảnh báo ngân sách cho Analyst đồng nghĩa cấp quyền xem cảnh báo và lịch sử của cảnh báo đó trong thời gian được giao. Bỏ giao sẽ thu quyền nếu Analyst không phải chủ kế hoạch.
-- Minh dùng `allowed_transitions` và `can_assign` để dựng nút thao tác. `assignee` trả `null` hoặc `{id, username}`. Danh sách người dùng để chọn khi giao việc dùng nguồn UI được nhóm thống nhất; mốc này chưa có API liệt kê người dùng.
+- Minh dùng `allowed_transitions` và `can_assign` để dựng nút thao tác. `assignee` trả `null` hoặc `{id, username}`. Khi `can_assign` là `true`, dùng `GET /api/v1/alerts/assignees/` cho dropdown. API trả `{count, next, previous, results}` với 25 mục mỗi trang, sắp xếp theo username. Mỗi mục chỉ có `{id, username}`. Tham số `q` tìm theo username, không phân biệt hoa thường, tối đa 150 ký tự. Gửi `results[].id` làm `assignee_id` trong request giao việc.
 - Danh sách và lịch sử cùng dùng dạng `{count, next, previous, results}`. Bản ghi danh sách có các trường của chi tiết trừ `evidence`.
 
 Ví dụ chi tiết rút gọn với dữ liệu minh họa:

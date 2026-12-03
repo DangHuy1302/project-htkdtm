@@ -53,6 +53,62 @@ class AlertAPITests(TestCase):
     def post(self, url, values):
         return self.client.post(url, values, format="json")
 
+    def test_assignee_options_match_assignment_policy(self):
+        url = reverse("alert-api-assignees")
+        self.admin.groups.add(Group.objects.get(name=ANALYST_GROUP))
+        inactive = make_user("inactive-analyst", ANALYST_GROUP)
+        inactive.is_active = False
+        inactive.save(update_fields=["is_active"])
+        superuser = make_user("root")
+        superuser.is_superuser = True
+        superuser.save(update_fields=["is_superuser"])
+        for user in (self.admin, superuser):
+            self.client.force_login(user)
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.data["count"], 4)
+            self.assertEqual(response.data["results"], [
+                {"id": item.pk, "username": item.username}
+                for item in (self.admin, self.other, self.owner, superuser)
+            ])
+
+        response = self.client.get(url, {"q": " OwN "})
+        self.assertEqual(response.data["results"], [{"id": self.owner.pk, "username": "owner"}])
+        response = self.client.get(url, {"q": "x" * 151})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("q", response.data["fields"])
+
+        for unavailable in (self.outsider, inactive):
+            denied = self.post(self.assignment_url, request_payload(1, assignee_id=unavailable.pk))
+            self.assertEqual((denied.status_code, denied.data["code"]), (400, "invalid_assignee"))
+        selected = self.post(self.assignment_url, request_payload(1, assignee_id=superuser.pk))
+        self.assertEqual(selected.status_code, 201, selected.data)
+        self.assertEqual(selected.data["assignee_id"], superuser.pk)
+
+    def test_assignee_options_require_admin(self):
+        url = reverse("alert-api-assignees")
+        for user in (self.owner, self.outsider):
+            self.client.force_login(user)
+            response = self.client.get(url)
+            self.assertEqual((response.status_code, response.data["code"]), (403, "permission_denied"))
+        self.client.logout()
+        response = self.client.get(url)
+        self.assertEqual((response.status_code, response.data["code"]), (403, "not_authenticated"))
+
+    def test_assignee_options_are_paginated(self):
+        url = reverse("alert-api-assignees")
+        for index in range(24):
+            make_user(f"member-{index:02d}", ANALYST_GROUP)
+        first = self.client.get(url).json()
+        second = self.client.get(url, {"page": 2}).json()
+        self.assertEqual(first["count"], 27)
+        self.assertEqual(len(first["results"]), 25)
+        self.assertIsNotNone(first["next"])
+        self.assertEqual(
+            second["results"],
+            [{"id": user.pk, "username": user.username} for user in (self.other, self.owner)],
+        )
+
     def test_scope_list_detail_and_history(self):
         self.assertEqual(self.client.get(self.list_url).json()["count"], 2)
         self.client.force_login(self.owner)

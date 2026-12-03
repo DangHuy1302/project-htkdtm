@@ -16,6 +16,15 @@ class AlertFilters(serializers.Serializer):
     assignee = serializers.IntegerField(min_value=1, max_value=MAX_ID, required=False)
 
 
+class AlertAssigneeFilters(serializers.Serializer):
+    q = serializers.CharField(max_length=150, required=False, allow_blank=True)
+
+
+class AlertAssigneeSerializer(serializers.Serializer):
+    id = serializers.IntegerField(source="pk")
+    username = serializers.CharField(source="get_username")
+
+
 class AlertSerializer(serializers.ModelSerializer):
     rule_id = serializers.CharField(source="rule.code")
     plan_id = serializers.IntegerField(source="scenario.plan_id", allow_null=True)
@@ -35,10 +44,7 @@ class AlertSerializer(serializers.ModelSerializer):
 
     def get_assignee(self, alert):
         assignment = getattr(alert, "assignment", None)
-        if assignment:
-            user = assignment.assignee
-            return {"id": user.pk, "username": user.get_username()}
-        return None
+        return AlertAssigneeSerializer(assignment.assignee).data if assignment else None
 
     def get_allowed_transitions(self, alert):
         return allowed_transitions(alert, self.context["request"].user, is_admin=self.context["view"].is_admin)

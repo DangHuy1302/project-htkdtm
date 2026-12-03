@@ -15,9 +15,9 @@ from accounts.roles import ADMIN_GROUP, ANALYST_GROUP
 from .models import AlertActionKind, AlertEvent
 from .serializers import (
     MAX_ID, ActionLogSerializer, AlertDetailSerializer, AlertFilters, AlertSerializer,
-    AssignmentRequest, TransitionRequest,
+    AlertAssigneeFilters, AlertAssigneeSerializer, AssignmentRequest, TransitionRequest,
 )
-from .workflow import AlertActionError, apply_locked_action
+from .workflow import AlertActionError, apply_locked_action, eligible_assignees
 
 
 class AlertAccess(permissions.BasePermission):
@@ -28,6 +28,11 @@ class AlertAccess(permissions.BasePermission):
         roles = set(user.groups.filter(name__in=(ADMIN_GROUP, ANALYST_GROUP)).values_list("name", flat=True))
         view.is_admin = user.is_superuser or ADMIN_GROUP in roles
         return view.is_admin or ANALYST_GROUP in roles
+
+
+class AlertAdminAccess(AlertAccess):
+    def has_permission(self, request, view):
+        return super().has_permission(request, view) and view.is_admin
 
 
 class AlertPagination(PageNumberPagination):
@@ -88,6 +93,20 @@ class AlertList(generics.ListAPIView, AlertAPIView):
         if "assignee" in criteria:
             criteria["assignment__assignee_id"] = criteria.pop("assignee")
         return self.visible_alerts().filter(**criteria).select_related("rule", "scenario", "assignment__assignee")
+
+
+class AlertAssigneeList(generics.ListAPIView, AlertAPIView):
+    permission_classes = [AlertAdminAccess]
+    serializer_class = AlertAssigneeSerializer
+
+    def get_queryset(self):
+        filters = AlertAssigneeFilters(data=self.request.query_params)
+        filters.is_valid(raise_exception=True)
+        users = eligible_assignees()
+        username_field = users.model.USERNAME_FIELD
+        if query := filters.validated_data.get("q"):
+            users = users.filter(**{f"{username_field}__icontains": query})
+        return users.order_by(username_field, "pk")
 
 
 class AlertDetail(AlertAPIView):
