@@ -4,6 +4,7 @@ from django.urls import include, path, reverse_lazy
 from wagtail.admin import urls as wagtailadmin_urls
 
 from cafeflow import procurement_plan_views as plans
+from cafeflow.brief_views import BriefDetailAPI, BriefListAPI, brief_detail, brief_list
 from cafeflow.news_api import NewsDetail, NewsList
 from cafeflow.procurement_views import procurement_page
 from cafeflow.views import news_detail, news_list, overview
@@ -19,6 +20,10 @@ urlpatterns = [
         name="news-login",
     ),
     path("news/<int:news_id>/", news_detail, name="news-detail"),
+    path("briefs/", brief_list, name="brief-list"),
+    path("briefs/login/", LoginView.as_view(template_name="cafeflow/brief_access.html",
+                                            next_page=reverse_lazy("brief-list")), name="brief-login"),
+    path("briefs/<int:pk>/", brief_detail, name="brief-detail"),
     path("procurement/", procurement_page, name="procurement-page"),
     path("procurement/plans/", plans.plan_list, name="procurement-plan-list"),
     path("procurement/plans/new/", plans.plan_create, name="procurement-plan-create"),
@@ -36,6 +41,8 @@ urlpatterns = [
     path("market/exchange-rates/", exchange_rate_page, name="exchange-rate-page"),
     path("api/v1/news/", NewsList.as_view(), name="news-api-list"),
     path("api/v1/news/<int:pk>/", NewsDetail.as_view(), name="news-api-detail"),
+    path("api/v1/briefs/", BriefListAPI.as_view(), name="brief-api-list"),
+    path("api/v1/briefs/<int:pk>/", BriefDetailAPI.as_view(), name="brief-api-detail"),
     path("api/v1/plans/", include("procurement.urls")),
     path("api/v1/alerts/", include("alerts.urls")),
     path("api/v1/prices/", PriceList.as_view(), name="price-list"),

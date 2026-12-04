@@ -44,6 +44,7 @@
           <li><a class="nav-item" href="{% url 'exchange-rate-page' %}"{% if request.resolver_match.url_name == 'exchange-rate-page' %} aria-current="page"{% endif %}>Tỷ giá</a></li>
           <li><a class="nav-item" href="{% url 'procurement-plan-list' %}"{% if request.resolver_match.url_name|slice:":12" == "procurement-" %} aria-current="page"{% endif %}>Kế hoạch thu mua</a></li>
           <li><span class="nav-item nav-item--pending" aria-disabled="true">Tin thị trường <small>Chưa mở</small></span></li>
+          <li><a class="nav-item" href="{% url 'brief-list' %}"{% if request.resolver_match.url_name|slice:":6" == "brief-" %} aria-current="page"{% endif %}>Bản tin thị trường</a></li>
           <li><span class="nav-item nav-item--pending" aria-disabled="true">Cảnh báo <small>Chưa mở</small></span></li>
           <li><span class="nav-item nav-item--pending" aria-disabled="true">Dashboard BI <small>Chưa mở</small></span></li>
           <li><span class="nav-item nav-item--pending" aria-disabled="true">Nguồn dữ liệu <small>Chưa mở</small></span></li>

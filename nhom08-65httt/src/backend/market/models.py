@@ -149,6 +149,29 @@ class NewsAnalysisAttempt(models.Model):
         ]
 
 
+class MarketBrief(models.Model):
+    class Period(models.TextChoices):
+        DAILY = "daily", "Theo ngày"
+        WEEKLY = "weekly", "Theo tuần"
+
+    period = models.CharField(max_length=6, choices=Period)
+    period_start = models.DateField()
+    period_end = models.DateField()
+    as_of = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    snapshot_hash = models.CharField(max_length=64, unique=True)
+    snapshot = models.JSONField()
+    approval_status = models.CharField(max_length=12, default="draft")
+
+    class Meta:
+        db_table = "market_brief"
+        indexes = [models.Index(fields=["period", "-period_start"], name="market_brief_period_idx")]
+        constraints = [
+            models.CheckConstraint(condition=Q(period__in=["daily", "weekly"]), name="market_brief_valid_period"),
+            models.CheckConstraint(condition=Q(period_end__gte=models.F("period_start")), name="market_brief_dates"),
+        ]
+
+
 class PriceSeries(models.Model):
     class PriceType(models.TextChoices):
         INDICATOR = "indicator", "Chỉ báo"
