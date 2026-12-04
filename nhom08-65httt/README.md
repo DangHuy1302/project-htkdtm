@@ -6,12 +6,13 @@ Nhóm: `nhom08-65httt`
 
 ## 1. Trạng thái dự án
 
-Mốc kiểm chứng ngày 03/12/2026 là `7db505f`, **283/283 test backend** trên PostgreSQL test riêng. Roadmap cá nhân Huy **26/42**. Django/Wagtail, DRF và PostgreSQL phục vụ Tổng quan ICO/VCB và các luồng nghiệp vụ.
+Mốc chốt ngày 04/12/2026 là `620fefc`, **319/319 test backend** trên PostgreSQL test riêng. Roadmap cá nhân Huy có **32/42 mốc hoàn thành, 4 triển khai một phần và 6 chưa triển khai**.
 
 - **Thu mua** — `/procurement/plans/` có danh sách, tạo/sửa kế hoạch và lịch sử snapshot bất biến theo quyền. `/procurement/` giữ phép tính nhanh. [Hợp đồng API](docs/hop-dong-api-thu-mua.md)
 - **Cảnh báo** — CF-008E–F tích hợp sáu loại, evidence và dedup PostgreSQL. API hỗ trợ giao việc, xử lý và audit. Chưa mở UI xử lý, bật n8n tích hợp hoặc tự tái kích hoạt cùng khóa. [Điểm tích hợp](docs/tich-hop-luu-canh-bao.md)
-- **Tin và AI** — API Tin chỉ đọc dành cho Admin/Analyst. UI Tin đã có preview fixture dùng để kiểm thử. CF-009A–D đã có schema/prompt/validator; CF-009E–F mới có service độc lập `9272b10`, chờ model/adapter/kiểm thử cạnh tranh. Chưa chạy AI thật. [Hợp đồng Tin](docs/hop-dong-api-tin-thi-truong.md) · [Đặc tả AI](docs/dac-ta-ai-phan-tich-tin.md)
-- **Nghiệm thu** — **16 ĐL, 1 CXN, 0 CKT, 0 ĐNT**. [Tiến độ và thống kê](docs/tien-do-trien-khai.md) · [Bảng R01–R17](docs/theo-doi-nghiem-thu.md) · [Demo](docs/kich-ban-demo.md)
+- **Tin và AI** — `/news/` và API Tin dùng quyền Admin/Analyst/superuser. Web Tin chỉ hiển thị metadata và liên kết nguồn an toàn. Pipeline AI đã lưu kết quả và kiểm tra chống trùng trên PostgreSQL test. Còn quyền nội dung, model vận hành và đánh giá độc lập. [Hợp đồng Tin](docs/hop-dong-api-tin-thi-truong.md) · [Đặc tả AI](docs/dac-ta-ai-phan-tich-tin.md)
+- **Bản tin và BI** — `/briefs/` và `/api/v1/briefs/` đọc bản nháp ngày/tuần đã lưu trên môi trường có migration tương ứng. `/bi/` dùng URL dashboard do môi trường cấu hình. Khi chưa bàn giao URL, trang báo chưa có liên kết. [Đặc tả bản tin](docs/dac-ta-ban-tin-thi-truong.md) · [Điều hướng BI](docs/dieu-huong-bi.md)
+- **Nghiệm thu** — **17 ĐL, 0 CXN, 0 CKT, 0 ĐNT**. R10 và R12 còn chờ đánh giá thật. R17 còn chờ các luồng đầu cuối có biên bản. [Tiến độ và thống kê](docs/tien-do-trien-khai.md) · [Bảng R01–R17](docs/theo-doi-nghiem-thu.md) · [Demo](docs/kich-ban-demo.md)
 
 Ngày 29/11, CSDL Compose cục bộ được bổ sung ICO tháng 9–11/2026: 63 ngày có giá, 315 quan sát qua 5 chuỗi, không có dòng bị loại. Lệnh `collect_ico --months 3` lấy hai PDF lưu trữ và PDF hiện hành, đồng thời báo số ngày hợp lệ từng tháng. Chi tiết nằm trong [biên bản kiểm chứng ICO](docs/kiem-chung-ico.md).
 
@@ -45,11 +46,11 @@ if (-not (Test-Path -LiteralPath .env)) {
 
 Quay lại thư mục gốc repository và làm theo [kịch bản dựng web/db](docs/kich-ban-demo.md#1-chuẩn-bị-webdb-bằng-compose-nếu-cần). Quy trình dùng Git snapshot sạch và truyền `.env` ngoài build context; tệp `src/.dockerignore` đã được đặt ở build context `src/`.
 
-Sau khi dựng web/db bằng kịch bản đó, dùng biến `$compose` đã đặt để khởi tạo hoặc kiểm thử quyền trên môi trường demo được phép thay đổi:
+Nếu đã dựng web/db theo kịch bản với project `cafeflow-demo`, chạy các lệnh quyền từ thư mục `nhom08-65httt/src`.
 
 ```powershell
-docker compose @compose exec -T web python manage.py init_groups
-docker compose @compose exec -T web python manage.py test accounts --noinput
+docker compose -p cafeflow-demo exec -T web python manage.py init_groups
+docker compose -p cafeflow-demo exec -T web python manage.py test accounts --noinput
 ```
 
 - Mở Tổng quan tại `/`, bảng giá tại `/market/`, tỷ giá tại `/market/exchange-rates/`, tính nhanh tại `/procurement/`, kế hoạch đã lưu tại `/procurement/plans/` và quản trị tại `/cms/`. API đọc dữ liệu là `GET /api/v1/prices/` và `GET /api/v1/exchange-rates/`.
@@ -234,6 +235,9 @@ Các đường dẫn dưới đây đều tính từ thư mục nhóm `nhom08-65
 - [Hợp đồng API đọc tin thị trường](docs/hop-dong-api-tin-thi-truong.md)
 - [Tích hợp lưu sự kiện cảnh báo](docs/tich-hop-luu-canh-bao.md)
 - [Hợp đồng API xử lý cảnh báo](docs/hop-dong-api-canh-bao.md)
+- [Đặc tả bản tin ngày/tuần](docs/dac-ta-ban-tin-thi-truong.md)
+- [Điều hướng BI và nguồn dữ liệu](docs/dieu-huong-bi.md)
+- [Quy trình đánh giá AI và bản tin](docs/quy-trinh-danh-gia-ai.md)
 - [Nhật ký tiến độ triển khai](docs/tien-do-trien-khai.md)
 - [Theo dõi nghiệm thu R01–R17](docs/theo-doi-nghiem-thu.md)
 - [Kịch bản demo CafeFlow](docs/kich-ban-demo.md)
@@ -253,6 +257,6 @@ Các đường dẫn dưới đây đều tính từ thư mục nhóm `nhom08-65
 
 ## 10. Công việc tiếp theo
 
-1. Chốt quyền trang Tin và quyền trích đoạn, nối giao diện Tin và xử lý cảnh báo với API đã bàn giao.
-2. Chốt chủ trì model/migration cho AI, nối PostgreSQL và chứng minh chống trùng/khôi phục trước khi chạy AI thật và đánh giá tập khóa.
-3. Hoàn thiện bằng chứng Superset, nguồn, n8n và ba luồng R17 theo [tiến độ](docs/tien-do-trien-khai.md#việc-còn-mở-theo-người-phụ-trách).
+1. Chốt quyền trích đoạn và môi trường tin thật. Xác minh điều hướng Tin và tích hợp giao diện xử lý cảnh báo với API đã bàn giao.
+2. Chốt quyền dữ liệu, transport, model vận hành và rubric trước khi chấm 40 tin holdout và ít nhất 20 ca bản tin độc lập.
+3. Hoàn thiện bằng chứng Superset, nguồn, n8n và ba luồng R17 theo [các phụ thuộc còn mở](docs/tien-do-trien-khai.md#phụ-thuộc-còn-mở).

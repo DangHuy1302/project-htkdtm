@@ -2,8 +2,8 @@
 
 - **Dự án** CafeFlow Market BI, Nhóm 8, lớp 65HTTT, học phần Hệ thống Kinh doanh thông minh.
 - **Nhóm trưởng** Bùi Đăng Huy.
-- **Cập nhật** 03/12/2026, giờ Việt Nam. Tổng kết cuối buổi.
-- **SHA chốt** Nhánh `nhom08-65httt` tại `7db505f85f90b88926dc65cbd5028debbc73f8d0`, local khớp origin. **283/283 test backend** trên PostgreSQL test riêng. Roadmap cá nhân Huy **26/42**. Hồ sơ này chưa phải bàn giao cuối kỳ.
+- **Cập nhật** 04/12/2026, giờ Việt Nam. Tổng kết cuối ngày.
+- **SHA chốt kỹ thuật và thống kê** Nhánh `nhom08-65httt` tại `620fefc4fda7ebfce5a0c3b0cbd407decb0675d4`, local khớp origin trước khi cập nhật tài liệu. Kế thừa **319/319 test backend** trên PostgreSQL test riêng tại SHA này. Roadmap cá nhân Huy **32/42**.
 
 ## Nhiệm vụ và minh chứng
 
@@ -45,65 +45,119 @@ Mã R là phạm vi mà nhiệm vụ CF đóng góp. Trạng thái nghiệm thu 
 | CF-SYNC backend | Hiếu triển khai, Huy tích hợp | R05, R07–R09, R13 | PR #28 thêm plan/snapshot bất biến, #29 API đọc tin, #30 lưu cảnh báo và API giao việc/xử lý/audit. Migration graph và 269/269 backend đạt trên PostgreSQL test, gồm bản nháp AI. | `543bfc3`, `36c75c1`, `5cd81cd`, merge `d88c555` |
 | CF-007D–H | Huy, dùng backend Hiếu | R08, R17 | Danh sách, tạo/sửa kế hoạch, phân quyền, lưu và đọc snapshot bất biến qua hai chế độ. 276/276 backend. Kiểm tra Edge 1440/390 px trên trang render từ fixture, gồm dữ liệu rỗng và lỗi. Đối chiếu giá/FX thật chỉ đọc. | `e0fc80d` |
 | CF-008E–F | Huy, dùng ingestion và API Hiếu | R09, R13, R17 | 5 tệp +535/−7; sáu loại, hai transaction PostgreSQL cùng đến INSERT chỉ giữ một event, chạy lại sau xử lý giữ evidence/trạng thái/phân công/lịch sử. 283/283; chưa bật n8n hoặc tái kích hoạt cùng khóa. | `7db505f` |
-| CF-009E–F | Huy, chờ phối hợp Hiếu | R10 | Service độc lập đã push, mock transport và store test. Còn model/migration AI, adapter PostgreSQL, cạnh tranh và phục hồi. | `9272b10` |
+| API người phụ trách cảnh báo | Hiếu | R07, R09, R13 | API tra người nhận việc đang hoạt động dành cho Admin/superuser. Có tìm kiếm, phân trang, kiểm thử quyền và dùng cùng điều kiện với API phân công. | `b74ccf8`, merge `5aee1d7`, [PR #31][pr31] |
+| CF-002C.2 | Huy, dùng API Hiếu và giao diện Minh | R07, R13 | Trang Tin dùng cùng quyền đọc với API, lọc theo tiêu đề và hiển thị metadata, link nguồn an toàn. 290/290 backend. Mốc còn mở vì quyền trích đoạn, tin thật, kiểm tra trực quan và điều hướng Tin/Cảnh báo. | [059b36a][news-ui] |
+| CF-009E | Huy | R05, R10 | Thêm model, migration và lịch sử từng lần xử lý, liên kết với `NewsArticle`. | [c62324b][ai-schema] |
+| CF-009F | Huy | R10 | Nối adapter PostgreSQL vào pipeline `9272b10`. Hai kết nối test chỉ giữ một quyền xử lý, phục hồi có giới hạn và chặn ghi muộn. 301/301 backend cho CF-009E–F. | [551c100][ai-store] |
+| CF-010A–C | Huy | R06, R12 | Tổng hợp KPI và chứng cứ đầu vào. Prompt chỉ sắp xếp nhận định có căn cứ. Validator kiểm ID, backend chèn số liệu. | [f3b586b][brief-evidence] |
+| CF-010D và phần kiểm thử CF-010E | Huy, Minh hỗ trợ QA theo phân công | R12, R17 | Snapshot bất biến, web/API đọc bản nháp ngày/tuần. 310/310 backend, 22 tình huống fixture/mock. CF-010E còn thiếu đánh giá độc lập và phân tích lỗi model vận hành. | [c93eea5][brief-storage] |
+| CF-002C.3 | Huy, chờ Trang/Hiếu bàn giao | R04, R11 | Menu Nguồn dữ liệu nối trạng thái trên Tổng quan. `/bi/` kiểm quyền và chỉ hiện liên kết Superset đã cấu hình hợp lệ. Còn URL, quyền Analyst và kiểm tra thực tế. | [cd04cef][bi-nav] |
+| Chuẩn bị CF-009G và CF-010E | Huy | R10, R12 | Công cụ chấm ngoại tuyến, rubric, kiểm tra tách tập theo nhóm sự kiện và ghi nhận lỗi. 6/6 unit scorer, 15/15 tập trung và 319/319 backend trên PostgreSQL test riêng. Chưa chấm dữ liệu thật hoặc holdout. | [620fefc][ai-eval] |
+
+## Roadmap cá nhân tại ngày chốt
+
+| Trạng thái | Số mốc | Phạm vi |
+| --- | ---: | --- |
+| Hoàn thành | 32 | CF-002B.2–B.6, CF-002C.1, CF-007A–H, CF-008A–F, CF-009A–F, CF-010A–D, CF-DOC-002 và CF-DOC-003. |
+| Triển khai một phần | 4 | CF-002C.2, CF-002C.3, CF-009G và CF-010E. |
+| Chưa triển khai | 6 | CF-011A–E và CF-DOC-004. |
+
+Roadmap dùng để theo dõi triển khai kỹ thuật. [Roadmap 42 mốc][roadmap] và [bảng nghiệm thu](theo-doi-nghiem-thu.md) có phạm vi khác nhau.
 
 ## Kết quả kiểm chứng và giới hạn
 
 - ICO thật ID 205/200 là 140,2700/136,2900 US cents/lb, biến động +2,9202%. Cặp ICO 205 và FX bán USD 52 cho chi phí tham chiếu 80.495.801 VND với 1.000 kg/ngân sách 85 triệu giả định; chênh −4.504.199 VND (−5,30%). Đối chiếu chỉ đọc. CSDL thị trường dùng để đối chiếu chưa có bảng snapshot; cuộc thử lưu và cảnh báo ngân sách dùng DB test riêng.
 - Bảy trang thu mua render từ fixture đã mở trong Edge desktop/mobile. 18 bài Tin mẫu TH5 đã review desktop, không tính vào 60 tin sạch. Test backend, đối chiếu SQL và ảnh giao diện là các loại minh chứng riêng. Chưa có ba luồng nghiệm thu R17 đầy đủ.
 - CF-SYNC-004 đã kiểm Compose và sáu view/quyền BI trên DB test. Superset 4.1.2 hoạt động theo báo cáo của Hiếu; chưa xác minh quyền của Trang hay đủ tám view. Hồ sơ n8n có hai execution CLI ICO; chưa bật tích hợp cảnh báo, chưa chứng minh lịch đa nguồn hay đủ bảy ngày.
+- Bộ 319 test của ngày 04/12 dùng PostgreSQL test riêng. AI và bản tin dùng fixture/mock, chưa có lượt đánh giá vận hành. Kết quả test từ các SHA khác là lịch sử, mỗi tổng số áp dụng cho một phiên bản.
 
 ## Thống kê Git tại SHA chốt
 
-Phạm vi `nhom08-65httt/` trên lịch sử đến `7db505f`. Mỗi SHA được tính một lần trên nhánh nhóm, kể cả khi từng xuất hiện trên nhánh cá nhân. Tính merge nếu nội dung nhóm thay đổi so với parent thứ nhất, loại hai merge không mang diff nhóm (`dec432b`, `e97c786`). Chỉ tính tác giả thuộc nhóm. Đối chiếu danh sách nhóm và danh tính Git: Huy còn dùng `DangHuy1302` và `Đăng Huy`, Hiếu dùng `Lovefjve` và `Gia Hiếu`, Hiệp dùng `VŨ TUẤN HIỆP`, Trang dùng `Duong Quynh Trang`, Minh dùng tên đầy đủ. Cột loại dùng tiền tố thông điệp đúng mẫu cho commit trực tiếp. Có **60 commit feat/fix** và **65 commit trực tiếp chạm `src/`**, gồm cả test/cấu hình nếu có; hai cách đếm có mục đích khác nhau.
+Chỉ tính `nhom08-65httt/` trên lịch sử nhánh nhóm đến `620fefc`. Mỗi commit tính một lần. Merge có thay đổi trong thư mục nhóm so với parent thứ nhất được đếm riêng. Lượt thêm/xóa theo `git --numstat --no-renames` của commit trực tiếp để giữ cách đếm kỳ trước. Thao tác đổi tên có thể hiện thành lượt thêm và xóa. Phân loại theo tiền tố thông điệp; phạm vi `src/` gồm cả test, migration và cấu hình.
 
-Insertions/deletions là `git --numstat` của commit trực tiếp trên tệp văn bản thuộc nhóm, cộng theo tác giả. Merge được đếm riêng và bỏ khỏi phép cộng dòng để tránh tính lần hai khi tích hợp. Binary không có số dòng. Net = thêm trừ xóa. Các số liệu mô tả lịch sử Git và không được dùng làm điểm đóng góp.
-
-| Phạm vi / tác giả | Tổng | Trực tiếp | Merge | feat | fix | docs | test | chore | Khác | Thêm | Xóa | Net |
+| Toàn lịch sử / Tác giả | Tổng commit | Trực tiếp | Merge | feat | fix | docs | test | chore | Khác | Thêm | Xóa | Net |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Bùi Đăng Huy | 51 | 49 | 2 | 28 | 3 | 17 | 1 | 0 | 0 | 13.118 | 750 | 12.368 |
-| Bùi Gia Hiếu | 34 | 16 | 18 | 11 | 0 | 4 | 0 | 0 | 1 | 3.906 | 94 | 3.812 |
+| Bùi Đăng Huy | 61 | 59 | 2 | 35 | 3 | 20 | 1 | 0 | 0 | 15.716 | 1.094 | 14.622 |
+| Bùi Gia Hiếu | 36 | 17 | 19 | 12 | 0 | 4 | 0 | 0 | 1 | 4.010 | 108 | 3.902 |
 | Vũ Tuấn Hiệp | 22 | 14 | 8 | 5 | 3 | 5 | 0 | 0 | 1 | 4.290 | 348 | 3.942 |
 | Dương Quỳnh Trang | 13 | 13 | 0 | 8 | 0 | 5 | 0 | 0 | 0 | 1.332 | 2 | 1.330 |
 | Lưu Tuấn Minh | 3 | 3 | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 714 | 26 | 688 |
-| **Toàn nhóm** | 123 | 95 | 28 | 54 | 6 | 32 | 1 | 0 | 2 | 23.360 | 1.220 | 22.140 |
-| Từ sau tổng kết `e380409` | 23 | 19 | 4 | 17 | 2 | 0 | 0 | 0 | 0 | 9.624 | 168 | 9.456 |
-| Ngày 03/12 ICT đến SHA chốt | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 535 | 7 | 528 |
+| **Toàn nhóm** | **135** | **106** | **29** | **62** | **6** | **35** | **1** | **0** | **2** | **26.062** | **1.578** | **24.484** |
 
-Ngày tính theo thời điểm commit quy đổi sang UTC+7. Dòng ngày 03/12 tính commit `7db505f`. Phiên cập nhật tài liệu này chưa tạo commit. Số liệu dừng trước diff hồ sơ bên dưới.
+Có **68 commit feat/fix** và **73 commit trực tiếp chạm `src/`**. Đối chiếu tên tác giả với danh sách nhóm. Huy còn dùng `DangHuy1302` và `Đăng Huy`, Hiếu dùng `Lovefjve` và `Gia Hiếu`, Hiệp dùng `VŨ TUẤN HIỆP`, Trang dùng `Duong Quynh Trang`. Thống kê mô tả lịch sử Git, không dùng để chấm đóng góp.
 
-## Dòng vật lý đang theo dõi
+### So với lần tổng kết trước
 
-Đếm blob văn bản của Git tại `7db505f`, gồm dòng trống và comment. Mỗi tệp thuộc đúng một nhóm, ưu tiên migration, test và fixture trước khi phân loại ngôn ngữ/chức năng. Loại đề cương Word, ba placeholder rỗng, dữ liệu thô, log/cache, dependency cài đặt, dump và binary. JSON workflow n8n thuộc cấu hình, chưa có export dashboard Superset đã theo dõi. Đếm dòng hiện tại riêng với lượt thêm/xóa trong lịch sử.
+Mốc hồ sơ trước đã push tại `0d18cdd`. Bảng dưới tính sau mốc đó đến `620fefc`. Ngày trong Git được quy đổi sang UTC+7. Hai commit của Hiếu được tích hợp từ PR #31, có ngày commit 03/12. Bảy commit trong ngày 04/12 đều của Huy.
 
-| Nhóm | Tệp | Dòng vật lý |
+| Phạm vi / Tác giả | Tổng commit | Trực tiếp | Merge | Thêm | Xóa | Net |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Bùi Đăng Huy | 7 | 7 | 0 | 2.474 | 213 | 2.261 |
+| Bùi Gia Hiếu | 2 | 1 | 1 | 104 | 14 | 90 |
+| Vũ Tuấn Hiệp | 0 | 0 | 0 | 0 | 0 | 0 |
+| Dương Quỳnh Trang | 0 | 0 | 0 | 0 | 0 | 0 |
+| Lưu Tuấn Minh | 0 | 0 | 0 | 0 | 0 | 0 |
+| **Toàn nhóm sau mốc tài liệu trước** | **9** | **8** | **1** | **2.578** | **227** | **2.351** |
+| Trong ngày 04/12, giờ Việt Nam | 7 | 7 | 0 | 2.474 | 213 | 2.261 |
+
+## Tệp và dòng vật lý tại SHA chốt
+
+Đếm blob văn bản tại `620fefc`, gồm dòng trống và comment. Mỗi tệp thuộc đúng một nhóm theo thứ tự fixture, migration, test rồi loại tệp/phân hệ. Có 203 tệp Git theo dõi, trong đó 199 tệp văn bản được tính. Bốn tệp loại trừ gồm đề cương Word và ba `.gitkeep` rỗng. Workflow n8n thuộc cấu hình. Không có export dashboard Superset đã theo dõi. Tăng 22 tệp văn bản và 2.344 dòng vật lý so với mốc thống kê `7db505f`.
+
+| Phạm vi | Tệp | Dòng vật lý |
 | --- | ---: | ---: |
-| Backend Python | 65 | 7.962 |
-| Frontend HTML/CSS/JS | 22 | 1.686 |
-| SQL/Data Engineering | 9 | 843 |
+| Backend Python | 73 | 9.115 |
+| Frontend HTML/CSS/JS | 27 | 1.874 |
+| SQL và Data Engineering | 9 | 843 |
 | Analytics Python/Pandas | 3 | 187 |
-| Test | 34 | 7.025 |
-| Migration | 10 | 457 |
-| Cấu hình/vận hành | 12 | 631 |
-| Tài liệu Markdown | 18 | 1.955 |
+| Test | 38 | 7.834 |
+| Migration | 12 | 560 |
+| Cấu hình và vận hành | 12 | 633 |
+| Tài liệu Markdown | 21 | 2.044 |
 | Fixture | 4 | 100 |
-| **Tổng văn bản** | **177** | **20.846** |
+| **Tổng văn bản** | **199** | **23.190** |
 
-Theo đuôi tệp: Python 15.739 dòng, HTML 1.115, CSS 600, JS 21, SQL 843, Markdown 1.955, JSON 245, CSV 16, YAML 131, shell 43, Dockerfile 24 và metadata văn bản còn lại 114. Đây là một cách phân nhóm khác của cùng dữ liệu; ví dụ fixture HTML và test Python có hàng riêng trong bảng trên.
+### Dòng vật lý theo tác giả tại SHA chốt
+
+`git blame` quy dòng cho tác giả commit gần nhất tác động tới dòng đó. Cột **Tệp có dòng** đếm tệp có ít nhất một dòng được quy cho người đó. Một tệp có thể xuất hiện ở nhiều người. Chín tệp văn bản rỗng chỉ được tính ở bảng loại tệp. Mã nguồn trong bảng này gồm backend, frontend, SQL và analytics.
+
+| Tác giả | Tệp có dòng | Mã nguồn | Test | Migration | Cấu hình | Tài liệu | Fixture | Tổng dòng |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Bùi Đăng Huy | 113 | 7.662 | 6.043 | 233 | 109 | 660 | 34 | 14.741 |
+| Bùi Gia Hiếu | 46 | 1.286 | 1.233 | 252 | 516 | 578 | 0 | 3.865 |
+| Vũ Tuấn Hiệp | 46 | 1.785 | 373 | 75 | 8 | 377 | 50 | 2.668 |
+| Dương Quỳnh Trang | 15 | 859 | 185 | 0 | 0 | 259 | 16 | 1.319 |
+| Lưu Tuấn Minh | 6 | 427 | 0 | 0 | 0 | 170 | 0 | 597 |
+| **Toàn nhóm** | **190** | **12.019** | **7.834** | **560** | **633** | **2.044** | **100** | **23.190** |
 
 ## Đóng góp và việc tiếp theo
 
 | Thành viên | Phần đã đối chiếu trong Git và hồ sơ kiểm chứng | Phần còn mở |
 | --- | --- | --- |
-| Bùi Đăng Huy | Nền ICO và Tổng quan, giao diện thu mua CF-007D–H, pipeline và kiểm thử CF-008E–F, AI CF-009A–D. Service `9272b10` mới tách khỏi phần lưu AI. | Chốt quyền Tin, model/migration AI với Hiếu, quyền nguồn và bộ đánh giá R10/R12. Chốt policy vận hành và tái kích hoạt trước khi nối lịch cảnh báo. |
-| Bùi Gia Hiếu | Endpoint/lịch ICO, hạ tầng Superset. PR #28–30 bàn giao model/API thu mua, API tin và model/API xử lý cảnh báo. | Chốt quyền và giao diện với Minh, việc lưu AI với Huy, role BI và quy trình triển khai/đa nguồn n8n. |
-| Vũ Tuấn Hiệp | Collector ICO/VCB/Giacaphe, từ điển và hồ sơ raw. `5b21bbc` cùng merge `bd7fba6` bổ sung `v_news_topics`, `v_collection_history` và GRANT. | Xác minh đủ tám view bằng role BI, chốt quyền, lịch nguồn và 20 mẫu đối chiếu. |
-| Dương Quỳnh Trang | Sáu DDL view ban đầu, SQL KPI và cấu hình Superset. `0918f1d` và `2408a36` thêm thống kê mô tả, xu hướng/biến động Pandas, test và fixture; nằm ngoài suite backend đã báo. | Xác minh quyền truy cập, chạy kiểm chứng analytics riêng, dựng ba dashboard, đối chiếu KPI và export cấu hình. |
-| Lưu Tuấn Minh | `7ea566c` và `38181c4` nối danh sách/chi tiết Tin, lọc, phân trang. Bản fixture TH5 có minh chứng desktop. Chưa thấy commit mới sau `e380409`. | Nối API Tin và giao diện xử lý cảnh báo, thống nhất quyền trang/nguồn, hỗ trợ QA. |
+| Bùi Đăng Huy | Nền ICO, Tổng quan, giao diện thu mua CF-007D–H và pipeline CF-008E–F. Bảy commit mới bổ sung quyền trang Tin, lưu AI, bản tin ngày/tuần, điều hướng BI và chấm ngoại tuyến. | Chốt quyền nội dung, transport/model, thực hiện đánh giá CF-009G và CF-010E khi đủ điều kiện. Còn policy vận hành cảnh báo và kiểm thử đầu cuối. |
+| Bùi Gia Hiếu | Endpoint/lịch ICO, Superset, API/model từ PR #28–30. PR #31 thêm API người có thể nhận cảnh báo tại `b74ccf8`, đã merge `5aee1d7`. | Phối hợp Minh tích hợp giao diện giao việc, xác minh quyền Superset/URL dashboard với Trang và hoàn thiện bằng chứng n8n chạy theo lịch. |
+| Vũ Tuấn Hiệp | Collector ICO/VCB/Giacaphe, từ điển và hồ sơ raw. `5b21bbc` cùng merge `bd7fba6` bổ sung `v_news_topics`, `v_collection_history` và GRANT. | Xác minh đủ tám view bằng role BI. Chốt quyền từng nguồn, lịch nguồn, tin thật được phép và 20 mẫu đối chiếu. |
+| Dương Quỳnh Trang | Sáu DDL view ban đầu, SQL KPI và đặc tả Superset. `0918f1d`/`2408a36` có thống kê mô tả, xu hướng, biến động Pandas và fixture nằm ngoài suite backend. | Bàn giao URL, đối chiếu KPI trên Superset, xác minh ba dashboard và export cấu hình. |
+| Lưu Tuấn Minh | `7ea566c` và `38181c4` nối danh sách/chi tiết Tin, lọc và phân trang. Bản fixture TH5 có minh chứng desktop. | Nối giao diện xử lý cảnh báo với API, phối hợp xác minh quyền nguồn và hỗ trợ chấm độc lập theo rubric. |
 
-## Việc còn mở theo người phụ trách
+Sau `0d18cdd`, nhánh tích hợp chưa nhận thêm commit trong thư mục nhóm từ Hiệp, Trang và Minh. Bảng trên giữ các đóng góp đã đối chiếu trước đó.
 
-Ưu tiên CF-002C.2 sau khi Hiếu/Hiệp/Huy chốt quyền trang và quyền trích đoạn; Minh nối UI với hợp đồng đã có. Sau khi Huy và Hiếu chốt chủ trì model AI, nối PostgreSQL cho CF-009E–F và giữ tập khóa riêng cho CF-009G. Trình diễn theo phiên bản và dữ liệu phù hợp. Kịch bản và lệnh ở [Demo](kich-ban-demo.md). Quy tắc đóng góp ở [README giảng viên](../../README.md).
+## Phụ thuộc còn mở
+
+- **Nguồn và quyền** — Hiệp/Huy cần chốt quyền lưu, hiển thị và gửi từng nguồn. Cần môi trường có tin thật được phép, kiểm tra giao diện và điều hướng Tin/Cảnh báo trước khi đóng CF-002C.2.
+- **AI và bản tin** — Huy/Minh cần khóa model vận hành, rubric, tập phát triển và 40 tin holdout. Đánh giá bản tin cần ít nhất 20 ca độc lập và báo lỗi thực đo. [Quy trình đánh giá](quy-trinh-danh-gia-ai.md)
+- **BI** — Trang/Hiếu bàn giao URL dashboard, quyền Superset Analyst và xác minh trên trình duyệt. Chưa có đủ minh chứng R11. [Điều hướng BI](dieu-huong-bi.md)
+- **Tích hợp thực tế** — CF-011A–E và CF-DOC-004 chưa triển khai. Còn biên bản R17, bằng chứng lịch n8n đa nguồn và kiểm tra các môi trường demo. [Kịch bản demo](kich-ban-demo.md) · [README giảng viên](../../README.md)
+
+[roadmap]: https://docs.google.com/document/d/1NBf_YAsHBcezYAvn864-obsw613Y6-VEuVQbOdRrg_A/edit
+[pr31]: https://github.com/DangHuy1302/project-htkdtm/pull/31
+[news-ui]: https://github.com/DangHuy1302/project-htkdtm/commit/059b36a
+[ai-schema]: https://github.com/DangHuy1302/project-htkdtm/commit/c62324b
+[ai-store]: https://github.com/DangHuy1302/project-htkdtm/commit/551c100
+[brief-evidence]: https://github.com/DangHuy1302/project-htkdtm/commit/f3b586b
+[brief-storage]: https://github.com/DangHuy1302/project-htkdtm/commit/c93eea5
+[bi-nav]: https://github.com/DangHuy1302/project-htkdtm/commit/cd04cef
+[ai-eval]: https://github.com/DangHuy1302/project-htkdtm/commit/620fefc
 
 [ico]: https://github.com/DangHuy1302/project-htkdtm/commit/f63ee2e
 [handoff]: https://github.com/DangHuy1302/project-htkdtm/commit/c33dae6
