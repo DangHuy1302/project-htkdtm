@@ -6,6 +6,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 DEBUG = os.environ.get("DJANGO_DEBUG") == "1"
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+CAFEFLOW_BI_DASHBOARD_URL = os.environ.get("CAFEFLOW_BI_DASHBOARD_URL", "")
 
 INSTALLED_APPS = [
     "django.contrib.auth",

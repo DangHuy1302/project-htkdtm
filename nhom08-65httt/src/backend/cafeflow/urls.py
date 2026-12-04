@@ -4,6 +4,7 @@ from django.urls import include, path, reverse_lazy
 from wagtail.admin import urls as wagtailadmin_urls
 
 from cafeflow import procurement_plan_views as plans
+from cafeflow.bi_navigation import bi_home
 from cafeflow.brief_views import BriefDetailAPI, BriefListAPI, brief_detail, brief_list
 from cafeflow.news_api import NewsDetail, NewsList
 from cafeflow.procurement_views import procurement_page
@@ -13,6 +14,12 @@ from market.views import ExchangeRateList, PriceList, exchange_rate_page, price_
 
 urlpatterns = [
     path("", overview, name="overview"),
+    path("bi/", bi_home, name="bi-home"),
+    path(
+        "bi/login/",
+        LoginView.as_view(template_name="cafeflow/bi_home.html", next_page=reverse_lazy("bi-home")),
+        name="bi-login",
+    ),
     path("news/", news_list, name="news-list"),
     path(
         "news/login/",

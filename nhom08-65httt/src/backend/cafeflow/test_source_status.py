@@ -49,7 +49,7 @@ class OverviewSourceStatusTests(TestCase):
         with self.assertNumQueries(3):
             response = self.overview()
 
-        self.assertContains(response, "Chưa tích hợp nguồn", count=2)
+        self.assertContains(response, "Chưa có trạng thái thu thập tại đây", count=2)
         self.assertContains(response, "Chưa có dữ liệu hợp lệ.", count=2)
         self.assertContains(response, "Chưa có lịch sử chạy", count=2)
         self.assertContains(response, "Chưa cấu hình ngưỡng quá hạn.")

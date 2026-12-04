@@ -46,8 +46,8 @@
           <li><span class="nav-item nav-item--pending" aria-disabled="true">Tin thị trường <small>Chưa mở</small></span></li>
           <li><a class="nav-item" href="{% url 'brief-list' %}"{% if request.resolver_match.url_name|slice:":6" == "brief-" %} aria-current="page"{% endif %}>Bản tin thị trường</a></li>
           <li><span class="nav-item nav-item--pending" aria-disabled="true">Cảnh báo <small>Chưa mở</small></span></li>
-          <li><span class="nav-item nav-item--pending" aria-disabled="true">Dashboard BI <small>Chưa mở</small></span></li>
-          <li><span class="nav-item nav-item--pending" aria-disabled="true">Nguồn dữ liệu <small>Chưa mở</small></span></li>
+          <li><a class="nav-item" href="{% url 'bi-home' %}"{% if request.resolver_match.url_name|slice:":3" == "bi-" %} aria-current="page"{% endif %}>Dashboard BI</a></li>
+          <li><a class="nav-item" href="{% url 'overview' %}#source-status">Nguồn dữ liệu</a></li>
           <li><a class="nav-item" href="{% url 'wagtailadmin_home' %}">Quản trị</a></li>
         </ul>
       </nav>

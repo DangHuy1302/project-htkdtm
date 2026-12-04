@@ -1,6 +1,6 @@
 {% load tz %}
 
-<section class="overview-section" aria-labelledby="source-status-title">
+<section id="source-status" class="overview-section" aria-labelledby="source-status-title">
   <h2 id="source-status-title">Tình trạng nguồn</h2>
   {% timezone "Asia/Ho_Chi_Minh" %}
     <p class="overview-state">
@@ -79,7 +79,7 @@
             {% endif %}
             <a class="source-link" href="{% url source.route %}">{% if source.route == "price-page" %}Xem dữ liệu ICO{% else %}Xem tỷ giá Vietcombank{% endif %}</a>
           {% else %}
-            <p class="source-observation"><span class="source-result">Chưa tích hợp nguồn</span></p>
+            <p class="source-observation"><span class="source-result">Chưa có trạng thái thu thập tại đây</span></p>
           {% endif %}
         </article>
       {% endfor %}

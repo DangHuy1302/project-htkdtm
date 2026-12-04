@@ -29,6 +29,7 @@ services:
       POSTGRES_HOST: db
       VCB_XML_URL: ${VCB_XML_URL:-https://portal.vietcombank.com.vn/Usercontrols/TVPortal.TyGia/pXML.aspx?b=10}
       N8N_INTERNAL_TOKEN: ${N8N_INTERNAL_TOKEN:-}
+      CAFEFLOW_BI_DASHBOARD_URL: ${CAFEFLOW_BI_DASHBOARD_URL:-}
     depends_on:
       db:
         condition: service_healthy
