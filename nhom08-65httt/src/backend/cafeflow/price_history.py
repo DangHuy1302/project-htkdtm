@@ -1,5 +1,5 @@
 from datetime import date, timedelta
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 
 HISTORY_RANGES = {"30": "30 ngày", "90": "90 ngày", "all": "Toàn bộ"}
@@ -48,3 +48,27 @@ def history_chart(rows, selected_range):
         chart["middle_date"] = start + timedelta(days=middle_offset)
         chart["middle_position"] = f"{Decimal(100) * middle_offset / span:.2f}"
     return chart
+
+
+def price_change(latest, previous):
+    if not latest.is_finite() or not previous.is_finite() or latest <= 0 or previous <= 0:
+        return None
+
+    difference = latest - previous
+    # SQL KPI-02 uses PostgreSQL numeric ROUND(..., 4), including away-from-zero ties.
+    percentage = (difference / previous * 100).quantize(
+        Decimal("0.0001"), rounding=ROUND_HALF_UP
+    )
+
+    if difference > 0:
+        direction = "increase"
+    elif difference < 0:
+        direction = "decrease"
+    else:
+        direction = "flat"
+
+    return {
+        "difference": difference,
+        "percentage": percentage,
+        "direction": direction,
+    }

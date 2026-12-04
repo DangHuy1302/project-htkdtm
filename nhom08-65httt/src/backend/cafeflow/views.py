@@ -1,5 +1,5 @@
 import logging
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal
 
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -12,37 +12,13 @@ from django.views.decorators.http import require_safe
 
 from cafeflow.news_api import NewsFilters
 from cafeflow.news_read import can_read_news, filter_news, news_source_url, readable_news
-from cafeflow.price_history import HISTORY_LIMIT, HISTORY_RANGES, history_chart
+from cafeflow.price_history import HISTORY_LIMIT, HISTORY_RANGES, history_chart, price_change as _price_change
 from cafeflow.source_status import source_statuses
 from market.models import PriceSeries
 from market.views import current_prices
 
 
 logger = logging.getLogger(__name__)
-
-
-def _price_change(latest, previous):
-    if not latest.is_finite() or not previous.is_finite() or latest <= 0 or previous <= 0:
-        return None
-
-    difference = latest - previous
-    # SQL KPI-02 uses PostgreSQL numeric ROUND(..., 4), including away-from-zero ties.
-    percentage = (difference / previous * 100).quantize(
-        Decimal("0.0001"), rounding=ROUND_HALF_UP
-    )
-
-    if difference > 0:
-        direction = "increase"
-    elif difference < 0:
-        direction = "decrease"
-    else:
-        direction = "flat"
-
-    return {
-        "difference": difference,
-        "percentage": percentage,
-        "direction": direction,
-    }
 
 
 def overview(request):
