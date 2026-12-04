@@ -102,11 +102,11 @@
 
     <h2>Danh sách tin tức</h2>
 
-    {% if date_error %}
+    {% if filter_error %}
 
         <div class="card empty-state" role="alert">
-            <h2>Khoảng ngày không hợp lệ</h2>
-            <p>{{ date_error }}</p>
+            <h2>Bộ lọc không hợp lệ</h2>
+            <p>{{ filter_error }}</p>
         </div>
 
     {% elif load_error %}
@@ -172,7 +172,7 @@
         <nav class="news-pagination" aria-label="Phân trang">
 
             {% if page_obj.has_previous %}
-                <a href="?q={{ filters.q|urlencode }}&source={{ filters.source|urlencode }}&topic={{ filters.topic|urlencode }}&published_from={{ filters.published_from|urlencode }}&published_to={{ filters.published_to|urlencode }}&page={{ page_obj.previous_page_number }}">
+                <a href="?q={{ filters.q|urlencode }}&amp;source={{ filters.source|urlencode }}&amp;topic={{ filters.topic|urlencode }}&amp;published_from={{ filters.published_from|urlencode }}&amp;published_to={{ filters.published_to|urlencode }}&amp;page={{ page_obj.previous_page_number }}">
                     Trang trước
                 </a>
             {% endif %}
@@ -182,7 +182,7 @@
             </span>
 
             {% if page_obj.has_next %}
-                <a href="?q={{ filters.q|urlencode }}&source={{ filters.source|urlencode }}&topic={{ filters.topic|urlencode }}&published_from={{ filters.published_from|urlencode }}&published_to={{ filters.published_to|urlencode }}&page={{ page_obj.next_page_number }}">
+                <a href="?q={{ filters.q|urlencode }}&amp;source={{ filters.source|urlencode }}&amp;topic={{ filters.topic|urlencode }}&amp;published_from={{ filters.published_from|urlencode }}&amp;published_to={{ filters.published_to|urlencode }}&amp;page={{ page_obj.next_page_number }}">
                     Trang tiếp
                 </a>
             {% endif %}
@@ -193,8 +193,12 @@
     {% else %}
 
         <div class="card empty-state">
-            <h2>Không có tin phù hợp</h2>
-            <p>Thử thay đổi từ khóa hoặc điều kiện tìm kiếm.</p>
+            {% if filters.q or filters.source or filters.topic or filters.published_from or filters.published_to %}
+                <h2>Không có tin phù hợp</h2>
+                <p>Thử thay đổi từ khóa hoặc điều kiện tìm kiếm.</p>
+            {% else %}
+                <h2>Chưa có tin thị trường</h2>
+            {% endif %}
         </div>
 
     {% endif %}

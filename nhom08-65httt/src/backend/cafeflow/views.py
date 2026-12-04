@@ -1,20 +1,24 @@
-
-from datetime import date
+import logging
 from decimal import Decimal, ROUND_HALF_UP
-from urllib.parse import urlsplit
 
-from django.core.exceptions import ValidationError
+from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.core.validators import URLValidator
-from django.db.models import Count, F, Min, Q, Window
+from django.db import DatabaseError
+from django.db.models import Count, F, Min, Window
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_safe
 
+from cafeflow.news_api import NewsFilters
+from cafeflow.news_read import can_read_news, filter_news, news_source_url, readable_news
 from cafeflow.price_history import HISTORY_LIMIT, HISTORY_RANGES, history_chart
 from cafeflow.source_status import source_statuses
-from market.giacaphe_news import ALLOWED_ARTICLE_HOST, SOURCE_CODE
-from market.models import NewsArticle, PriceSeries, Source
+from market.models import PriceSeries
 from market.views import current_prices
+
+
+logger = logging.getLogger(__name__)
 
 
 def _price_change(latest, previous):
@@ -98,134 +102,74 @@ def overview(request):
     })
 
 
+def _news_unavailable(request, template, **context):
+    logger.warning("Market news data could not be loaded")
+    return render(request, template, {
+        **context,
+        "load_error": "Chưa tải được dữ liệu tin thị trường. Vui lòng thử lại sau.",
+    }, status=503)
+
+
+def _news_metadata():
+    return readable_news().only(
+        "title", "topic", "published_at", "collected_at", "quality_status",
+        "original_url", "source__code", "source__name",
+    )
+
+
+@never_cache
+@require_safe
+@login_required(login_url="news-login")
 def news_list(request):
-    published_from = request.GET.get("published_from", "").strip()
-    published_to = request.GET.get("published_to", "").strip()
+    if not can_read_news(request.user):
+        return render(request, "cafeflow/news_access.html", status=403)
 
     filters = {
-        "q": request.GET.get("q", "").strip(),
-        "source": request.GET.get("source", "").strip(),
-        "topic": request.GET.get("topic", "").strip(),
-        "published_from": published_from,
-        "published_to": published_to,
+        key: request.GET.get(key, "").strip()
+        for key in NewsFilters().fields
     }
+    params = NewsFilters(data={key: value for key, value in filters.items() if value})
+    context = {"filters": filters}
+    if not params.is_valid():
+        context["filter_error"] = "Kiểm tra từ khóa, nguồn, chủ đề và khoảng ngày đã chọn."
+        return render(request, "cafeflow/news_list.html", context, status=400)
 
-    date_error = ""
-    start_date = None
-    end_date = None
-
+    articles = _news_metadata()
+    filtered = filter_news(articles, params.validated_data, search_excerpt=False)
     try:
-        start_date = date.fromisoformat(published_from) if published_from else None
-        end_date = date.fromisoformat(published_to) if published_to else None
-
-        if start_date and end_date and start_date > end_date:
-            date_error = "Ngày bắt đầu không được lớn hơn ngày kết thúc."
-
-    except ValueError:
-        date_error = "Ngày tìm kiếm không hợp lệ."
-
-    news_query = (
-        NewsArticle.objects.filter(
-            quality_status__in=(
-                NewsArticle.QualityStatus.VALID,
-                NewsArticle.QualityStatus.PARTIAL,
-            )
-        )
-        .select_related("source")
-        .order_by(
-            F("published_at").desc(nulls_last=True),
-            "-collected_at",
-            "-pk",
-        )
-    )
-
-    if filters["q"]:
-        news_query = news_query.filter(
-            Q(title__icontains=filters["q"])
-            | Q(content_excerpt__icontains=filters["q"])
-        )
-
-    if filters["source"]:
-        news_query = news_query.filter(source__code=filters["source"])
-
-    if filters["topic"]:
-        news_query = news_query.filter(topic=filters["topic"])
-
-    if start_date:
-        news_query = news_query.filter(published_at__date__gte=start_date)
-
-    if end_date:
-        news_query = news_query.filter(published_at__date__lte=end_date)
-
-    page_obj = Paginator(news_query, 15).get_page(
-        request.GET.get("page")
-    )
-
-    sources = (
-        Source.objects.filter(news_articles__isnull=False)
-        .order_by("name", "code")
-        .distinct()
-    )
-
-    topics = (
-        NewsArticle.objects.exclude(topic="")
-        .values_list("topic", flat=True)
-        .order_by("topic")
-        .distinct()
-    )
+        page_obj = Paginator(filtered, 15).get_page(request.GET.get("page"))
+        page_obj.object_list = list(page_obj.object_list)
+        sources = list(articles.order_by("source__name", "source__code").values(
+            value=F("source__code"), label=F("source__name"),
+        ).distinct())
+        topics = list(articles.exclude(topic="").order_by("topic").values(
+            value=F("topic"), label=F("topic"),
+        ).distinct())
+    except DatabaseError:
+        return _news_unavailable(request, "cafeflow/news_list.html", **context)
 
     return render(request, "cafeflow/news_list.html", {
-        "filters": filters,
-        "sources": [
-            {"value": source.code, "label": source.name}
-            for source in sources
-        ],
-        "topics": [
-            {"value": topic, "label": topic}
-            for topic in topics
-        ],
+        **context,
+        "sources": sources,
+        "topics": topics,
         "news_items": page_obj.object_list,
         "page_obj": page_obj,
-        "date_error": date_error,
-        "load_error": "",
-        "is_sample_data": False,
     })
 
 
-_NEWS_SOURCE_URL = URLValidator(schemes=["http", "https"])
-
-
-def _news_source_url(news):
-    url = news.original_url
-    try:
-        _NEWS_SOURCE_URL(url)
-        parsed = urlsplit(url)
-        hostname = parsed.hostname
-        port = parsed.port
-    except (ValidationError, ValueError):
-        return None
-    if not hostname or parsed.username is not None or port == 0:
-        return None
-    if news.source.code == SOURCE_CODE and (
-        parsed.scheme != "https"
-        or not parsed.path
-        or not (hostname == ALLOWED_ARTICLE_HOST or hostname.endswith(f".{ALLOWED_ARTICLE_HOST}"))
-    ):
-        return None
-    return url
-
-
+@never_cache
+@require_safe
+@login_required(login_url="news-login")
 def news_detail(request, news_id):
-    news = get_object_or_404(
-        NewsArticle.objects.select_related("source"),
-        pk=news_id,
-        quality_status__in=(
-            NewsArticle.QualityStatus.VALID,
-            NewsArticle.QualityStatus.PARTIAL,
-        ),
-    )
+    if not can_read_news(request.user):
+        return render(request, "cafeflow/news_access.html", status=403)
+
+    try:
+        article = get_object_or_404(_news_metadata(), pk=news_id)
+    except DatabaseError:
+        return _news_unavailable(request, "cafeflow/news_detail.html")
 
     return render(request, "cafeflow/news_detail.html", {
-        "news": news,
-        "source_url": _news_source_url(news),
+        "news": article,
+        "source_url": news_source_url(article),
     })

@@ -13,6 +13,11 @@ from market.views import ExchangeRateList, PriceList, exchange_rate_page, price_
 urlpatterns = [
     path("", overview, name="overview"),
     path("news/", news_list, name="news-list"),
+    path(
+        "news/login/",
+        LoginView.as_view(template_name="cafeflow/news_access.html", next_page=reverse_lazy("news-list")),
+        name="news-login",
+    ),
     path("news/<int:news_id>/", news_detail, name="news-detail"),
     path("procurement/", procurement_page, name="procurement-page"),
     path("procurement/plans/", plans.plan_list, name="procurement-plan-list"),

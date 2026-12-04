@@ -2,7 +2,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}{{ news.title }} | CafeFlow{% endblock %}
+{% block title %}{{ news.title|default:"Tin thị trường" }} | CafeFlow{% endblock %}
 
 {% block section_title %}Tin thị trường{% endblock %}
 
@@ -17,6 +17,12 @@
         <a href="{% url 'news-list' %}">← Quay lại danh sách tin tức</a>
     </div>
 
+    {% if load_error %}
+    <div class="card empty-state" role="alert">
+        <h1>Không thể tải tin tức</h1>
+        <p>{{ load_error }}</p>
+    </div>
+    {% else %}
     <article class="news-detail-card">
 
         <div class="news-detail-meta">
@@ -56,16 +62,6 @@
             </span>
         </div>
 
-        <div class="news-detail-content">
-            <h2>Nội dung bài viết</h2>
-
-            {% if news.content_excerpt %}
-                <p>{{ news.content_excerpt|linebreaksbr }}</p>
-            {% else %}
-                <p>Chưa có nội dung trích đoạn cho bài viết này.</p>
-            {% endif %}
-        </div>
-
         <div class="news-detail-source">
             <strong>Nguồn bài viết:</strong>
             {% if source_url %}
@@ -80,5 +76,6 @@
         </div>
 
     </article>
+    {% endif %}
 </div>
 {% endblock %}

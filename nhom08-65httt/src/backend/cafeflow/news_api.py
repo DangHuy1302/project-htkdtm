@@ -1,23 +1,16 @@
-from django.db.models import F, Q
-from django.db.models.functions import TruncDate
 from rest_framework import generics, permissions, serializers
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.renderers import JSONRenderer
 from rest_framework.views import exception_handler
 
-from accounts.roles import ADMIN_GROUP, ANALYST_GROUP
-from cafeflow.data_freshness import VIETNAM_TIME_ZONE
-from cafeflow.views import _news_source_url
+from cafeflow.news_read import can_read_news, filter_news, news_source_url, readable_news
 from market.models import NewsArticle
 
 
 class NewsAccess(permissions.BasePermission):
     def has_permission(self, request, view):
-        user = request.user
-        return user.is_authenticated and user.is_active and (
-            user.is_superuser or user.groups.filter(name__in=(ADMIN_GROUP, ANALYST_GROUP)).exists()
-        )
+        return can_read_news(request.user)
 
 
 class NewsFilters(serializers.Serializer):
@@ -52,7 +45,7 @@ class NewsArticleSerializer(serializers.ModelSerializer):
         )
 
     def get_source_url(self, article):
-        return _news_source_url(article)
+        return news_source_url(article)
 
     def get_topics(self, article):
         return [article.topic] if article.topic else []
@@ -88,9 +81,7 @@ class NewsAPIView(generics.GenericAPIView):
     pagination_class = NewsPagination
 
     def get_queryset(self):
-        return NewsArticle.objects.filter(
-            quality_status__in=NewsArticle.QualityStatus.values,
-        ).select_related("source")
+        return readable_news()
 
     def get_exception_handler(self):
         return news_exception_handler
@@ -100,23 +91,7 @@ class NewsList(generics.ListAPIView, NewsAPIView):
     def get_queryset(self):
         filters = NewsFilters(data=self.request.query_params)
         filters.is_valid(raise_exception=True)
-        values = filters.validated_data
-        articles = super().get_queryset()
-
-        if q := values.get("q"):
-            articles = articles.filter(Q(title__icontains=q) | Q(content_excerpt__icontains=q))
-        if source := values.get("source"):
-            articles = articles.filter(source__code=source)
-        if topic := values.get("topic"):
-            articles = articles.filter(topic=topic)
-        if "published_from" in values or "published_to" in values:
-            articles = articles.alias(published_date=TruncDate("published_at", tzinfo=VIETNAM_TIME_ZONE))
-            if "published_from" in values:
-                articles = articles.filter(published_date__gte=values["published_from"])
-            if "published_to" in values:
-                articles = articles.filter(published_date__lte=values["published_to"])
-
-        return articles.order_by(F("published_at").desc(nulls_last=True), "-collected_at", "-pk")
+        return filter_news(super().get_queryset(), filters.validated_data, search_excerpt=True)
 
 
 class NewsDetail(generics.RetrieveAPIView, NewsAPIView):
