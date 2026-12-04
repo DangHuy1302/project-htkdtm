@@ -88,6 +88,67 @@ class NewsArticle(models.Model):
         ]
 
 
+class NewsAnalysis(models.Model):
+    """Identity of one input and configuration, shared by all its attempts."""
+
+    article = models.ForeignKey(NewsArticle, on_delete=models.PROTECT, related_name="analysis_versions")
+    dedup_key = models.CharField(max_length=64, unique=True)
+    content_hash = models.CharField(max_length=64)
+    input_hash = models.CharField(max_length=64)
+    provider = models.CharField(max_length=64)
+    model = models.CharField(max_length=255)
+    schema_version = models.CharField(max_length=32)
+    prompt_version = models.CharField(max_length=64)
+    prompt_hash = models.CharField(max_length=64)
+
+    class Meta:
+        db_table = "news_analysis"
+
+
+class NewsAnalysisAttempt(models.Model):
+    class Status(models.TextChoices):
+        PROCESSING = "processing"
+        SUCCEEDED = "succeeded"
+        FAILED = "failed"
+
+    analysis = models.ForeignKey(NewsAnalysis, on_delete=models.PROTECT, related_name="attempts")
+    number = models.PositiveSmallIntegerField()
+    status = models.CharField(max_length=12, choices=Status)
+    claim_token = models.UUIDField(unique=True, editable=False)
+    claimed_at = models.DateTimeField()
+    lease_expires_at = models.DateTimeField()
+    finished_at = models.DateTimeField(null=True)
+    result = models.JSONField(null=True)
+    semantic_review = models.JSONField(default=list)
+    error_code = models.CharField(max_length=64, blank=True)
+    error_path = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        db_table = "news_analysis_attempt"
+        constraints = [
+            models.UniqueConstraint(fields=["analysis", "number"], name="news_analysis_attempt_number"),
+            models.UniqueConstraint(
+                fields=["analysis"],
+                condition=Q(status__in=["processing", "succeeded"]),
+                name="news_analysis_one_live_or_success",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(status="processing", finished_at__isnull=True, result__isnull=True, error_code="")
+                    | Q(status="succeeded", finished_at__isnull=False, result__isnull=False, error_code="")
+                    | (Q(status="failed", finished_at__isnull=False, result__isnull=True) & ~Q(error_code=""))
+                ),
+                name="news_analysis_attempt_outcome",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=["lease_expires_at"], condition=Q(status="processing"),
+                name="news_analysis_expiring",
+            ),
+        ]
+
+
 class PriceSeries(models.Model):
     class PriceType(models.TextChoices):
         INDICATOR = "indicator", "Chỉ báo"
