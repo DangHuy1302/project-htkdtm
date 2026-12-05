@@ -108,6 +108,17 @@ docker compose exec -T web python manage.py test alerts --noinput
 
 Cả `0001_initial` và `0002_preserve_alert_audit` cần hiện `[X]`. Đăng nhập bằng Admin/Analyst hoặc superuser rồi mở `/api/v1/alerts/`. Admin/superuser có thể kiểm tra danh sách người nhận việc tại `/api/v1/alerts/assignees/`. Danh sách rỗng là hợp lệ khi chưa có sự kiện từ CF-008E. Xem [hợp đồng lưu sự kiện cho Huy](docs/tich-hop-luu-canh-bao.md) và [hợp đồng API cho Minh](docs/hop-dong-api-canh-bao.md).
 
+### Cập nhật API lịch sử thu thập (CF-003J)
+
+Từ `nhom08-65httt/src`, build lại web với cùng Compose project và `.env` đang dùng. CF-003J dùng model hiện có và không tạo migration mới.
+
+```powershell
+docker compose up -d --build db web
+docker compose exec -T web python manage.py test market.tests.test_collection_run_api --noinput
+```
+
+Sau khi web khởi động, đăng nhập bằng Admin/Analyst hoặc superuser rồi mở `/api/v1/collection-runs/`. Lấy một ID từ danh sách để thử `/api/v1/collection-runs/{id}/`. Chỉ phần chi tiết dành cho Admin/superuser có dữ liệu chẩn đoán. Xem [hợp đồng API và bộ lọc](docs/hop-dong-api-lich-su-thu-thap.md).
+
 ### Điều phối thu thập ICO bằng n8n
 
 Workflow ICO, endpoint nội bộ và retry đã vào nhánh nhóm. Hồ sơ TH5 có hai execution CLI đã kiểm tra, một thành công và một lỗi khóa. Chưa bật n8n gọi pipeline cảnh báo, chưa có minh chứng đa nguồn hoặc đủ bảy ngày chạy theo lịch.
@@ -235,6 +246,7 @@ Các đường dẫn dưới đây đều tính từ thư mục nhóm `nhom08-65
 - [Hợp đồng API đọc tin thị trường](docs/hop-dong-api-tin-thi-truong.md)
 - [Tích hợp lưu sự kiện cảnh báo](docs/tich-hop-luu-canh-bao.md)
 - [Hợp đồng API xử lý cảnh báo](docs/hop-dong-api-canh-bao.md)
+- [Hợp đồng API nguồn và lịch sử thu thập](docs/hop-dong-api-lich-su-thu-thap.md)
 - [Đặc tả bản tin ngày/tuần](docs/dac-ta-ban-tin-thi-truong.md)
 - [Điều hướng BI và nguồn dữ liệu](docs/dieu-huong-bi.md)
 - [Quy trình đánh giá AI và bản tin](docs/quy-trinh-danh-gia-ai.md)

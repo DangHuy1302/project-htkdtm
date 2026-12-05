@@ -9,6 +9,7 @@ from cafeflow.brief_views import BriefDetailAPI, BriefListAPI, brief_detail, bri
 from cafeflow.news_api import NewsDetail, NewsList
 from cafeflow.procurement_views import procurement_page
 from cafeflow.views import news_detail, news_list, overview
+from market.collection_run_api import CollectionRunDetail, CollectionRunList
 from market.internal_views import InternalIcoCollectView
 from market.views import ExchangeRateList, PriceList, exchange_rate_page, price_page
 
@@ -54,6 +55,8 @@ urlpatterns = [
     path("api/v1/alerts/", include("alerts.urls")),
     path("api/v1/prices/", PriceList.as_view(), name="price-list"),
     path("api/v1/exchange-rates/", ExchangeRateList.as_view(), name="exchange-rate-list"),
+    path("api/v1/collection-runs/", CollectionRunList.as_view(), name="collection-run-list"),
+    path("api/v1/collection-runs/<int:pk>/", CollectionRunDetail.as_view(), name="collection-run-detail"),
     path("api/v1/internal/collectors/ico/", InternalIcoCollectView.as_view(), name="internal-collect-ico"),
     path("cms/", include(wagtailadmin_urls)),
 ]
