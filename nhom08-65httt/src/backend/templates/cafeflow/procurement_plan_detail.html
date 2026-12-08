@@ -16,6 +16,16 @@
       <dt>Ngày dự kiến</dt><dd>{{ plan.planned_for|date:"d/m/Y" }}</dd>
       <dt>Khối lượng</dt><dd>{{ plan.quantity_kg }} kg</dd>
       <dt>Ngân sách</dt><dd>{{ plan.budget_vnd }} VND</dd>
+      {% if plan.civicrm_organization %}
+        <dt>Nhà cung cấp</dt>
+        <dd>
+          {% if plan.civicrm_organization.civicrm_url %}
+            <a href="{{ plan.civicrm_organization.civicrm_url }}" target="_blank" rel="noopener noreferrer">{{ plan.civicrm_organization.display_name }}</a>
+          {% else %}
+            {{ plan.civicrm_organization.display_name }}
+          {% endif %}
+        </dd>
+      {% endif %}
       <dt>Phiên bản hiện hành</dt><dd>{{ plan.plan_version }}</dd>
     </dl>
   </section>

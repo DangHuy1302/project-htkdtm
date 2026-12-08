@@ -9,6 +9,7 @@ Nhóm: `nhom08-65httt`
 Mốc chốt ngày 04/12/2026 là `620fefc`, **319/319 test backend** trên PostgreSQL test riêng. Roadmap cá nhân Huy có **32/42 mốc hoàn thành, 4 triển khai một phần và 6 chưa triển khai**.
 
 - **Thu mua** — `/procurement/plans/` có danh sách, tạo/sửa kế hoạch và lịch sử snapshot bất biến theo quyền. `/procurement/` giữ phép tính nhanh. [Hợp đồng API](docs/hop-dong-api-thu-mua.md)
+- **CiviCRM (giai đoạn 1)** — có app tích hợp APIv4 chỉ đọc để tìm tổ chức và gắn vào kế hoạch thu mua. Cần cấu hình AuthX riêng; chưa kết nối hoặc xác nhận trên máy chủ CiviCRM thật. [Đặc tả và cấu hình](docs/tich-hop-civicrm.md)
 - **Cảnh báo** — CF-008E–F tích hợp sáu loại, evidence và dedup PostgreSQL. API hỗ trợ giao việc, xử lý và audit. Chưa mở UI xử lý, bật n8n tích hợp hoặc tự tái kích hoạt cùng khóa. [Điểm tích hợp](docs/tich-hop-luu-canh-bao.md)
 - **Tin và AI** — `/news/` và API Tin dùng quyền Admin/Analyst/superuser. Web Tin chỉ hiển thị metadata và liên kết nguồn an toàn. Pipeline AI đã lưu kết quả và kiểm tra chống trùng trên PostgreSQL test. Còn quyền nội dung, model vận hành và đánh giá độc lập. [Hợp đồng Tin](docs/hop-dong-api-tin-thi-truong.md) · [Đặc tả AI](docs/dac-ta-ai-phan-tich-tin.md)
 - **Bản tin và BI** — `/briefs/` và `/api/v1/briefs/` đọc bản nháp ngày/tuần đã lưu trên môi trường có migration tương ứng. `/bi/` dùng URL dashboard do môi trường cấu hình. Khi chưa bàn giao URL, trang báo chưa có liên kết. [Đặc tả bản tin](docs/dac-ta-ban-tin-thi-truong.md) · [Điều hướng BI](docs/dieu-huong-bi.md)
@@ -43,6 +44,26 @@ if (-not (Test-Path -LiteralPath .env)) {
 ```
 
 *(Nếu đã có `.env` từ các mốc trước, bổ sung `N8N_PORT=5678`, `N8N_INTERNAL_TOKEN=` và các biến `SUPERSET_*` theo `.env.example` vào `.env` cũ — bắt buộc có `SUPERSET_SECRET_KEY` và `SUPERSET_META_PASSWORD`, giữ nguyên `DJANGO_SECRET_KEY` và `POSTGRES_PASSWORD` của volume hiện tại.)*
+
+### Bật liên kết CiviCRM (giai đoạn 1)
+
+Tạo API key/AuthX cho tài khoản dịch vụ CiviCRM có quyền đọc Contact, sau đó đặt các biến sau trong `nhom08-65httt/src/.env`. URL phải là HTTPS và là URL gốc của website CiviCRM. Không commit token.
+
+```dotenv
+CAFEFLOW_CIVICRM_ENABLED=1
+CIVICRM_API_BASE_URL=https://civicrm.example.org
+CIVICRM_API_TOKEN=<api-key-cua-tai-khoan-dich-vu>
+CIVICRM_TIMEOUT_SECONDS=8
+```
+
+Rebuild dịch vụ web để nạp cấu hình và migration:
+
+```powershell
+docker compose -p cafeflow-demo up -d --build web
+docker compose -p cafeflow-demo exec -T web python manage.py migrate --check
+```
+
+Khi đã đăng nhập bằng Admin/Analyst, form tạo/sửa kế hoạch có ô tìm tổ chức. API đọc là `GET /api/v1/crm/organizations/?q=<ten-to-chuc>`; liên kết kế hoạch dùng `GET/POST /api/v1/plans/{id}/organization/`. Tắt bằng `CAFEFLOW_CIVICRM_ENABLED=0`. Giai đoạn này chỉ lưu ID và tên tổ chức đã chọn; không ghi hoạt động vào CiviCRM.
 
 Quay lại thư mục gốc repository và làm theo [kịch bản dựng web/db](docs/kich-ban-demo.md#1-chuẩn-bị-webdb-bằng-compose-nếu-cần). Quy trình dùng Git snapshot sạch và truyền `.env` ngoài build context; tệp `src/.dockerignore` đã được đặt ở build context `src/`.
 
@@ -196,7 +217,7 @@ Bối cảnh cơ sở rang xay được dùng để thiết kế bài tập; nh�
 | AI | Trích sự kiện/chủ đề và tạo bản tin có bằng chứng, có kiểm tra đầu ra |
 | Môi trường | Django/Wagtail, Superset, n8n, PostgreSQL và Docker Compose |
 
-Không thuộc MVP: POS, giỏ hàng, luật gợi ý combo, tự động đặt lệnh mua hoặc hệ thống ERP/CRM đầy đủ. Đề xuất tích hợp CiviCRM để quản lý quan hệ nhà cung cấp được mô tả riêng tại [đặc tả tích hợp CiviCRM](docs/tich-hop-civicrm.md); chưa có mã tích hợp hoặc triển khai. Dự báo, chatbot và MCP là mở rộng có điều kiện.
+Không thuộc MVP: POS, giỏ hàng, luật gợi ý combo, tự động đặt lệnh mua hoặc hệ thống ERP/CRM đầy đủ. CiviCRM có giai đoạn 1 để liên kết hồ sơ nhà cung cấp; kết nối môi trường thật và giai đoạn 2 vẫn chờ triển khai theo [đặc tả tích hợp](docs/tich-hop-civicrm.md). Dự báo, chatbot và MCP là mở rộng có điều kiện.
 
 ## 5. Nguồn dữ liệu dự kiến và giới hạn
 
@@ -242,7 +263,7 @@ Các đường dẫn dưới đây đều tính từ thư mục nhóm `nhom08-65
 - [Danh sách và phân công nhóm](danhsachnhom.md)
 - [Đề cương CafeFlow Market BI](docs/De_cuong_CafeFlow_Market_BI_Nhom8.docx)
 - [Kế hoạch triển khai, schema và hợp đồng API](docs/ke-hoach-trien-khai.md)
-- [Đề xuất tích hợp CiviCRM](docs/tich-hop-civicrm.md)
+- [Tích hợp CiviCRM](docs/tich-hop-civicrm.md)
 - [Hợp đồng API kế hoạch thu mua và snapshot](docs/hop-dong-api-thu-mua.md)
 - [Hợp đồng API đọc tin thị trường](docs/hop-dong-api-tin-thi-truong.md)
 - [Tích hợp lưu sự kiện cảnh báo](docs/tich-hop-luu-canh-bao.md)

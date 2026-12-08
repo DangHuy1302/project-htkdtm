@@ -6,6 +6,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 DEBUG = os.environ.get("DJANGO_DEBUG") == "1"
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+CAFEFLOW_CIVICRM_ENABLED = os.environ.get("CAFEFLOW_CIVICRM_ENABLED") == "1"
+CIVICRM_API_BASE_URL = os.environ.get("CIVICRM_API_BASE_URL", "")
+CIVICRM_API_TOKEN = os.environ.get("CIVICRM_API_TOKEN", "")
+CIVICRM_TIMEOUT_SECONDS = os.environ.get("CIVICRM_TIMEOUT_SECONDS", "8")
 CAFEFLOW_BI_DASHBOARD_URL = os.environ.get("CAFEFLOW_BI_DASHBOARD_URL", "")
 
 INSTALLED_APPS = [
@@ -33,6 +37,7 @@ INSTALLED_APPS = [
     "accounts",
     "procurement",
     "alerts",
+    "crm_integration",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
