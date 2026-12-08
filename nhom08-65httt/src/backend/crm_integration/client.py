@@ -14,10 +14,15 @@ class CiviCRMError(Exception):
 
 def _base_url():
     base = getattr(settings, "CIVICRM_API_BASE_URL", "").strip().rstrip("/")
-    parsed = urlsplit(base)
+    try:
+        parsed = urlsplit(base)
+        port = parsed.port
+    except ValueError:
+        raise CiviCRMError("civicrm_not_configured", unavailable=True) from None
+    internal_http = parsed.scheme == "http" and parsed.hostname == "civicrm" and port in (None, 80)
     if (
         not base
-        or parsed.scheme != "https"
+        or (parsed.scheme != "https" and not internal_http)
         or not parsed.hostname
         or parsed.username
         or parsed.password
@@ -26,6 +31,30 @@ def _base_url():
         or "\\" in base
     ):
         raise CiviCRMError("civicrm_not_configured", unavailable=True)
+    return base
+
+
+def _public_base_url():
+    base = getattr(settings, "CIVICRM_PUBLIC_BASE_URL", "").strip().rstrip("/")
+    if not base:
+        base = getattr(settings, "CIVICRM_API_BASE_URL", "").strip().rstrip("/")
+    try:
+        parsed = urlsplit(base)
+        parsed.port
+    except ValueError:
+        return None
+    local_http = parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+    if (
+        not base
+        or (parsed.scheme != "https" and not local_http)
+        or not parsed.hostname
+        or parsed.username
+        or parsed.password
+        or parsed.query
+        or parsed.fragment
+        or "\\" in base
+    ):
+        return None
     return base
 
 
@@ -42,9 +71,8 @@ def integration_enabled():
 
 
 def contact_admin_url(contact_id):
-    try:
-        base = _base_url()
-    except CiviCRMError:
+    base = _public_base_url()
+    if base is None:
         return None
     return f"{base}/civicrm/contact/view?{urlencode({'reset': 1, 'cid': int(contact_id)})}"
 
