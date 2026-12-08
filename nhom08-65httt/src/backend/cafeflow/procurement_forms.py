@@ -3,6 +3,7 @@ from datetime import timedelta, timezone as fixed_timezone
 from decimal import Decimal
 
 from django import forms
+from django.core.exceptions import ValidationError
 from django.db.models import Exists, OuterRef
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -10,6 +11,7 @@ from django.utils.dateparse import parse_datetime
 from cafeflow.procurement_inputs import SelectionMode
 from market.models import CollectionRun, ExchangeRateObservation, PriceObservation, PriceSeries
 from procurement.models import PurchasePlan
+from crm_integration.client import CiviCRMError, get_organization, integration_enabled
 
 
 VIETNAM_TIME = fixed_timezone(timedelta(hours=7))
@@ -146,6 +148,42 @@ class PurchasePlanForm(forms.ModelForm):
         labels = {"name": "Tên kế hoạch", "commodity": "Mã hàng hóa", "planned_for": "Ngày dự kiến"}
         widgets = {"planned_for": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})}
         help_texts = {"commodity": "Dùng mã hàng hóa của chuỗi giá, ví dụ robusta."}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.civicrm_enabled = integration_enabled()
+        self.civicrm_selected_name = ""
+        if self.civicrm_enabled:
+            self.fields["civicrm_organization_id"] = forms.IntegerField(
+                required=False,
+                min_value=1,
+                max_value=2**63 - 1,
+                widget=forms.HiddenInput(),
+            )
+            organization = getattr(self.instance, "civicrm_organization", None)
+            if organization:
+                self.initial["civicrm_organization_id"] = organization.civicrm_contact_id
+                self.civicrm_selected_name = organization.display_name
+
+    def clean_civicrm_organization_id(self):
+        contact_id = self.cleaned_data.get("civicrm_organization_id")
+        if contact_id is None:
+            return None
+        current = getattr(self.instance, "civicrm_organization", None)
+        if current and current.civicrm_contact_id == contact_id:
+            self.civicrm_selected_name = current.display_name
+            return {
+                "id": current.civicrm_contact_id,
+                "display_name": current.display_name,
+                "contact_type": "Organization",
+                "is_deleted": False,
+            }
+        try:
+            contact = get_organization(contact_id)
+        except CiviCRMError as error:
+            raise ValidationError("Không thể xác minh tổ chức trong CiviCRM. Hãy tìm và chọn lại.") from error
+        self.civicrm_selected_name = contact["display_name"]
+        return contact
 
 
 class PurchasePlanEditForm(PurchasePlanForm):

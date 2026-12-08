@@ -2,19 +2,19 @@
 
 ## 1. Trạng thái và mục tiêu
 
-Đây là đặc tả mở rộng sau MVP, chưa có mã tích hợp, cấu hình CiviCRM hoặc kết quả chạy thử trong repository. Tài liệu bổ sung quy trình quản lý quan hệ nhà cung cấp cho CafeFlow Market BI; không thay đổi các luồng thu thập giá, thu mua, cảnh báo và BI hiện có.
+Giai đoạn 1 đã có mã trong repository: tra cứu tổ chức qua APIv4, gắn/bỏ liên kết nhà cung cấp trên kế hoạch và hiển thị liên kết trong giao diện. Chưa cấu hình CiviCRM thật hoặc xác nhận kết nối với một máy chủ CiviCRM. Ghi hoạt động vào CiviCRM (giai đoạn 2) chưa được triển khai. Phần này vẫn là mở rộng ngoài MVP.
 
 CafeFlow giữ dữ liệu thị trường, kế hoạch và snapshot chi phí. CiviCRM là nguồn chuẩn cho hồ sơ tổ chức/nhà cung cấp, người liên hệ, quan hệ giữa các tổ chức và lịch sử tương tác. Giai đoạn đầu chỉ liên kết nhà cung cấp dạng `Organization` với kế hoạch thu mua; chưa đồng bộ cá nhân, email, điện thoại, địa chỉ, khoản đóng góp hoặc giao dịch mua hàng.
 
 ## 2. Phạm vi đề xuất
 
-### Giai đoạn 1 — Tra cứu và liên kết chỉ đọc
+### Giai đoạn 1 — Tra cứu CiviCRM và liên kết CafeFlow
 
-- Người có quyền tạo/sửa kế hoạch tìm một tổ chức đang hoạt động trong CiviCRM và gắn tổ chức đó vào kế hoạch.
-- CafeFlow lưu ID liên hệ CiviCRM cùng tên hiển thị cần cho trang kế hoạch, mã CiviCRM và thời điểm làm mới. ID là khóa liên kết; CiviCRM giữ quyền sửa hồ sơ.
+- Người có quyền tạo/sửa kế hoạch tìm một tổ chức chưa bị xóa trong CiviCRM và gắn tổ chức đó vào kế hoạch.
+- CafeFlow lưu ID liên hệ CiviCRM cùng tên hiển thị cần cho trang kế hoạch và thời điểm làm mới. ID là khóa liên kết; CiviCRM giữ quyền sửa hồ sơ.
 - Một bản ghi liên kết tổ chức được dùng lại ở nhiều kế hoạch. ID CiviCRM duy nhất trong bảng liên kết để tránh tạo hai bản sao cùng đối tác.
 - Trang kế hoạch mở hồ sơ tổ chức trong CiviCRM bằng URL cơ sở do quản trị viên cấu hình; không tự tạo URL từ dữ liệu không tin cậy.
-- Nếu CiviCRM tạm thời không truy cập được, trang vẫn đọc được kế hoạch và snapshot đã lưu. Trường liên kết hiển thị trạng thái chưa đồng bộ để người dùng thử lại.
+- Nếu CiviCRM tạm thời không truy cập được, trang vẫn đọc được kế hoạch và snapshot đã lưu. Người dùng cần kết nối lại để tìm hoặc xác minh một tổ chức mới.
 
 ### Giai đoạn 2 — Ghi hoạt động có chủ đích
 
@@ -40,30 +40,30 @@ Không tự tạo hoặc gửi email, không tự đồng bộ toàn bộ danh b
 
 ## 4. Kiến trúc kỹ thuật dự kiến
 
-- Tạo app Django riêng, ví dụ `crm_integration`, để cô lập client HTTP, cấu hình, quyền và trạng thái đồng bộ khỏi app `procurement`.
-- Backend gọi CiviCRM APIv4 REST. APIv4 là phiên bản được tài liệu CiviCRM khuyến nghị cho tích hợp mới; dùng API Explorer trên đúng bản cài đặt để xác nhận entity, trường và quyền trước khi viết client. Xem [CiviCRM API](https://docs.civicrm.org/dev/en/latest/api/) và [APIv4 REST](https://docs.civicrm.org/dev/en/latest/api/v4/rest/).
+- App Django `crm_integration` cô lập client HTTP, cấu hình, quyền và tham chiếu tổ chức khỏi app `procurement`.
+- Backend gọi CiviCRM APIv4 REST. APIv4 là phiên bản được tài liệu CiviCRM khuyến nghị cho tích hợp mới; dùng API Explorer trên đúng bản cài đặt để xác nhận entity, trường và quyền trước khi bật kết nối. Xem [CiviCRM API](https://docs.civicrm.org/dev/en/latest/api/) và [APIv4 REST](https://docs.civicrm.org/dev/en/latest/api/v4/rest/).
 - Dùng AuthX với credential của tài khoản dịch vụ riêng, quyền tối thiểu chỉ đọc Contact trong giai đoạn 1. Chỉ cấp quyền ghi Activity khi triển khai giai đoạn 2. Gửi credential qua header xác thực HTTPS; không đặt token trong URL, source control, frontend hoặc workflow đã export. Xem [CiviCRM AuthX](https://docs.civicrm.org/dev/en/latest/framework/authx/) và [hướng dẫn API keys](https://docs.civicrm.org/sysadmin/en/latest/setup/api-keys/).
-- Thêm cấu hình phía server vào `.env` cục bộ và `.env.example` khi bắt đầu triển khai: `CIVICRM_API_BASE_URL`, `CIVICRM_API_TOKEN`, `CIVICRM_TIMEOUT_SECONDS` và `CAFEFLOW_CIVICRM_ENABLED`. Không đặt giá trị thật trong tệp mẫu hoặc Git.
+- Cấu hình phía server đã được khai báo: `CIVICRM_API_BASE_URL`, `CIVICRM_API_TOKEN`, `CIVICRM_TIMEOUT_SECONDS` và `CAFEFLOW_CIVICRM_ENABLED`. Giá trị thật chỉ đặt trong `.env` cục bộ, không đặt trong tệp mẫu hoặc Git.
 - Backend giới hạn thời gian chờ, phân trang, số lần thử lại cho request đọc. Request ghi không tự gửi lại nếu kết quả chưa rõ; trước khi thử lại phải đối soát bằng ID/idempotency key.
 - Không kết nối thẳng vào database của CiviCRM, không đưa dữ liệu liên hệ vào Superset và không dùng n8n làm nơi lưu token/payload. Nếu cần làm mới danh sách theo lịch, n8n chỉ gọi endpoint nội bộ đã xác thực của CafeFlow.
 
 ## 5. Mô hình và giao diện CafeFlow cần bổ sung
 
-Khi bắt đầu triển khai, đề xuất tạo model `CivicrmOrganizationLink` với tối thiểu:
+Model `CivicrmOrganization` hiện lưu các trường tối thiểu:
 
 - `civicrm_contact_id`: số nguyên dương, duy nhất, lấy từ CiviCRM.
 - `display_name`: tên tổ chức tối thiểu để trang kế hoạch vẫn đọc được khi CiviCRM tạm gián đoạn.
 - `is_active`: trạng thái liên kết ở CafeFlow; không xóa hồ sơ khỏi CiviCRM.
-- `last_synced_at`, `last_sync_status` và `last_sync_error_code`: theo dõi đồng bộ, không lưu nội dung lỗi hoặc phản hồi nhạy cảm.
+- `last_synced_at` và `updated_at`: thời điểm CafeFlow xác minh/lưu metadata tổ chức.
 - Tham chiếu tùy chọn từ kế hoạch thu mua tới bản ghi liên kết; lịch sử snapshot cũ không bị sửa khi tên/liên kết thay đổi.
 
-API dự kiến của CafeFlow:
+API CafeFlow hiện có:
 
 - `GET /api/v1/crm/organizations/?q=...`: tìm tổ chức qua backend, trả danh sách rút gọn có phân trang.
 - `POST /api/v1/plans/{id}/organization/`: gắn hoặc bỏ liên kết theo quyền sở hữu kế hoạch và phiên bản hiện tại.
 - `GET /api/v1/plans/{id}/organization/`: đọc ID, tên hiển thị và trạng thái đồng bộ.
 
-Đường dẫn và payload trên là hợp đồng dự kiến, không phải endpoint đã có. Không trả credential, trường cá nhân không cần thiết hay raw response của CiviCRM.
+API tìm kiếm và đọc liên kết có sẵn. POST nhận `expected_plan_version` và `civicrm_contact_id` (dùng `null` để bỏ liên kết). Không trả credential, trường cá nhân không cần thiết hay raw response của CiviCRM.
 
 ## 6. Quyền, lỗi và xử lý dữ liệu
 
@@ -71,16 +71,16 @@ API dự kiến của CafeFlow:
 - Cấm dùng tìm kiếm để liệt kê toàn bộ danh bạ. Yêu cầu tối thiểu độ dài truy vấn, phân trang và giới hạn số kết quả.
 - Mặc định chỉ trả `contact_id`, `display_name`, `contact_type`, trạng thái cần thiết; không lấy email, số điện thoại, địa chỉ, ngày sinh hoặc ghi chú.
 - Dữ liệu CiviCRM không được đưa vào prompt AI, log chung hoặc view BI.
-- Lỗi xác thực/quyền trả trạng thái tích hợp riêng và không làm lộ chi tiết nội bộ. Lỗi mạng/5xx không xóa liên kết đã lưu. Đối tác bị ngừng hoạt động giữ tham chiếu lịch sử nhưng không cho chọn mới.
+- Lỗi xác thực/quyền trả trạng thái tích hợp riêng và không làm lộ chi tiết nội bộ. Lỗi mạng/5xx không xóa liên kết đã lưu. Đối tác bị xóa trong CiviCRM vẫn giữ tham chiếu lịch sử nhưng không thể chọn lại.
 - Xác định thời hạn lưu và quy trình xóa/ẩn dữ liệu cache trước khi chạy với dữ liệu thật. Chỉ lưu trường đã được chủ sở hữu dữ liệu cho phép.
 
 ## 7. Kế hoạch triển khai và tiêu chí chấp nhận
 
-1. Nhóm dựng CiviCRM thử nghiệm riêng và xác nhận phiên bản, URL HTTPS, AuthX, tài khoản dịch vụ, entity/field, quyền, dữ liệu mẫu và chính sách dữ liệu.
-2. Triển khai client chỉ đọc và kiểm tra kết nối, xác thực, quyền bị từ chối, timeout, phân trang, tổ chức ngừng hoạt động và phản hồi thiếu trường.
-3. Thêm migration, API tìm kiếm và giao diện liên kết kế hoạch. Kiểm tra phân quyền Admin/Analyst, kế hoạch thuộc người khác, liên kết trùng, CiviCRM gián đoạn và giữ nguyên snapshot lịch sử.
+1. Dựng CiviCRM thử nghiệm riêng và xác nhận phiên bản, URL HTTPS, AuthX, tài khoản dịch vụ, entity/field, quyền, dữ liệu mẫu và chính sách dữ liệu.
+2. Điền cấu hình cục bộ, chạy migration và kiểm tra kết nối, quyền bị từ chối, timeout, phân trang, tổ chức ngừng hoạt động và phản hồi thiếu trường.
+3. Kiểm tra phân quyền Admin/Analyst, kế hoạch thuộc người khác, liên kết trùng, CiviCRM gián đoạn và giữ nguyên snapshot lịch sử.
 4. Chỉ sau khi có duyệt nghiệp vụ mới triển khai Activity ghi từ CafeFlow, với xác nhận người dùng, chống trùng, audit và đối soát khi kết quả request không rõ.
-5. Chạy thử trên dữ liệu giả lập; lưu minh chứng chạy và danh sách lỗi đã biết. Cập nhật trạng thái README sau khi có bằng chứng môi trường, không ghi đặc tả này là đã triển khai.
+5. Chạy thử trên dữ liệu giả lập; lưu minh chứng chạy và danh sách lỗi đã biết. Chưa có CiviCRM server để kiểm chứng kết nối trong môi trường này.
 
 ## 8. Quyết định còn cần nhóm chốt
 
