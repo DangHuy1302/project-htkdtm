@@ -2,6 +2,10 @@
 
 Đặc tả này là đề xuất để năm thành viên ghép phần việc trên nhánh tích hợp `nhom08-65httt`. Route và schema của luồng ICO ở mục “Đang triển khai” có mã đi kèm. Những hợp đồng nghiệp vụ bên dưới cần Hiếu, Huy và Hiệp chốt trước khi Minh và Trang tích hợp.
 
+## Đề xuất mở rộng CiviCRM ngoài MVP
+
+CafeFlow có thể liên kết kế hoạch thu mua với hồ sơ tổ chức/nhà cung cấp trong CiviCRM. Ở giai đoạn đầu, CiviCRM là nguồn chuẩn cho thông tin đối tác; CafeFlow chỉ tra cứu và lưu tham chiếu tối thiểu, không sao chép thông tin cá nhân, không đưa dữ liệu CRM vào BI và không tự tạo đơn hàng. Đặc tả phạm vi, quyền, API, bảo mật và tiêu chí chấp nhận nằm trong [đề xuất tích hợp CiviCRM](tich-hop-civicrm.md). Đây là thiết kế chưa triển khai, nằm ngoài MVP.
+
 ## Cấu trúc và hợp đồng bàn giao
 
 - `src/backend/cafeflow/` giữ cấu hình một tiến trình Django, Wagtail và DRF. App `market` giữ giá, nguồn, collector và màn hình giá. Django template ở `templates/` của app sở hữu màn hình.

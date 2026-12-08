@@ -196,7 +196,7 @@ Bối cảnh cơ sở rang xay được dùng để thiết kế bài tập; nh�
 | AI | Trích sự kiện/chủ đề và tạo bản tin có bằng chứng, có kiểm tra đầu ra |
 | Môi trường | Django/Wagtail, Superset, n8n, PostgreSQL và Docker Compose |
 
-Không thuộc MVP: POS, giỏ hàng, luật gợi ý combo, tự động đặt lệnh mua hoặc hệ thống ERP/CRM đầy đủ. Dự báo, chatbot và MCP chỉ là mở rộng có điều kiện; chưa ghi nhận đã triển khai.
+Không thuộc MVP: POS, giỏ hàng, luật gợi ý combo, tự động đặt lệnh mua hoặc hệ thống ERP/CRM đầy đủ. Đề xuất tích hợp CiviCRM để quản lý quan hệ nhà cung cấp được mô tả riêng tại [đặc tả tích hợp CiviCRM](docs/tich-hop-civicrm.md); chưa có mã tích hợp hoặc triển khai. Dự báo, chatbot và MCP là mở rộng có điều kiện.
 
 ## 5. Nguồn dữ liệu dự kiến và giới hạn
 
@@ -242,6 +242,7 @@ Các đường dẫn dưới đây đều tính từ thư mục nhóm `nhom08-65
 - [Danh sách và phân công nhóm](danhsachnhom.md)
 - [Đề cương CafeFlow Market BI](docs/De_cuong_CafeFlow_Market_BI_Nhom8.docx)
 - [Kế hoạch triển khai, schema và hợp đồng API](docs/ke-hoach-trien-khai.md)
+- [Đề xuất tích hợp CiviCRM](docs/tich-hop-civicrm.md)
 - [Hợp đồng API kế hoạch thu mua và snapshot](docs/hop-dong-api-thu-mua.md)
 - [Hợp đồng API đọc tin thị trường](docs/hop-dong-api-tin-thi-truong.md)
 - [Tích hợp lưu sự kiện cảnh báo](docs/tich-hop-luu-canh-bao.md)
