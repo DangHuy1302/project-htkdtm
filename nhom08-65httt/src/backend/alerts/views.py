@@ -12,9 +12,9 @@ from rest_framework.views import exception_handler
 
 from accounts.roles import ADMIN_GROUP, ANALYST_GROUP
 
-from .models import AlertActionKind, AlertEvent
+from .models import AlertActionKind, AlertActionLog, AlertEvent
 from .serializers import (
-    MAX_ID, ActionLogSerializer, AlertDetailSerializer, AlertFilters, AlertSerializer,
+    MAX_ID, ActionLogSerializer, AlertDetailSerializer, AlertFilters, AlertHistorySerializer, AlertSerializer,
     AlertAssigneeFilters, AlertAssigneeSerializer, AssignmentRequest, TransitionRequest,
 )
 from .workflow import AlertActionError, apply_locked_action, eligible_assignees
@@ -95,6 +95,18 @@ class AlertList(generics.ListAPIView, AlertAPIView):
         return self.visible_alerts().filter(**criteria).select_related("rule", "scenario", "assignment__assignee")
 
 
+class AlertHistoryList(generics.ListAPIView, AlertAPIView):
+    serializer_class = AlertHistorySerializer
+
+    def get_queryset(self):
+        visible_alerts = self.visible_alerts()
+        return (
+            AlertActionLog.objects.filter(alert__in=visible_alerts)
+            .select_related("alert", "actor", "from_assignee", "to_assignee")
+            .order_by("-created_at", "-pk")
+        )
+
+
 class AlertAssigneeList(generics.ListAPIView, AlertAPIView):
     permission_classes = [AlertAdminAccess]
     serializer_class = AlertAssigneeSerializer
@@ -146,7 +158,7 @@ class AlertActions(generics.ListAPIView, AlertActionView):
     action_kind = AlertActionKind.TRANSITION
 
     def get_queryset(self):
-        return self.get_alert().action_logs.all()
+        return self.get_alert().action_logs.select_related("actor", "from_assignee", "to_assignee")
 
 
 class AlertAssignmentView(AlertActionView):

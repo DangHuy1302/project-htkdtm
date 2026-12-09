@@ -58,12 +58,36 @@ class AlertDetailSerializer(AlertSerializer):
         fields = (*AlertSerializer.Meta.fields, "evidence")
 
 
+class AlertHistoryUserSerializer(serializers.Serializer):
+    id = serializers.IntegerField(read_only=True)
+    username = serializers.CharField(source="get_username", read_only=True)
+
+
 class ActionLogSerializer(serializers.ModelSerializer):
+    actor = AlertHistoryUserSerializer(read_only=True)
+    from_assignee = AlertHistoryUserSerializer(read_only=True, allow_null=True)
+    to_assignee = AlertHistoryUserSerializer(read_only=True, allow_null=True)
+
     class Meta:
         model = AlertActionLog
         fields = (
-            "id", "actor_id", "kind", "request_id", "from_status", "to_status",
-            "from_assignee_id", "to_assignee_id", "note", "alert_version", "created_at",
+            "id", "actor_id", "actor", "kind", "request_id", "from_status", "to_status",
+            "from_assignee_id", "from_assignee", "to_assignee_id", "to_assignee",
+            "note", "alert_version", "created_at",
+        )
+
+
+class AlertHistorySerializer(serializers.ModelSerializer):
+    alert_id = serializers.IntegerField(read_only=True)
+    actor = AlertHistoryUserSerializer(read_only=True)
+    from_assignee = AlertHistoryUserSerializer(read_only=True, allow_null=True)
+    to_assignee = AlertHistoryUserSerializer(read_only=True, allow_null=True)
+
+    class Meta:
+        model = AlertActionLog
+        fields = (
+            "id", "alert_id", "actor", "kind", "from_status", "to_status",
+            "from_assignee", "to_assignee", "note", "alert_version", "created_at",
         )
 
 
