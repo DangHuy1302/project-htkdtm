@@ -47,7 +47,7 @@ if (-not (Test-Path -LiteralPath .env)) {
 }
 ```
 
-*(Nếu đã có `.env` từ các mốc trước, bổ sung biến còn thiếu theo `.env.example`, gồm `CIVICRM_DB_ROOT_PASSWORD` và `CIVICRM_DB_PASSWORD`. Compose cần cả `SUPERSET_SECRET_KEY` và `SUPERSET_META_PASSWORD` dù bạn chỉ khởi động CiviCRM. Giữ nguyên mật khẩu của database và volume đang dùng.)*
+*(Nếu đã có `.env` từ các mốc trước, giữ nguyên các mật khẩu hiện có. Khi chỉ khởi động Django/PostgreSQL, bạn không cần mật khẩu CiviCRM hay Superset. Bổ sung `CIVICRM_DB_ROOT_PASSWORD` và `CIVICRM_DB_PASSWORD` trước khi bật profile CiviCRM; Superset tự kiểm tra `SUPERSET_SECRET_KEY` và `SUPERSET_META_PASSWORD` khi dịch vụ Superset được khởi động.)*
 
 ### Dựng máy chủ và bật liên kết CiviCRM (giai đoạn 1)
 
@@ -73,7 +73,7 @@ docker compose -p cafeflow-demo exec -T web python manage.py test accounts --noi
 - Mở Tổng quan tại `/`, bảng giá tại `/market/`, tỷ giá tại `/market/exchange-rates/`, tính nhanh tại `/procurement/`, kế hoạch đã lưu tại `/procurement/plans/` và quản trị tại `/cms/`. API đọc dữ liệu là `GET /api/v1/prices/` và `GET /api/v1/exchange-rates/`.
 - Thu thập một tháng bằng `collect_ico --month YYYY-MM`; nạp ba tháng liền kề bằng `collect_ico --months 3`. Tháng hiện tại dùng PDF `I-CIP.pdf`, tháng trước dùng URL archive; tháng tương lai bị từ chối. URL archive tháng 11/2026 trả HTTP 404, trong khi PDF hiện hành trả 200. Dùng thêm `collect_vcb` để nạp tỷ giá.
 - VCB XML lưu bản gốc và từng loại tỷ giá trong `dw_fx_observation`. API hỗ trợ lọc `currency`, `rate_type`. Kiểm tra `unchanged_rates` khi nạp lặp cùng mẫu. Tệp SQL chống trùng nằm trong [kiem-tra-vcb.sql](src/database/kiem-tra-vcb.sql).
-- Compose khai báo 6 dịch vụ chạy thường trực (`db`, `civicrm-db`, `civicrm` ở cổng `8760`, `web`, `n8n` ở cổng `5678` và `superset` ở cổng `8088`) cùng one-shot `superset-db-init`.
+- Compose mặc định chạy `db`, `web`, `n8n` và Superset. CiviCRM và MariaDB của nó ở profile riêng, chỉ khởi động bằng `--profile civicrm`; các dịch vụ CiviCRM và Superset không phải dependency của Django.
 
 ### Cập nhật backend thu mua sau khi lấy code mới (CF-003E–F)
 
@@ -148,7 +148,7 @@ Workflow ICO, endpoint nội bộ và retry đã vào nhánh nhóm. Hồ sơ TH5
 
 ### Khởi tạo và bàn giao Apache Superset (BI)
 
-CF-SYNC-004 kiểm tra cấu hình Compose và thực thi sáu view cùng quyền BI trên PostgreSQL test riêng. DDL hiện bổ sung thêm hai view cho TT04/CL02/CL03; cần chạy lại `reporting-views-bi.sql` và `setup-bi-readonly.sql` bên dưới để áp dụng chúng trên DB. Superset 4.1.2 hoạt động theo báo cáo của Hiếu. Chưa xác minh độc lập môi trường đó hoặc quyền truy cập của Trang. Compose yêu cầu `SUPERSET_SECRET_KEY` và `SUPERSET_META_PASSWORD` khi đọc cấu hình, kể cả khi chỉ chọn `db web`.
+CF-SYNC-004 kiểm tra cấu hình Compose và thực thi sáu view cùng quyền BI trên PostgreSQL test riêng. DDL hiện bổ sung thêm hai view cho TT04/CL02/CL03; cần chạy lại `reporting-views-bi.sql` và `setup-bi-readonly.sql` bên dưới để áp dụng chúng trên DB. Superset 4.1.2 hoạt động theo báo cáo của Hiếu. Chưa xác minh độc lập môi trường đó hoặc quyền truy cập của Trang. Khi chỉ chọn `db web`, không cần cấu hình biến Superset; nếu bật Superset mà thiếu `SUPERSET_SECRET_KEY` hoặc `SUPERSET_META_PASSWORD`, bước khởi tạo sẽ báo rõ biến còn thiếu.
 
 - **Yêu cầu môi trường:** Docker Desktop (Linux containers), cổng `8088` còn trống (hoặc đổi `SUPERSET_PORT` trong `.env`), đã khai báo đủ `SUPERSET_SECRET_KEY`, `SUPERSET_META_PASSWORD`, `SUPERSET_ADMIN_USERNAME`, `SUPERSET_ADMIN_PASSWORD`, `SUPERSET_BI_DB_PASSWORD` và tài khoản dựng dashboard `SUPERSET_ANALYST_*` trong `.env` cục bộ (không commit `.env`).
 - **Khởi động & khởi tạo metadata/tài khoản:**

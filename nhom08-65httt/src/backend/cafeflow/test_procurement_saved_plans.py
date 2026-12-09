@@ -3,10 +3,11 @@ from decimal import Decimal
 from unittest.mock import patch
 
 from django.db import IntegrityError, transaction
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from accounts.roles import ADMIN_GROUP, ANALYST_GROUP
+from crm_integration.models import CivicrmOrganization
 from procurement.models import PurchasePlan, ScenarioSnapshot
 from procurement.tests import PLAN, REFERENCE_AT, make_user, market_observations
 
@@ -87,6 +88,70 @@ class SavedProcurementPageTests(TestCase):
         self.assertEqual(row.snapshot, original)
         with self.assertRaises(IntegrityError), transaction.atomic():
             ScenarioSnapshot.objects.filter(pk=row.pk).update(snapshot={})
+
+    @override_settings(
+        CAFEFLOW_CIVICRM_ENABLED=False,
+        CIVICRM_API_BASE_URL="http://civicrm",
+        CIVICRM_API_TOKEN="",
+    )
+    @patch("crm_integration.client.requests.get")
+    def test_plan_create_works_with_civicrm_disabled(self, civicrm_request):
+        create_url = reverse("procurement-plan-create")
+        self.assertNotContains(self.client.get(create_url), "civicrm-picker")
+
+        response = self.client.post(create_url, PLAN)
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(PurchasePlan.objects.filter(name=PLAN["name"], civicrm_organization__isnull=True).exists())
+        civicrm_request.assert_not_called()
+
+    @override_settings(
+        CAFEFLOW_CIVICRM_ENABLED=False,
+        CIVICRM_API_BASE_URL="http://civicrm",
+        CIVICRM_API_TOKEN="",
+    )
+    @patch("crm_integration.client.requests.get")
+    def test_existing_vendor_link_and_plan_edit_work_offline(self, civicrm_request):
+        organization = CivicrmOrganization.objects.create(
+            civicrm_contact_id=42,
+            display_name="Offline Supplier",
+        )
+        plan = PurchasePlan.objects.create(
+            owner=self.owner,
+            civicrm_organization=organization,
+            **PLAN,
+        )
+        detail_url = reverse("procurement-plan-detail", args=[plan.pk])
+        edit_url = reverse("procurement-plan-edit", args=[plan.pk])
+
+        self.assertContains(self.client.get(detail_url), "Offline Supplier")
+        self.assertNotContains(self.client.get(edit_url), "civicrm-picker")
+        response = self.client.post(
+            edit_url,
+            PLAN | {"name": "Offline edit works", "expected_plan_version": plan.plan_version},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        plan.refresh_from_db()
+        self.assertEqual(plan.name, "Offline edit works")
+        self.assertEqual(plan.civicrm_organization_id, organization.pk)
+        civicrm_request.assert_not_called()
+
+    @override_settings(
+        CAFEFLOW_CIVICRM_ENABLED=True,
+        CIVICRM_API_BASE_URL="http://civicrm",
+        CIVICRM_API_TOKEN="test-token",
+    )
+    @patch("crm_integration.client.requests.get")
+    def test_plan_create_without_vendor_does_not_depend_on_civicrm_availability(self, civicrm_request):
+        create_url = reverse("procurement-plan-create")
+        self.assertContains(self.client.get(create_url), "civicrm-picker")
+
+        response = self.client.post(create_url, PLAN)
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(PurchasePlan.objects.filter(name=PLAN["name"], civicrm_organization__isnull=True).exists())
+        civicrm_request.assert_not_called()
 
     def test_scope_for_owner_admin_and_outsider(self):
         plan = self.create_plan()
