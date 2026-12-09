@@ -136,3 +136,88 @@
         gap: 0.5rem;
     }
 }
+
+@media (max-width: 767px) {
+    .news-list-table-scroll {
+        width: 100%;
+        min-width: 0;
+        overflow: visible;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .news-list-table {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        border-collapse: separate;
+    }
+
+    .news-list-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        clip-path: inset(50%);
+    }
+
+    .news-list-table tbody {
+        display: grid;
+        width: 100%;
+        min-width: 0;
+        gap: .75rem;
+    }
+
+    .news-list-table tbody tr {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        min-width: 0;
+        padding: .5rem .875rem;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        background: #fff;
+    }
+
+    .news-list-table tbody td {
+        display: grid;
+        grid-template-columns: minmax(7rem, .65fr) minmax(0, 1.35fr);
+        width: 100%;
+        box-sizing: border-box;
+        gap: .5rem .75rem;
+        min-width: 0;
+        padding: .65rem 0;
+        border-bottom: 1px solid #e5e7eb;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .news-list-table tbody td::before {
+        content: attr(data-label);
+        color: #6b7280;
+        font-weight: 650;
+    }
+
+    .news-list-table tbody td:last-child {
+        border-bottom: 0;
+    }
+
+    .news-list-table .news-list-title a {
+        display: block;
+        min-width: 0;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+
+    .news-list-table .status {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}

@@ -111,6 +111,25 @@ a.nav-item[aria-current="page"] {
   font-weight: 650;
 }
 
+.nav-logout-form { margin: 0; }
+.nav-logout-button {
+  width: 100%;
+  border: 0;
+  border-radius: .5rem;
+  appearance: none;
+  background-color: var(--sidebar);
+  color: var(--sidebar-text);
+  font-family: inherit;
+  font-size: .875rem;
+  text-align: left;
+  cursor: pointer;
+}
+.nav-logout-button:hover { background-color: #243e33; }
+.nav-logout-button:focus-visible {
+  outline: 2px solid #b5cfa8;
+  outline-offset: 2px;
+}
+
 .nav-item--pending { color: var(--sidebar-muted); }
 .nav-item small {
   flex-shrink: 0;

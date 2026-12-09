@@ -50,6 +50,17 @@ class NewsPagesTests(TestCase):
         self.assertContains(detail, "27/11/2026 01:00")
         self.assertContains(detail, "27/11/2026 08:00")
 
+    def test_news_list_mobile_card_labels_keep_detail_link_and_long_title(self):
+        title = "Giá cà phê và triển vọng thị trường " * 8
+        article = self.article("https://giacaphe.com/mobile-layout/", title=title)
+
+        response = self.client.get(reverse("news-list"))
+
+        self.assertContains(response, reverse("news-detail", args=[article.pk]))
+        self.assertContains(response, title)
+        for label in ("Tiêu đề", "Nguồn", "Ngày đăng", "Chủ đề", "Chất lượng dữ liệu", "Phân tích AI"):
+            self.assertContains(response, f'data-label="{label}"')
+
     def test_safe_web_urls_render_with_protected_target(self):
         for url, source in (
             ("https://giacaphe.com/fixture/?a=1&b=2", self.giacaphe),

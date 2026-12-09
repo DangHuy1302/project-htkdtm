@@ -118,31 +118,31 @@
 
     {% elif news_items %}
 
-        <div class="card table-scroll">
-            <table class="data-table">
+        <div class="card table-scroll news-list-table-scroll">
+            <table class="data-table news-list-table">
                 <thead>
                     <tr>
-                        <th>Tiêu đề</th>
-                        <th>Nguồn</th>
-                        <th>Ngày đăng</th>
-                        <th>Chủ đề</th>
-                        <th>Chất lượng dữ liệu</th>
-                        <th>Phân tích AI</th>
+                        <th scope="col">Tiêu đề</th>
+                        <th scope="col">Nguồn</th>
+                        <th scope="col">Ngày đăng</th>
+                        <th scope="col">Chủ đề</th>
+                        <th scope="col">Chất lượng dữ liệu</th>
+                        <th scope="col">Phân tích AI</th>
                     </tr>
                 </thead>
 
                 <tbody>
                     {% for news in news_items %}
                     <tr>
-                        <td>
+                        <td data-label="Tiêu đề" class="news-list-title">
                             <a href="{% url 'news-detail' news.id %}">
                                 {{ news.title }}
                             </a>
                         </td>
 
-                        <td>{{ news.source.name }}</td>
+                        <td data-label="Nguồn">{{ news.source.name }}</td>
 
-                        <td>
+                        <td data-label="Ngày đăng">
                             {% if news.published_at %}
                                 {{ news.published_at|date:"d/m/Y" }}
                             {% else %}
@@ -150,7 +150,7 @@
                             {% endif %}
                         </td>
 
-                        <td>
+                        <td data-label="Chủ đề">
                             {% if news.topic %}
                                 <span class="status">{{ news.topic }}</span>
                             {% else %}
@@ -158,10 +158,10 @@
                             {% endif %}
                         </td>
 
-                        <td>
+                        <td data-label="Chất lượng dữ liệu">
                             {{ news.get_quality_status_display }}
                         </td>
-                        <td>Chưa phân tích AI</td>
+                        <td data-label="Phân tích AI">Chưa phân tích AI</td>
                     </tr>
                     {% endfor %}
                 </tbody>

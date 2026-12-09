@@ -1,5 +1,6 @@
 
-from django.contrib.auth.views import LoginView
+from django.conf import settings
+from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import include, path, reverse_lazy
 from wagtail.admin import urls as wagtailadmin_urls
 
@@ -8,6 +9,7 @@ from cafeflow.bi_navigation import bi_home
 from cafeflow.brief_views import BriefDetailAPI, BriefListAPI, brief_detail, brief_list
 from cafeflow.news_api import NewsDetail, NewsList
 from cafeflow.procurement_views import procurement_page
+from cafeflow.preview_views import alerts_page, alert_detail_page, alert_history_page
 from cafeflow.views import news_detail, news_list, overview
 from market.collection_run_api import CollectionRunDetail, CollectionRunList
 from market.internal_views import InternalIcoCollectView
@@ -32,6 +34,9 @@ urlpatterns = [
     path("briefs/login/", LoginView.as_view(template_name="cafeflow/brief_access.html",
                                             next_page=reverse_lazy("brief-list")), name="brief-login"),
     path("briefs/<int:pk>/", brief_detail, name="brief-detail"),
+    path("alerts/", alerts_page, name="alerts-page"),
+    path("alerts/<int:alert_id>/", alert_detail_page, name="alert-detail-page"),
+    path("alerts/history/", alert_history_page, name="alert-history-page"),
     path("procurement/", procurement_page, name="procurement-page"),
     path("procurement/plans/", plans.plan_list, name="procurement-plan-list"),
     path("procurement/plans/new/", plans.plan_create, name="procurement-plan-create"),
@@ -60,3 +65,6 @@ urlpatterns = [
     path("api/v1/internal/collectors/ico/", InternalIcoCollectView.as_view(), name="internal-collect-ico"),
     path("cms/", include(wagtailadmin_urls)),
 ]
+
+if settings.DEBUG:
+    urlpatterns += [path("__preview/", include("cafeflow.preview_urls"))]
