@@ -4,7 +4,8 @@ Phạm vi là các bảng miền nghiệp vụ do Django app `market` tạo tron
 
 ## Quy ước chung
 
-- ID và khóa ngoại dùng `BIGINT`; thời điểm của Django `DateTimeField` dùng `TIMESTAMPTZ`; ngày hiệu lực giá ICO dùng `DATE`.
+- ID và docker compose -p cafeflow-demo up -d --build web
+docker compose -p cafeflow-demo exec -T web python manage.py migrate --checkkhóa ngoại dùng `BIGINT`; thời điểm của Django `DateTimeField` dùng `TIMESTAMPTZ`; ngày hiệu lực giá ICO dùng `DATE`.
 - Các giá trị tiền/tỷ giá dùng `NUMERIC(14,4)`. Dữ liệu phải dương; không cộng hoặc so trực tiếp giữa các dòng khác đơn vị/loại giá.
 - Thời điểm hiển thị nghiệp vụ dùng `Asia/Ho_Chi_Minh`. Trong SQL, `CURRENT_TIMESTAMP` là thời điểm có timezone của PostgreSQL session.
 - `effective_date`/`effective_at` là lúc dữ liệu có hiệu lực tại nguồn; `collected_at` là lúc collector nhận dữ liệu. Hai mốc này không thay thế cho nhau.
