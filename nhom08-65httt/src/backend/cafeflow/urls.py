@@ -57,6 +57,7 @@ urlpatterns = [
     path("api/v1/briefs/", BriefListAPI.as_view(), name="brief-api-list"),
     path("api/v1/briefs/<int:pk>/", BriefDetailAPI.as_view(), name="brief-api-detail"),
     path("api/v1/plans/", include("procurement.urls")),
+    path("api/v1/crm/", include("crm_integration.urls")),
     path("api/v1/alerts/", include("alerts.urls")),
     path("api/v1/prices/", PriceList.as_view(), name="price-list"),
     path("api/v1/exchange-rates/", ExchangeRateList.as_view(), name="exchange-rate-list"),

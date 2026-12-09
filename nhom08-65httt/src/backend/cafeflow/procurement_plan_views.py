@@ -2,8 +2,8 @@ from decimal import Decimal
 from functools import wraps
 
 from django.contrib.auth.decorators import login_required
-from django.core.paginator import Paginator
 from django.db import transaction
+from django.core.paginator import Paginator
 from django.db.models import Count
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -12,6 +12,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
 from accounts.roles import ADMIN_GROUP, ANALYST_GROUP
+from crm_integration.models import store_organization
 from market.models import ExchangeRateObservation
 from procurement.models import PurchasePlan
 from procurement.services import PlanVersionConflict, create_scenario, require_plan_version
@@ -38,6 +39,19 @@ _SCENARIO_ERRORS = {
 }
 
 
+def _apply_civicrm_organization(form, plan):
+    if not form.civicrm_enabled:
+        return
+    contact = form.cleaned_data.get("civicrm_organization_id")
+    if contact is None:
+        plan.civicrm_organization = None
+        return
+    current = plan.civicrm_organization
+    if current and current.civicrm_contact_id == contact["id"]:
+        return
+    plan.civicrm_organization = store_organization(contact)
+
+
 def plan_access(view):
     """Use the same Admin/Analyst and owner scope as the plans API."""
     @never_cache
@@ -59,7 +73,7 @@ def plan_access(view):
 @plan_access
 @require_safe
 def plan_list(request, *, plans):
-    rows = plans.select_related("owner").annotate(snapshot_count=Count("scenarios")).order_by("-pk")
+    rows = plans.select_related("owner", "civicrm_organization").annotate(snapshot_count=Count("scenarios")).order_by("-pk")
     page = Paginator(rows, _PAGE_SIZE).get_page(request.GET.get("page"))
     return render(request, "cafeflow/procurement_plan_list.html", {"page": page})
 
@@ -67,7 +81,7 @@ def plan_list(request, *, plans):
 @plan_access
 @require_safe
 def plan_detail(request, pk, *, plans):
-    plan = get_object_or_404(plans.select_related("owner"), pk=pk)
+    plan = get_object_or_404(plans.select_related("owner", "civicrm_organization"), pk=pk)
     page = Paginator(plan.scenarios.all(), _PAGE_SIZE).get_page(request.GET.get("page"))
     return render(request, "cafeflow/procurement_plan_detail.html", {"plan": plan, "page": page})
 
@@ -77,9 +91,11 @@ def plan_detail(request, pk, *, plans):
 def plan_create(request, *, plans):
     form = PurchasePlanForm(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
-        plan = form.save(commit=False)
-        plan.owner = request.user
-        plan.save()
+        with transaction.atomic():
+            plan = form.save(commit=False)
+            plan.owner = request.user
+            _apply_civicrm_organization(form, plan)
+            plan.save()
         return redirect("procurement-plan-detail", pk=plan.pk)
     return render(
         request, "cafeflow/procurement_plan_form.html", {"form": form},
@@ -91,7 +107,7 @@ def plan_create(request, *, plans):
 @require_http_methods(["GET", "POST"])
 def plan_edit(request, pk, *, plans):
     if request.method == "GET":
-        plan = get_object_or_404(plans, pk=pk)
+        plan = get_object_or_404(plans.select_related("civicrm_organization"), pk=pk)
         form = PurchasePlanEditForm(instance=plan, initial={"expected_plan_version": plan.plan_version})
         return render(request, "cafeflow/procurement_plan_form.html", {"form": form, "plan": plan})
 
@@ -107,7 +123,9 @@ def plan_edit(request, pk, *, plans):
                 status = 409
             else:
                 plan.plan_version += 1
-                form.save()
+                plan = form.save(commit=False)
+                _apply_civicrm_organization(form, plan)
+                plan.save()
                 return redirect("procurement-plan-detail", pk=plan.pk)
     return render(request, "cafeflow/procurement_plan_form.html", {"plan": plan, "form": form}, status=status)
 

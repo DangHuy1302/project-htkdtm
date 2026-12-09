@@ -4,6 +4,13 @@ from django.db import models
 
 class PurchasePlan(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    civicrm_organization = models.ForeignKey(
+        "crm_integration.CivicrmOrganization",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="purchase_plans",
+    )
     name = models.CharField(max_length=160)
     commodity = models.SlugField(max_length=40)
     planned_for = models.DateField()

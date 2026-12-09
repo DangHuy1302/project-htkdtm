@@ -69,6 +69,30 @@
 .procurement .procurement-records h2 { overflow-wrap: anywhere; }
 .procurement .procurement-editor { max-width: 40rem; }
 .procurement .procurement-history-item + .procurement-history-item { padding-top: .75rem; border-top: 1px solid var(--line); }
+.procurement .civicrm-picker { display: grid; gap: .45rem; }
+.procurement .civicrm-picker input[type="search"] {
+  width: 100%;
+  padding: .625rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.procurement .civicrm-results { display: grid; gap: .3rem; margin: 0; padding: 0; list-style: none; }
+.procurement .civicrm-results button {
+  width: 100%;
+  padding: .6rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: .45rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.procurement .civicrm-results button:hover,
+.procurement .civicrm-results button:focus-visible { border-color: var(--accent); outline: 2px solid var(--accent-soft); }
 
 @media (min-width: 800px) {
   .procurement-workspace > .procurement-records { grid-template-columns: repeat(2, minmax(0, 1fr)); }

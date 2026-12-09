@@ -9,6 +9,7 @@ Nhóm: `nhom08-65httt`
 Mốc chốt ngày 04/12/2026 là `620fefc`, **319/319 test backend** trên PostgreSQL test riêng. Roadmap cá nhân Huy có **32/42 mốc hoàn thành, 4 triển khai một phần và 6 chưa triển khai**.
 
 - **Thu mua** — `/procurement/plans/` có danh sách, tạo/sửa kế hoạch và lịch sử snapshot bất biến theo quyền. `/procurement/` giữ phép tính nhanh. [Hợp đồng API](docs/hop-dong-api-thu-mua.md)
+- **CiviCRM (giai đoạn 1)** — Compose có máy chủ CiviCRM Standalone và MariaDB riêng, giao diện chỉ mở ở `127.0.0.1:8760`. Tích hợp CafeFlow đọc APIv4 để tìm/gắn tổ chức; cần cài lần đầu và cấu hình AuthX/API key theo [hướng dẫn](docs/tich-hop-civicrm.md). Chưa xác nhận kết nối end-to-end.
 - **Cảnh báo** — CF-008E–F tích hợp sáu loại, evidence và dedup PostgreSQL. API hỗ trợ giao việc, xử lý và audit. Chưa mở UI xử lý, bật n8n tích hợp hoặc tự tái kích hoạt cùng khóa. [Điểm tích hợp](docs/tich-hop-luu-canh-bao.md)
 - **Tin và AI** — `/news/` và API Tin dùng quyền Admin/Analyst/superuser. Web Tin chỉ hiển thị metadata và liên kết nguồn an toàn. Pipeline AI đã lưu kết quả và kiểm tra chống trùng trên PostgreSQL test. Còn quyền nội dung, model vận hành và đánh giá độc lập. [Hợp đồng Tin](docs/hop-dong-api-tin-thi-truong.md) · [Đặc tả AI](docs/dac-ta-ai-phan-tich-tin.md)
 - **Bản tin và BI** — `/briefs/` và `/api/v1/briefs/` đọc bản nháp ngày/tuần đã lưu trên môi trường có migration tương ứng. `/bi/` dùng URL dashboard do môi trường cấu hình. Khi chưa bàn giao URL, trang báo chưa có liên kết. [Đặc tả bản tin](docs/dac-ta-ban-tin-thi-truong.md) · [Điều hướng BI](docs/dieu-huong-bi.md)
@@ -16,7 +17,7 @@ Mốc chốt ngày 04/12/2026 là `620fefc`, **319/319 test backend** trên Post
 
 Ngày 29/11, CSDL Compose cục bộ được bổ sung ICO tháng 9–11/2026: 63 ngày có giá, 315 quan sát qua 5 chuỗi, không có dòng bị loại. Lệnh `collect_ico --months 3` lấy hai PDF lưu trữ và PDF hiện hành, đồng thời báo số ngày hợp lệ từng tháng. Chi tiết nằm trong [biên bản kiểm chứng ICO](docs/kiem-chung-ico.md).
 
-## Chạy luồng ICO trên Windows
+## Chuẩn bị và chạy Compose trên Windows
 
 Mở Docker Desktop ở chế độ Linux containers nếu dựng Compose. Từ thư mục gốc repository, dùng PowerShell để chuẩn bị `.env` cục bộ. Giữ thông tin đăng nhập đã dùng khi tiếp tục với volume hiện có.
 
@@ -29,6 +30,8 @@ if (-not (Test-Path -LiteralPath .env)) {
     $supersetSecret = [Guid]::NewGuid().ToString('N') + [Guid]::NewGuid().ToString('N')
     $supersetMetaPass = [Guid]::NewGuid().ToString('N')
     $supersetBiPass = [Guid]::NewGuid().ToString('N')
+    $civicrmDbRootPass = [Guid]::NewGuid().ToString('N')
+    $civicrmDbPass = [Guid]::NewGuid().ToString('N')
     (Get-Content -LiteralPath .env.example) |
         ForEach-Object {
             $_ -replace '^DJANGO_SECRET_KEY=$', "DJANGO_SECRET_KEY=$cafeSecret" `
@@ -36,13 +39,27 @@ if (-not (Test-Path -LiteralPath .env)) {
                -replace '^N8N_INTERNAL_TOKEN=$', "N8N_INTERNAL_TOKEN=$cafeN8nToken" `
                -replace '^SUPERSET_SECRET_KEY=$', "SUPERSET_SECRET_KEY=$supersetSecret" `
                -replace '^SUPERSET_META_PASSWORD=$', "SUPERSET_META_PASSWORD=$supersetMetaPass" `
-               -replace '^SUPERSET_BI_DB_PASSWORD=$', "SUPERSET_BI_DB_PASSWORD=$supersetBiPass"
+               -replace '^SUPERSET_BI_DB_PASSWORD=$', "SUPERSET_BI_DB_PASSWORD=$supersetBiPass" `
+               -replace '^CIVICRM_DB_ROOT_PASSWORD=$', "CIVICRM_DB_ROOT_PASSWORD=$civicrmDbRootPass" `
+               -replace '^CIVICRM_DB_PASSWORD=$', "CIVICRM_DB_PASSWORD=$civicrmDbPass"
         } |
         Set-Content -LiteralPath .env -Encoding Ascii
 }
 ```
 
-*(Nếu đã có `.env` từ các mốc trước, bổ sung `N8N_PORT=5678`, `N8N_INTERNAL_TOKEN=` và các biến `SUPERSET_*` theo `.env.example` vào `.env` cũ — bắt buộc có `SUPERSET_SECRET_KEY` và `SUPERSET_META_PASSWORD`, giữ nguyên `DJANGO_SECRET_KEY` và `POSTGRES_PASSWORD` của volume hiện tại.)*
+*(Nếu đã có `.env` từ các mốc trước, bổ sung biến còn thiếu theo `.env.example`, gồm `CIVICRM_DB_ROOT_PASSWORD` và `CIVICRM_DB_PASSWORD`. Compose cần cả `SUPERSET_SECRET_KEY` và `SUPERSET_META_PASSWORD` dù bạn chỉ khởi động CiviCRM. Giữ nguyên mật khẩu của database và volume đang dùng.)*
+
+### Dựng máy chủ và bật liên kết CiviCRM (giai đoạn 1)
+
+Trong `nhom08-65httt/src`, điền hai mật khẩu riêng `CIVICRM_DB_ROOT_PASSWORD` và `CIVICRM_DB_PASSWORD` vào `.env`, rồi làm theo [hướng dẫn dựng CiviCRM và cấp khóa API](docs/tich-hop-civicrm.md#7-dựng-và-cấu-hình-máy-chủ-cục-bộ). Các lệnh Compose dưới đây giả sử project tên `cafeflow-demo`; nếu stack của bạn dùng tên khác, giữ nguyên tên đó. Không commit `.env` hoặc gửi API key vào chat.
+
+Mặc định CafeFlow gọi CiviCRM bằng `http://civicrm` trên mạng riêng Docker; trình duyệt mở giao diện CiviCRM tại `http://localhost:8760`. Sau khi cấu hình AuthX, đặt `CAFEFLOW_CIVICRM_ENABLED=1` và API key trong `.env`, rồi chạy lại web:
+
+```powershell
+docker compose -p cafeflow-demo up -d --build web
+```
+
+Khi đăng nhập Admin/Analyst, form tạo/sửa kế hoạch có ô tìm tổ chức. API là `GET /api/v1/crm/organizations/?q=<ten-to-chuc>` và `GET/POST /api/v1/plans/{id}/organization/`. Tắt liên kết bằng `CAFEFLOW_CIVICRM_ENABLED=0`. Giai đoạn này chỉ đọc tổ chức và lưu ID/tên đã chọn; không ghi hoạt động vào CiviCRM.
 
 Quay lại thư mục gốc repository và làm theo [kịch bản dựng web/db](docs/kich-ban-demo.md#1-chuẩn-bị-webdb-bằng-compose-nếu-cần). Quy trình dùng Git snapshot sạch và truyền `.env` ngoài build context; tệp `src/.dockerignore` đã được đặt ở build context `src/`.
 
@@ -56,7 +73,7 @@ docker compose -p cafeflow-demo exec -T web python manage.py test accounts --noi
 - Mở Tổng quan tại `/`, bảng giá tại `/market/`, tỷ giá tại `/market/exchange-rates/`, tính nhanh tại `/procurement/`, kế hoạch đã lưu tại `/procurement/plans/` và quản trị tại `/cms/`. API đọc dữ liệu là `GET /api/v1/prices/` và `GET /api/v1/exchange-rates/`.
 - Thu thập một tháng bằng `collect_ico --month YYYY-MM`; nạp ba tháng liền kề bằng `collect_ico --months 3`. Tháng hiện tại dùng PDF `I-CIP.pdf`, tháng trước dùng URL archive; tháng tương lai bị từ chối. URL archive tháng 11/2026 trả HTTP 404, trong khi PDF hiện hành trả 200. Dùng thêm `collect_vcb` để nạp tỷ giá.
 - VCB XML lưu bản gốc và từng loại tỷ giá trong `dw_fx_observation`. API hỗ trợ lọc `currency`, `rate_type`. Kiểm tra `unchanged_rates` khi nạp lặp cùng mẫu. Tệp SQL chống trùng nằm trong [kiem-tra-vcb.sql](src/database/kiem-tra-vcb.sql).
-- Compose khai báo 4 dịch vụ chạy thường trực (`db`, `web`, `n8n` ở cổng `5678` và `superset` ở cổng `8088`) cùng one-shot `superset-db-init`.
+- Compose khai báo 6 dịch vụ chạy thường trực (`db`, `civicrm-db`, `civicrm` ở cổng `8760`, `web`, `n8n` ở cổng `5678` và `superset` ở cổng `8088`) cùng one-shot `superset-db-init`.
 
 ### Cập nhật backend thu mua sau khi lấy code mới (CF-003E–F)
 
@@ -196,7 +213,7 @@ Bối cảnh cơ sở rang xay được dùng để thiết kế bài tập; nh�
 | AI | Trích sự kiện/chủ đề và tạo bản tin có bằng chứng, có kiểm tra đầu ra |
 | Môi trường | Django/Wagtail, Superset, n8n, PostgreSQL và Docker Compose |
 
-Không thuộc MVP: POS, giỏ hàng, luật gợi ý combo, tự động đặt lệnh mua hoặc hệ thống ERP/CRM đầy đủ. Dự báo, chatbot và MCP chỉ là mở rộng có điều kiện; chưa ghi nhận đã triển khai.
+Không thuộc MVP: POS, giỏ hàng, luật gợi ý combo, tự động đặt lệnh mua hoặc hệ thống ERP/CRM đầy đủ. CiviCRM có dịch vụ thử nghiệm và giai đoạn 1 để liên kết hồ sơ nhà cung cấp; kết nối đầu cuối và giai đoạn 2 vẫn chờ triển khai theo [đặc tả tích hợp](docs/tich-hop-civicrm.md). Dự báo, chatbot và MCP là mở rộng có điều kiện.
 
 ## 5. Nguồn dữ liệu dự kiến và giới hạn
 
@@ -242,6 +259,7 @@ Các đường dẫn dưới đây đều tính từ thư mục nhóm `nhom08-65
 - [Danh sách và phân công nhóm](danhsachnhom.md)
 - [Đề cương CafeFlow Market BI](docs/De_cuong_CafeFlow_Market_BI_Nhom8.docx)
 - [Kế hoạch triển khai, schema và hợp đồng API](docs/ke-hoach-trien-khai.md)
+- [Tích hợp CiviCRM](docs/tich-hop-civicrm.md)
 - [Hợp đồng API kế hoạch thu mua và snapshot](docs/hop-dong-api-thu-mua.md)
 - [Hợp đồng API đọc tin thị trường](docs/hop-dong-api-tin-thi-truong.md)
 - [Tích hợp lưu sự kiện cảnh báo](docs/tich-hop-luu-canh-bao.md)

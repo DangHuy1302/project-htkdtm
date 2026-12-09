@@ -18,6 +18,7 @@
           <dt>Khối lượng</dt><dd>{{ plan.quantity_kg }} kg</dd>
           <dt>Ngân sách</dt><dd>{{ plan.budget_vnd }} VND</dd>
           <dt>Người sở hữu</dt><dd>{{ plan.owner.get_username }}</dd>
+          {% if plan.civicrm_organization %}<dt>Nhà cung cấp</dt><dd>{{ plan.civicrm_organization.display_name }}</dd>{% endif %}
           <dt>Kịch bản</dt><dd>{% if plan.snapshot_count %}{{ plan.snapshot_count }} bản đã lưu{% else %}Chưa lưu kịch bản{% endif %}</dd>
         </dl>
       </li>
