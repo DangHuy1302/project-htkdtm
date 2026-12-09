@@ -52,11 +52,11 @@ def make_snapshot(user):
     )
 
 
-def make_alert(rule=None, *, scenario=None, key="a" * 64):
+def make_alert(rule=None, *, scenario=None, key="a" * 64, priority="high"):
     rule = rule or create_rule()
     return record_alert_event(
         rule=rule, evidence=normalized_evidence(rule, scenario=scenario),
-        priority="high", dedup_key=key, scenario=scenario,
+        priority=priority, dedup_key=key, scenario=scenario,
     )[0]
 
 

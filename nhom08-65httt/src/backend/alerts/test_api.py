@@ -154,8 +154,7 @@ class AlertAPITests(TestCase):
         rule = create_rule(version="list-pagination")
         for index in range(24):
             make_alert(rule=rule, key=f"{index + 10:064x}")
-        low = make_alert(rule=rule, key=f"{50:064x}")
-        type(low).objects.filter(pk=low.pk).update(priority="low")
+        low = make_alert(rule=rule, key=f"{50:064x}", priority="low")
 
         first = self.client.get(self.list_url, {"status": "open", "priority": "high"})
         second = self.client.get(self.list_url, {"status": "open", "priority": "high", "page": 2})
