@@ -16,13 +16,14 @@ services:
       - postgres-data:/var/lib/postgresql/data
 
   civicrm-db:
+    profiles: ["civicrm"]
     image: mariadb:10.11
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${CIVICRM_DB_ROOT_PASSWORD:?Set CIVICRM_DB_ROOT_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${CIVICRM_DB_ROOT_PASSWORD:-}
       MYSQL_DATABASE: ${CIVICRM_DB_NAME:-civicrm}
       MYSQL_USER: ${CIVICRM_DB_USER:-civicrm}
-      MYSQL_PASSWORD: ${CIVICRM_DB_PASSWORD:?Set CIVICRM_DB_PASSWORD in .env}
+      MYSQL_PASSWORD: ${CIVICRM_DB_PASSWORD:-}
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
@@ -33,6 +34,7 @@ services:
       - civicrm-db-data:/var/lib/mysql
 
   civicrm:
+    profiles: ["civicrm"]
     image: civicrm/civicrm:6
     restart: unless-stopped
     environment:
@@ -40,7 +42,7 @@ services:
       CIVICRM_DB_PORT: "3306"
       CIVICRM_DB_NAME: ${CIVICRM_DB_NAME:-civicrm}
       CIVICRM_DB_USER: ${CIVICRM_DB_USER:-civicrm}
-      CIVICRM_DB_PASSWORD: ${CIVICRM_DB_PASSWORD:?Set CIVICRM_DB_PASSWORD in .env}
+      CIVICRM_DB_PASSWORD: ${CIVICRM_DB_PASSWORD:-}
       CIVICRM_UF_BASEURL: http://localhost:${CIVICRM_PORT:-8760}
     depends_on:
       civicrm-db:
@@ -111,7 +113,8 @@ services:
       PGDATABASE: ${POSTGRES_DB:-cafeflow}
       SUPERSET_META_DB: ${SUPERSET_META_DB:-superset_meta}
       SUPERSET_META_USER: ${SUPERSET_META_USER:-superset_meta}
-      SUPERSET_META_PASSWORD: ${SUPERSET_META_PASSWORD:?Set SUPERSET_META_PASSWORD in .env}
+      SUPERSET_META_PASSWORD: ${SUPERSET_META_PASSWORD:-}
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:-}
     depends_on:
       db:
         condition: service_healthy
@@ -119,6 +122,8 @@ services:
       - sh
       - -ec
       - |
+        : "$${SUPERSET_META_PASSWORD:?Set SUPERSET_META_PASSWORD in .env before starting Superset}"
+        : "$${SUPERSET_SECRET_KEY:?Set SUPERSET_SECRET_KEY in .env before starting Superset}"
         psql -v ON_ERROR_STOP=1 -v meta_user="$$SUPERSET_META_USER" -v meta_pass="$$SUPERSET_META_PASSWORD" -v meta_db="$$SUPERSET_META_DB" -v app_db="$$PGDATABASE" -v app_user="$$PGUSER" <<'SQL'
         SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', :'meta_user', :'meta_pass')
         WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'meta_user') \gexec
@@ -135,12 +140,12 @@ services:
       context: ./superset
       dockerfile: Dockerfile
     environment:
-      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:?Set SUPERSET_SECRET_KEY in .env}
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:-}
       SUPERSET_META_HOST: db
       SUPERSET_META_PORT: "5432"
       SUPERSET_META_DB: ${SUPERSET_META_DB:-superset_meta}
       SUPERSET_META_USER: ${SUPERSET_META_USER:-superset_meta}
-      SUPERSET_META_PASSWORD: ${SUPERSET_META_PASSWORD:?Set SUPERSET_META_PASSWORD in .env}
+      SUPERSET_META_PASSWORD: ${SUPERSET_META_PASSWORD:-}
       SUPERSET_ADMIN_USERNAME: ${SUPERSET_ADMIN_USERNAME:-}
       SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:-}
       SUPERSET_ADMIN_EMAIL: ${SUPERSET_ADMIN_EMAIL:-}

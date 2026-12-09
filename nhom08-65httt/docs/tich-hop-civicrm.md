@@ -76,6 +76,16 @@ API tìm kiếm và đọc liên kết có sẵn. POST nhận `expected_plan_ver
 
 ## 7. Dựng và cấu hình máy chủ cục bộ
 
+### Chạy Django/PostgreSQL khi CiviCRM tắt hoặc chưa cài
+
+Đặt `CAFEFLOW_CIVICRM_ENABLED=0` trong `.env`, rồi chạy từ `nhom08-65httt/src`:
+
+```powershell
+docker compose -p cafeflow-demo up -d db web
+```
+
+`web` chỉ phụ thuộc PostgreSQL (`db`); nó không cần CiviCRM, MariaDB của CiviCRM, hoặc mật khẩu Superset. Migration liên kết CiviCRM chỉ tạo bảng/tham chiếu nullable trong PostgreSQL của CafeFlow, không kết nối tới CiviCRM. Khi CRM tắt, ô tìm nhà cung cấp ẩn đi; dữ liệu liên kết đã lưu ở CafeFlow vẫn đọc được.
+
 ### 7.1. Chuẩn bị biến môi trường
 
 Mở PowerShell tại `nhom08-65httt/src`. Giữ nguyên `.env` hiện có; không thay file bằng `.env.example` nếu bạn đang dùng các volume cũ. Thêm hoặc kiểm tra các biến sau:
@@ -92,7 +102,7 @@ CIVICRM_PUBLIC_BASE_URL=http://localhost:8760
 CIVICRM_API_TOKEN=
 ```
 
-Thay hai giá trị mật khẩu bằng chuỗi riêng, không dùng chung với PostgreSQL/Superset. Compose hiện cũng yêu cầu `DJANGO_SECRET_KEY`, `POSTGRES_PASSWORD`, `SUPERSET_SECRET_KEY` và `SUPERSET_META_PASSWORD`; nếu thiếu một biến bắt buộc thì Compose báo lỗi ngay cả khi lệnh chỉ chọn dịch vụ CiviCRM. Đặc biệt, `SUPERSET_META_PASSWORD` phải có giá trị để tránh lỗi interpolate đã gặp trước đó. Nếu đổi `CIVICRM_PORT`, cập nhật cùng cổng trong `CIVICRM_PUBLIC_BASE_URL`.
+Thay hai giá trị mật khẩu bằng chuỗi riêng, không dùng chung với PostgreSQL/Superset. Chúng chỉ cần thiết khi bật profile `civicrm`; để trống hoặc chưa khai báo không cản trở Django/PostgreSQL khởi động. `SUPERSET_META_PASSWORD` và `SUPERSET_SECRET_KEY` cũng được kiểm tra khi khởi động dịch vụ Superset, không còn chặn lệnh chạy riêng `db web`. Nếu đổi `CIVICRM_PORT`, cập nhật cùng cổng trong `CIVICRM_PUBLIC_BASE_URL`.
 
 Nếu cần tạo mật khẩu mới trong PowerShell, chạy `[Guid]::NewGuid().ToString('N')` hai lần và chép mỗi kết quả vào một dòng mật khẩu tương ứng trong `.env`. Không đăng giá trị đó lên Git hoặc gửi qua chat.
 
@@ -101,7 +111,7 @@ Nếu cần tạo mật khẩu mới trong PowerShell, chạy `[Guid]::NewGuid()
 Các lệnh dùng project `cafeflow-demo`, đúng với ví dụ chạy trong README. Nếu database/volume cũ đã thuộc project khác, dùng đúng tên project đó cho cả lệnh CiviCRM lẫn CafeFlow để hai dịch vụ ở cùng mạng Docker.
 
 ```powershell
-docker compose -p cafeflow-demo up -d civicrm-db civicrm
+docker compose -p cafeflow-demo --profile civicrm up -d civicrm-db civicrm
 docker compose -p cafeflow-demo ps civicrm-db civicrm
 ```
 
@@ -116,7 +126,7 @@ docker compose -p cafeflow-demo exec -u www-data `
 
 Mở [http://localhost:8760](http://localhost:8760) và đăng nhập bằng tài khoản vừa tạo. CiviCRM Standalone không cần cài WordPress/Drupal riêng. Dịch vụ chỉ được mở trên máy local. Tệp chính thức của CiviCRM mô tả Compose quick start là môi trường thử nghiệm tối thiểu; không dùng cấu hình này làm máy chủ production nếu chưa bổ sung HTTPS, sao lưu, cập nhật và vận hành phù hợp.
 
-Để dừng tạm mà giữ dữ liệu, dùng `docker compose -p cafeflow-demo stop civicrm civicrm-db`. Dữ liệu CiviCRM ở các volume `civicrm-db-data`, `civicrm-private`, `civicrm-public`, `civicrm-ext`; không xóa volume nếu muốn giữ dữ liệu.
+Để dừng tạm mà giữ dữ liệu, dùng `docker compose -p cafeflow-demo --profile civicrm stop civicrm civicrm-db`. Dữ liệu CiviCRM ở các volume `civicrm-db-data`, `civicrm-private`, `civicrm-public`, `civicrm-ext`; không xóa volume nếu muốn giữ dữ liệu.
 
 ### 7.3. Bật API để CafeFlow đọc tổ chức
 
@@ -127,8 +137,8 @@ Trong giao diện CiviCRM:
 3. Trong cấu hình AuthX, cho phép API key qua header `Authorization` và dùng permission guard để không cần gửi site key. Có thể đặt qua CLI trong container:
 
    ```powershell
-   docker compose -p cafeflow-demo exec -u www-data civicrm cv ev "Civi::settings()->set('authx_guards', ['perm']);"
-   docker compose -p cafeflow-demo exec -u www-data civicrm cv ev "Civi::settings()->set('authx_header_cred', ['api_key']);"
+   docker compose -p cafeflow-demo --profile civicrm exec -u www-data civicrm cv ev "Civi::settings()->set('authx_guards', ['perm']);"
+   docker compose -p cafeflow-demo --profile civicrm exec -u www-data civicrm cv ev "Civi::settings()->set('authx_header_cred', ['api_key']);"
    ```
 
    Cấp quyền đọc Contact cho user dịch vụ, cài extension quản lý **API Key** nếu chưa có, rồi tạo key trên contact tương ứng. CiviCRM kiểm tra cả credential lẫn quyền APIv4.
@@ -147,7 +157,7 @@ CIVICRM_TIMEOUT_SECONDS=8
 Khởi động lại web để nạp biến môi trường; nếu đang dùng project `cafeflow-demo`:
 
 ```powershell
-docker compose -p cafeflow-demo up -d --build web
+docker compose -p cafeflow-demo --profile civicrm up -d --build web
 ```
 
 Đăng nhập CafeFlow bằng Admin/Analyst rồi mở form kế hoạch thu mua để tìm tổ chức. `CIVICRM_API_BASE_URL` là hostname nội bộ Docker để backend gọi API; `CIVICRM_PUBLIC_BASE_URL` là địa chỉ trình duyệt dùng khi bấm mở hồ sơ. Nếu CiviCRM ở máy chủ khác, dùng URL HTTPS của máy đó cho cả hai giá trị.
