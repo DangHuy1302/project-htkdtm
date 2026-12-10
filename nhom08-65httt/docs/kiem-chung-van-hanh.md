@@ -16,12 +16,26 @@ Mã backend đã chạy là `dc5abf3`. PostgreSQL demo dùng container và volum
 
 ### Lỗi phát hiện trong CF-011D
 
-- **FX thiếu raw.** Tạo quan sát FX hợp lệ về giá và kỳ với `run.raw_document = NULL` trên DB cô lập. `GET /api/v1/exchange-rates/?currency=USD&rate_type=sell` trả 500 vì `ExchangeRateSerializer.content_hash` không xử lý quan hệ rỗng. Ca fixture bổ sung raw trả 200. Hiệp xác nhận hợp đồng trước khi sửa, cùng Hiếu chốt cách biểu diễn trường này và thêm test hồi quy cho API. Không thay đổi dữ liệu demo.
+- **FX thiếu raw.** Lượt diễn tập tại `15316ee` tái hiện HTTP 500 khi một quan sát FX có giá và kỳ hợp lệ nhưng `run.raw_document = NULL`. Serializer đọc trực tiếp `run.raw_document.content_hash`, trong khi quan hệ raw cho phép rỗng. Bản sửa giữ nguyên hash có sẵn và trả JSON `null` khi thiếu raw hoặc hash rỗng. Schema và collector giữ nguyên.
+
+### Hồi quy API FX sau bản sửa
+
+Dùng cùng ba quan sát fixture trên một PostgreSQL cô lập để gọi HTTP vào Django trước và sau bản sửa. Trước sửa chạy mã tại `cb8de35`. Giữ nguyên nguồn, kỳ, loại tỷ giá và giá trị, rồi so sánh từng kết quả và danh sách chung.
+
+| Fixture tại `GET /api/v1/exchange-rates/?rate_type=sell` | Trước sửa | Sau sửa |
+| --- | --- | --- |
+| USD có raw và hash | `200`, hash đã lưu | `200`, cùng hash |
+| EUR thiếu tài liệu raw | `500` | `200`, `content_hash: null` |
+| JPY có raw nhưng hash rỗng | `200`, `content_hash: ""` | `200`, `content_hash: null` |
+| Danh sách chứa cả ba quan sát | `500` | `200`, trả đủ ba dòng |
+
+Bản sửa `81b127d` đạt **8/8 test FX** và **369/369 test backend** trên PostgreSQL cô lập. So với 367/367 tại `dc5abf3`, bộ test tăng một ca scorer AI và một ca hồi quy FX. Django system check, `makemigrations --check --dry-run` và `migrate --check` đạt. PostgreSQL demo và volume giữ nguyên.
 
 ## Checklist trước buổi diễn tập
 
 - [ ] Ghi SHA backend, cổng loopback, tên DB, trạng thái container, health check và các migration đã áp dụng. Kiểm tra mount và dung lượng đĩa. Dùng `pg_isready` cùng một truy vấn chỉ đọc để xác nhận DB đích.
 - [ ] Với môi trường diễn tập được duyệt, kiểm tra `docker compose config --quiet db web`, `python manage.py check` và `python manage.py migrate --check`. Lệnh start web mặc định có migrate; chỉ dùng trên DB được phép cập nhật schema.
+- [ ] Hồi quy FX trên DB riêng với đủ ba tình huống raw/hash. Đọc cả kết quả đã lọc và danh sách trộn, kiểm tra `null` chỗ thiếu, nguyên vẹn hash đã lưu và không mất quan sát.
 - [ ] Chuẩn bị tài khoản Admin, Analyst, Analyst được giao và tài khoản ngoài nhóm. Tách tài khoản, DB và dữ liệu diễn tập khỏi demo được bảo toàn; ghi nhãn fixture trên minh chứng.
 - [ ] Chốt nguồn Tin và quyền hiển thị/xử lý, transport và model AI, dashboard Superset và quyền Analyst. Thiếu điều kiện nào thì đánh dấu luồng đó còn mở.
 
@@ -32,7 +46,7 @@ Mã backend đã chạy là `dc5abf3`. PostgreSQL demo dùng container và volum
 | CF-011A / CF-011D | Mở giá thật, đối chiếu ngày/đơn vị và nguồn, kiểm tra lịch sử thu và KPI SQL. Trên DB riêng, lặp một đầu vào và kiểm tra raw, số đếm, trạng thái cùng dashboard. Cần dashboard Superset và quyền thực tế trước khi chốt. |
 | CF-011B / CF-011D | Khi là Analyst, tạo kế hoạch và snapshot; Admin phân công; Analyst xử lý; Admin thử bỏ giao và kiểm tra quyền. Ghi mã HTTP, ID snapshot/cảnh báo và số dòng lịch sử đã được phép xem. |
 | CF-011C / CF-011D | Dùng tin có quyền sử dụng hoặc fixture có nhãn. Kiểm chứng dẫn chứng qua Tin, bản tin và thao tác thủ công. Với fixture, mô phỏng lỗi AI, giữ đầu ra fallback và đánh dấu rõ transport mock. |
-| CF-011E | Tái hiện lỗi FX thiếu raw, chốt hợp đồng với chủ phần, kiểm tra bản sửa bằng đúng đầu vào lỗi và chạy hồi quy trên SHA sửa. Diễn tập lại phục hồi DB, ghi trạng thái trước và sau. |
+| CF-011E | Lỗi FX thiếu raw đã được tái hiện và bản sửa đã qua kiểm chứng HTTP cô lập. Đính kèm kết quả hồi quy và đối chiếu lại trên môi trường nghiệm thu. Diễn tập phục hồi DB, ghi trạng thái trước và sau. |
 | CF-DOC-004 | Gom biên bản của ba luồng, checksum hoặc SHA, ngày giờ, ảnh/log đã lọc, dữ liệu và vai trò, cùng các lỗi còn mở. Chỉ cập nhật trạng thái nghiệm thu sau khi đủ minh chứng và được xác nhận. |
 
 Không dùng demo đang bảo toàn để tạo dữ liệu, gây lỗi hoặc thử phục hồi. Khi buổi diễn tập cần LLM thật, dữ liệu tin mới hoặc holdout, áp dụng điều kiện quyền nguồn và quy trình đánh giá riêng.
