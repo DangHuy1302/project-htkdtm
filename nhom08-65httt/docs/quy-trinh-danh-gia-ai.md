@@ -28,7 +28,7 @@ Hàm **manifest_hash()** băm JSON chuẩn hóa với khóa sắp xếp. Định
 
 ## 3. Rubric và báo cáo
 
-- **Tin R10:** So sánh relevant, nhãn exact-match và precision/recall/F1 micro. Sai/lỗi/thiếu kết quả nằm trong mẫu số accuracy và nhãn vàng bị bỏ sót tính vào false negative. Kiểm tra event_fields, missing_values, assertion_type theo các mức pass, fail, uncertain. Không chấm một giá trị null là thiếu nếu chứng cứ thật sự không có giá trị.
+- **Tin R10:** So sánh relevant, nhãn exact-match và precision/recall/F1 micro. Sai/lỗi/thiếu kết quả nằm trong mẫu số accuracy và nhãn vàng bị bỏ sót tính vào false negative. Đầu ra đã qua validator có thể ghi `status: "ok"`, `relevant: null` và `topics: []` khi chưa đủ căn cứ xác định liên quan. Scorer đếm ca này vào `relevance_abstentions`, giữ trong mẫu số và không cộng điểm relevant hoặc exact-match. Kiểm tra event_fields, missing_values, assertion_type theo các mức pass, fail, uncertain. Không coi trường sự kiện null là thiếu nếu chứng cứ không cung cấp giá trị.
 - **Bản tin R12:** Chấm numbers (đối chiếu Decimal, đơn vị và dấu với KPI snapshot), source_links (ID và URL đúng), period (mốc và kỳ đúng), missing_data (phân biệt không có dữ liệu, dữ liệu cũ và lỗi), claim_type (phân biệt dữ kiện, nhận định nguồn, việc cần rà), coverage (có đủ phần cần có và không bỏ cảnh báo quan trọng).
 - **Căn cứ:** Khóa danh sách mệnh đề nguyên tử và ID trước khi chấm đôi. Chỉ chấm supported khi chứng cứ đúng bài, đúng mốc và thực sự hỗ trợ mệnh đề. Unsupported là sai, mâu thuẫn hoặc không có nguồn. Insufficient là chứng cứ còn thiếu hoặc chưa đủ rõ. Tỷ lệ có căn cứ dùng tất cả mệnh đề đã chấm làm mẫu số. Chỉ nêu mức ≥80% nhãn và ≥90% có căn cứ sau khi đã kiểm tra độ phủ và các lỗi còn mở.
 - Hai người chấm độc lập một phần mẫu do nhóm xác định trước, không xem phiếu của nhau. Bất đồng chuyển người thứ ba. Ca chưa xử lý bất đồng vẫn chờ chấm. Không loại ca xấu khỏi báo cáo. Báo số lượng đủ/thiếu, lỗi theo mã, ca nào bị ảnh hưởng, ví dụ đã được phép và nguyên nhân như sai thời điểm, sai đơn vị, sai nguồn, sai quy kết hoặc pipeline lỗi.
@@ -49,3 +49,24 @@ Thay các đường dẫn mẫu bằng tệp cục bộ. Định dạng mặc đ
 - Hiệp/Huy xác nhận quyền theo từng nguồn, từng mục đích gửi/lưu và thời hạn lưu. Chốt cách giữ bộ holdout và giới hạn người được mở tập.
 - Huy chốt provider/model thực, thông số chạy, transport, ngân sách và dữ liệu được phép gửi. Khóa prompt, taxonomy, phiên bản schema và cài đặt. Không ghi API key vào run.
 - Huy và Minh đối chiếu rubric, khối lượng chấm đôi, danh sách 20 tình huống độc lập và KPI đối chứng. Khóa manifest trước khi chạy và lưu SHA cho lần đo. Phân tích lỗi với dữ liệu được phép trước khi đề nghị nghiệm thu. CF-009G và CF-010E vẫn mở.
+
+## 6. Phiếu duyệt và thứ tự chạy thực tế
+
+1. **Duyệt dữ liệu.** Hiệp bàn giao danh sách nguồn, phạm vi quyền thu/lưu/gửi và thời hạn lưu. Huy kiểm tra quyền cho đúng provider và mục đích của từng ca. Minh chốt rubric, nhóm sự kiện và phân công người chấm. Giữ riêng 20 tin development, 40 tin holdout và ít nhất 20 ca bản tin. Chỉ người được giao mở holdout sau khi khóa phiên bản.
+2. **Duyệt cấu hình.** Ghi provider, model ghim theo phiên bản, transport và SHA, prompt/schema/rubric, mốc dữ liệu, giới hạn kích thước prompt, giới hạn token đầu ra, timeout connect/read và hạn thời gian tổng. Nếu provider dùng alias, lưu định danh model thực do provider trả. Transport hiện là giao diện truyền vào, chưa có adapter vận hành. Công cụ chấm đọc tệp đã chuẩn bị, chưa tự gọi provider hoặc xuất `run.json` từ CSDL.
+3. **Duyệt chi phí và khóa.** Chốt trước trần số ca, số request, token và chi phí theo tiền tệ, dùng bảng giá của model đã duyệt. `LLMService` giới hạn retry trong một claim; với cấu hình tối đa có thể có 3 request/claim và tối đa 3 claim/tin. Chạy pilot tuần tự, đề xuất 0 retry và một claim/ca đến khi duyệt mở rộng. Tắt retry của SDK để tránh nhân số lần gọi; đặt tổng thời gian một claim dưới lease 3 phút. Đếm cả lần timeout hoặc kết quả chưa rõ chi phí. Dừng trước yêu cầu tiếp theo nếu vượt trần đã duyệt hoặc không còn ước lượng chi phí an toàn. Scorer chỉ tổng hợp chi phí đã ghi, runner vận hành phải chặn trước khi gọi.
+4. **Cấp khóa riêng.** Dùng khóa dự án đánh giá với quyền tối thiểu và giới hạn do provider hỗ trợ. Cấp cho tiến trình qua `CAFEFLOW_LLM_API_KEY` hoặc secret store, giữ ngoài Git, tham số dòng lệnh, log, trace và tệp kết quả. Tính `settings_hash` từ cấu hình đã loại bí mật. Ghi mã lỗi đã làm sạch; chỉ lưu payload/dẫn chứng nếu quyền sử dụng và lưu trữ cho phép.
+5. **Chạy development trước.** Trên môi trường đánh giá riêng, chạy lô nhỏ đã được duyệt và xác nhận model, giới hạn, trạng thái lưu, thông tin chi phí và khả năng chấm lại. Với tin, chỉ số vận hành lấy từ kết quả đã qua validator và phiên bản bài khớp. Với bản tin, khóa snapshot, kỳ, KPI và evidence trước khi sinh. Nếu sửa prompt, model hoặc rubric sau pilot, khóa phiên bản mới trước khi mở holdout.
+6. **Đo và chấm lại.** Ghi kết quả theo mã ca, giữ ca lỗi/bị chặn/thiếu trong báo cáo. Ghi riêng mỗi lượt phát sinh phí, model thực, trạng thái validator, chế độ sinh và lý do fallback. Với R12, chấm bản fallback cho chất lượng hệ thống nhưng báo riêng số ca backend fallback và số ca AI thành công. Không quy kết kết quả fallback cho model. Chấm đôi và phân xử theo mục 3.
+
+### Gói minh chứng và báo cáo
+
+Lưu riêng manifest đã khóa, run JSON đã làm sạch, ánh xạ ID tới snapshot/lần phân tích, phiếu chấm và kết quả JSON/Markdown. Ghi SHA/hồ sơ quyền theo mục 2, băm tệp chốt để phát hiện chỉnh sửa, rồi chạy lại CLI trên cùng tệp để đối chiếu báo cáo. Phép đối chiếu này xác nhận khả năng chấm lại cùng đầu ra. Quyền sử dụng và định danh model thực cần được người duyệt xác nhận từ hồ sơ. Lưu nội dung nguồn đã được phép ở nơi hạn chế truy cập. Bản tổng hợp cho nhóm gồm:
+
+| Mục | Nội dung |
+| --- | --- |
+| Phiên đo | Dataset/hash, phạm vi quyền, SHA, model thực và phiên bản transport/prompt/schema/rubric. |
+| Độ phủ | Số ca dự kiến, chạy, lỗi, bị chặn, chưa chấm, chấm đôi và bất đồng. Báo riêng đầu ra AI và fallback. |
+| R10 | Relevant accuracy, exact-match, F1 micro, số ca từ chối kết luận, tỷ lệ có căn cứ và nhóm lỗi. |
+| R12 | Kết quả ít nhất 20 ca độc lập theo sáu tiêu chí, đối chiếu KPI/snapshot, số lỗi hoặc thiếu dẫn chứng và kết quả fallback. |
+| Vận hành | Độ trễ, chi phí và độ phủ của số liệu chi phí, số request/retry, lý do dừng, điều kiện còn thiếu và người xác nhận. |

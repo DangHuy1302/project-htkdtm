@@ -156,7 +156,7 @@ def score_evaluation(manifest, run, *, development=None):
     labels = {topic: Counter() for topic in sorted(TOPICS)}
     check_counts = {check: Counter() for check in sorted(CHECKS[suite])}
     costs, latencies = {}, []
-    exact = relevance = reviewed = dual = disagreements = 0
+    exact = relevance = relevance_abstentions = reviewed = dual = disagreements = 0
 
     for case_id, case in cases.items():
         row = rows_by_id.get(case_id)
@@ -188,14 +188,19 @@ def score_evaluation(manifest, run, *, development=None):
             _require(predicted <= TOPICS, "results.topic_taxonomy")
             if status == "ok":
                 actual_relevance = row.get("relevant")
-                _require(type(actual_relevance) is bool and (actual_relevance or not predicted), "results.relevant")
-                relevance += actual_relevance == case["relevant"]
-                if actual_relevance != case["relevant"]:
-                    issue.add("relevance_mismatch")
-                if predicted == expected:
-                    exact += 1
+                _require("relevant" in row and (actual_relevance is None or type(actual_relevance) is bool)
+                         and (actual_relevance is True or not predicted), "results.relevant")
+                if actual_relevance is None:
+                    relevance_abstentions += 1
+                    issue.add("relevance_abstained")
                 else:
-                    issue.add("topic_mismatch")
+                    relevance += actual_relevance == case["relevant"]
+                    if actual_relevance != case["relevant"]:
+                        issue.add("relevance_mismatch")
+                    if predicted == expected:
+                        exact += 1
+                    else:
+                        issue.add("topic_mismatch")
             for topic in TOPICS:
                 if topic in expected or topic in predicted:
                     labels[topic]["tp" if topic in expected & predicted else ("fp" if topic in predicted else "fn")] += 1
@@ -234,6 +239,7 @@ def score_evaluation(manifest, run, *, development=None):
         "topic_scores": {
             "per_topic": {topic: dict(counts) for topic, counts in labels.items()},
             "exact_match": _ratio(exact, count), "relevance_accuracy": _ratio(relevance, count),
+            "relevance_abstentions": relevance_abstentions,
             "precision_micro": _ratio(tp, tp + fp), "recall_micro": _ratio(tp, tp + fn),
             "f1_micro": _ratio(2 * tp, 2 * tp + fp + fn),
         } if suite == "news" else None,
