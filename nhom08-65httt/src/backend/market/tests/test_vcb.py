@@ -89,6 +89,30 @@ class VietcombankDeduplicationTests(TestCase):
         self.assertEqual(response_rows[0]["source"], "vietcombank")
         self.assertRegex(response_rows[0]["content_hash"], r"^[0-9a-f]{64}$")
 
+    def test_api_preserves_fx_observations_with_missing_raw_or_hash(self):
+        valid_run = self.make_run()
+        missing_raw_run = CollectionRun.objects.create(source=self.source, source_url=valid_run.source_url)
+        blank_hash_run = self.make_run()
+        blank_hash_run.raw_document.content_hash = ""
+        blank_hash_run.raw_document.save(update_fields=["content_hash"])
+        publish_exchange_rates(valid_run, self.rates[:1])
+        publish_exchange_rates(missing_raw_run, self.rates[1:])
+        publish_exchange_rates(
+            blank_hash_run, [("USD", "US DOLLAR", "sell", Decimal("26030.00"), self.effective_at)],
+        )
+
+        response = self.client.get(reverse("exchange-rate-list"), {"currency": "USD"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            {row["rate_type"]: (row["value"], row["content_hash"]) for row in response.json()},
+            {
+                "cash_buy": ("25620.0000", valid_run.raw_document.content_hash),
+                "transfer_buy": ("25650.0000", None),
+                "sell": ("26030.0000", None),
+            },
+        )
+
     def test_rerunning_same_snapshot_does_not_create_duplicate_observations(self):
         first_run = self.make_run()
         publish_exchange_rates(first_run, self.rates)

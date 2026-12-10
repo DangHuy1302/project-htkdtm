@@ -106,7 +106,7 @@ class ExchangeRateSerializer(serializers.ModelSerializer):
     source_name = serializers.CharField(source="source.name")
     source_url = serializers.URLField(source="run.source_url")
     collected_at = serializers.DateTimeField(source="run.collected_at")
-    content_hash = serializers.CharField(source="run.raw_document.content_hash")
+    content_hash = serializers.SerializerMethodField()
     rate_type_label = serializers.CharField(source="get_rate_type_display")
 
     class Meta:
@@ -116,6 +116,10 @@ class ExchangeRateSerializer(serializers.ModelSerializer):
             "currency_code", "currency_name", "rate_type", "rate_type_label",
             "effective_at", "value", "revision",
         )
+
+    def get_content_hash(self, observation):
+        raw_document = observation.run.raw_document
+        return (raw_document.content_hash or None) if raw_document else None
 
 
 class ExchangeRateList(generics.ListAPIView):
