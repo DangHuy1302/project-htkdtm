@@ -119,6 +119,11 @@ class OverviewPriceHistoryTests(TestCase):
         response = self.overview(payload)
         self.assertEqual(response.context["history_range"], "30")
         self.assertNotContains(response, "cafeflow_invalid_range_probe")
+        self.assertNotContains(
+            response,
+            '<script>alert("cafeflow_invalid_range_probe")</script>',
+            html=False,
+        )
         line = response.context["history_chart"]["line"]
         self.assertRegex(line, r"^[0-9.]+,[0-9.]+(?: [0-9.]+,[0-9.]+)+$")
         self.assertContains(response, f'points="{line}"')

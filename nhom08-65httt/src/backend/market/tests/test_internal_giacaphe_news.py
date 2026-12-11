@@ -155,19 +155,19 @@ class InternalGiacapheNewsStatusViewTests(TestCase):
 
     def test_status_exposes_latest_failed_run_even_when_last_success_is_fresh(self):
         now = datetime.now(dt_timezone.utc)
-        CollectionRun.objects.create(
+        failed_run = CollectionRun.objects.create(
             source=self.source,
             source_url="https://feeds.feedburner.com/giacaphe",
-            started_at=now - timedelta(hours=1),
             status=CollectionRun.Status.FAILED,
         )
-        CollectionRun.objects.create(
+        CollectionRun.objects.filter(pk=failed_run.pk).update(started_at=now - timedelta(hours=1))
+        successful_run = CollectionRun.objects.create(
             source=self.source,
             source_url="https://feeds.feedburner.com/giacaphe",
-            started_at=now - timedelta(hours=2),
             collected_at=now - timedelta(hours=2),
             status=CollectionRun.Status.SUCCEEDED,
         )
+        CollectionRun.objects.filter(pk=successful_run.pk).update(started_at=now - timedelta(hours=2))
         with (
             patch("market.internal_views.timezone.now", return_value=now),
             patch.dict("os.environ", {"N8N_INTERNAL_TOKEN": TEST_INTERNAL_TOKEN}, clear=False),

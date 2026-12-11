@@ -12,7 +12,11 @@ from cafeflow.procurement_views import procurement_page
 from cafeflow.preview_views import alerts_page, alert_detail_page, alert_history_page
 from cafeflow.views import news_detail, news_list, overview
 from market.collection_run_api import CollectionRunDetail, CollectionRunList
-from market.internal_views import InternalIcoCollectView
+from market.internal_views import (
+    InternalGiacapheNewsCollectView,
+    InternalGiacapheNewsStatusView,
+    InternalIcoCollectView,
+)
 from market.views import ExchangeRateList, PriceList, exchange_rate_page, price_page
 
 urlpatterns = [
@@ -64,6 +68,10 @@ urlpatterns = [
     path("api/v1/collection-runs/", CollectionRunList.as_view(), name="collection-run-list"),
     path("api/v1/collection-runs/<int:pk>/", CollectionRunDetail.as_view(), name="collection-run-detail"),
     path("api/v1/internal/collectors/ico/", InternalIcoCollectView.as_view(), name="internal-collect-ico"),
+    path("api/v1/internal/collectors/giacaphe-news/", InternalGiacapheNewsCollectView.as_view(),
+         name="internal-collect-giacaphe-news"),
+    path("api/v1/internal/collectors/giacaphe-news/status/", InternalGiacapheNewsStatusView.as_view(),
+         name="internal-giacaphe-news-status"),
     path("cms/", include(wagtailadmin_urls)),
 ]
 
