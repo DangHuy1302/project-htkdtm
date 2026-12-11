@@ -20,15 +20,12 @@ def can_read_news(user):
 def readable_news():
     return NewsArticle.objects.filter(
         quality_status__in=NewsArticle.QualityStatus.values,
-    ).select_related("source")
+    ).exclude(source__code__iexact="TEST").select_related("source")
 
 
-def filter_news(articles, values, *, search_excerpt):
+def filter_news(articles, values):
     if q := values.get("q"):
-        search = Q(title__icontains=q)
-        if search_excerpt:
-            search |= Q(content_excerpt__icontains=q)
-        articles = articles.filter(search)
+        articles = articles.filter(Q(title__icontains=q))
     if source := values.get("source"):
         articles = articles.filter(source__code=source)
     if topic := values.get("topic"):
@@ -44,10 +41,16 @@ def filter_news(articles, values, *, search_excerpt):
 
 
 _NEWS_SOURCE_URL = URLValidator(schemes=["http", "https"])
+_NEWS_ALLOWED_HOSTS = {
+    SOURCE_CODE: frozenset({ALLOWED_ARTICLE_HOST}),
+}
 
 
 def news_source_url(news):
     url = news.original_url
+    allowed_hosts = _NEWS_ALLOWED_HOSTS.get(news.source.code, frozenset())
+    if not allowed_hosts:
+        return None
     try:
         _NEWS_SOURCE_URL(url)
         parsed = urlsplit(url)
@@ -57,10 +60,9 @@ def news_source_url(news):
         return None
     if not hostname or parsed.username is not None or port == 0:
         return None
-    if news.source.code == SOURCE_CODE and (
-        parsed.scheme != "https"
-        or not parsed.path
-        or not (hostname == ALLOWED_ARTICLE_HOST or hostname.endswith(f".{ALLOWED_ARTICLE_HOST}"))
+    if parsed.scheme != "https" or not parsed.path or not any(
+        hostname == allowed_host or hostname.endswith(f".{allowed_host}")
+        for allowed_host in allowed_hosts
     ):
         return None
     return url

@@ -39,6 +39,12 @@
     font-weight: 600;
 }
 
+.news-list-excerpt {
+    max-width: 34rem;
+    line-height: 1.55;
+    color: #374151;
+}
+
 /* News detail page */
 .news-detail-page {
     max-width: 1000px;

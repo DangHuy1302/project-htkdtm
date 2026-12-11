@@ -2,6 +2,7 @@ import hmac
 import os
 import re
 from datetime import date
+from datetime import timedelta
 
 from django.utils import timezone
 from rest_framework import status
@@ -9,8 +10,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from market import collection, ico
+from market.models import CollectionRun
+from market.news_collection import collect_giacaphe_news
 
 MONTH_PATTERN = re.compile(r"^[0-9]{4}-[0-9]{2}$")
+GIACAPHE_NEWS_STALE_HOURS = 36
 
 
 def _error_response(http_status: int, code: str, detail: str, fields: dict | None = None) -> Response:
@@ -98,13 +102,13 @@ class InternalIcoCollectView(APIView):
             return _error_response(
                 status.HTTP_502_BAD_GATEWAY,
                 "collection_failed",
-                f"{type(error).__name__}: {error}",
+                "ICO collection failed.",
             )
-        except Exception as error:
+        except Exception:
             return _error_response(
                 status.HTTP_502_BAD_GATEWAY,
                 "collection_failed",
-                f"{type(error).__name__}: {error}",
+                "ICO collection failed.",
             )
 
         return Response(
@@ -121,6 +125,128 @@ class InternalIcoCollectView(APIView):
                 "rejected_count": run.rejected_count,
                 "started_at": _format_timestamp(run.started_at),
                 "finished_at": _format_timestamp(run.finished_at),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class InternalGiacapheNewsCollectView(APIView):
+    """Token-protected n8n trigger for the Giacaphe RSS metadata collector."""
+
+    authentication_classes = []
+    permission_classes = []
+
+    def post(self, request):
+        expected_token = os.environ.get("N8N_INTERNAL_TOKEN", "")
+        if not expected_token:
+            return _error_response(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                "internal_token_not_configured",
+                "Internal collector is not configured.",
+            )
+
+        provided_token = request.headers.get("X-Internal-Token", "")
+        if not provided_token or not hmac.compare_digest(provided_token, expected_token):
+            return _error_response(
+                status.HTTP_403_FORBIDDEN,
+                "forbidden",
+                "Invalid or missing internal collector token.",
+            )
+
+        if request.data not in (None, {}):
+            return _error_response(
+                status.HTTP_400_BAD_REQUEST,
+                "invalid_payload",
+                "Request body must be an empty JSON object.",
+            )
+
+        try:
+            run = collect_giacaphe_news()
+        except RuntimeError as error:
+            if "already running" in str(error).lower():
+                return _error_response(
+                    status.HTTP_409_CONFLICT,
+                    "collection_locked",
+                    "A Giacaphe news collection is already running.",
+                )
+            return _error_response(
+                status.HTTP_502_BAD_GATEWAY,
+                "collection_failed",
+                "Giacaphe news collection failed.",
+            )
+        except Exception:
+            return _error_response(
+                status.HTTP_502_BAD_GATEWAY,
+                "collection_failed",
+                "Giacaphe news collection failed.",
+            )
+
+        return Response(
+            {
+                "run_id": run.pk,
+                "source": run.source.code,
+                "status": run.status,
+                "http_status": run.http_status,
+                "rows_received": run.rows_received,
+                "created_count": run.created_count,
+                "revised_count": run.revised_count,
+                "unchanged_count": run.unchanged_count,
+                "rejected_count": run.rejected_count,
+                "started_at": _format_timestamp(run.started_at),
+                "collected_at": _format_timestamp(run.collected_at),
+                "finished_at": _format_timestamp(run.finished_at),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class InternalGiacapheNewsStatusView(APIView):
+    """Read-only freshness status for the internal scheduler/operations monitor."""
+
+    authentication_classes = []
+    permission_classes = []
+
+    def get(self, request):
+        expected_token = os.environ.get("N8N_INTERNAL_TOKEN", "")
+        if not expected_token:
+            return _error_response(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                "internal_token_not_configured",
+                "Internal collector is not configured.",
+            )
+        provided_token = request.headers.get("X-Internal-Token", "")
+        if not provided_token or not hmac.compare_digest(provided_token, expected_token):
+            return _error_response(
+                status.HTTP_403_FORBIDDEN,
+                "forbidden",
+                "Invalid or missing internal collector token.",
+            )
+
+        try:
+            latest = CollectionRun.objects.filter(source__code="giacaphe").order_by("-started_at", "-pk").first()
+            last_success = CollectionRun.objects.filter(
+                source__code="giacaphe",
+                status=CollectionRun.Status.SUCCEEDED,
+                collected_at__isnull=False,
+            ).order_by("-collected_at", "-pk").first()
+        except Exception:
+            return _error_response(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                "collector_status_unavailable",
+                "Collector status is temporarily unavailable.",
+            )
+
+        now = timezone.now()
+        stale_after = timedelta(hours=GIACAPHE_NEWS_STALE_HOURS)
+        is_stale = last_success is None or now - last_success.collected_at > stale_after
+        return Response(
+            {
+                "source": "giacaphe",
+                "latest_run_status": latest.status if latest else None,
+                "last_successful_collection": _format_timestamp(last_success.collected_at) if last_success else None,
+                "checked_at": _format_timestamp(now),
+                "stale_after_hours": GIACAPHE_NEWS_STALE_HOURS,
+                "is_stale": is_stale,
             },
             status=status.HTTP_200_OK,
         )

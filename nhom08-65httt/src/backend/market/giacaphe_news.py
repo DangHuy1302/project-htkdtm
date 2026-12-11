@@ -14,7 +14,6 @@ import xml.etree.ElementTree as ET
 FEED_URL = "https://feeds.feedburner.com/giacaphe"
 SOURCE_CODE = "giacaphe"
 MAX_FEED_BYTES = 5 * 1024 * 1024
-MAX_EXCERPT_CHARS = 220
 MAX_TITLE_CHARS = 500
 MAX_URL_CHARS = 500
 ALLOWED_ARTICLE_HOST = "giacaphe.com"
@@ -57,9 +56,8 @@ class _PlainText(HTMLParser):
 def parse_feed(payload):
     """Return normalized items and rejected-row issues from an RSS/Atom feed.
 
-    Only RSS ``description`` or Atom ``summary`` is retained, and it is clipped
-    to a short excerpt. Article bodies (including ``content:encoded``) are never
-    read or fetched.
+    Only title, canonical article URL, publication time, and category are
+    processed. Descriptions, summaries, and article bodies are ignored.
     """
     if len(payload) > MAX_FEED_BYTES:
         raise ValueError("Giacaphe RSS feed exceeds the collection size limit")
@@ -95,12 +93,11 @@ def parse_feed(payload):
         seen_urls.add(original_url)
 
         published_at = _publication_time(entry)
-        excerpt = _excerpt(entry)
         topic = _child_text(entry, {"category"})[:100]
         clipped_title = title[:MAX_TITLE_CHARS]
-        quality_status = "valid" if published_at is not None and excerpt and len(title) <= MAX_TITLE_CHARS else "partial"
+        quality_status = "valid" if published_at is not None and len(title) <= MAX_TITLE_CHARS else "partial"
         identity = json.dumps(
-            [original_url, clipped_title, published_at.isoformat() if published_at else None, topic, excerpt],
+            [original_url, clipped_title, published_at.isoformat() if published_at else None, topic],
             ensure_ascii=False,
             separators=(",", ":"),
         ).encode("utf-8")
@@ -109,7 +106,7 @@ def parse_feed(payload):
             title=clipped_title,
             published_at=published_at,
             topic=topic,
-            content_excerpt=excerpt,
+            content_excerpt="",
             content_hash=sha256(identity).hexdigest(),
             quality_status=quality_status,
         ))
@@ -154,14 +151,6 @@ def _publication_time(element):
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=dt_timezone.utc)
     return parsed.astimezone(dt_timezone.utc)
-
-
-def _excerpt(element):
-    # Do not use ``content:encoded`` or fetch the linked article body.
-    value = _child_text(element, {"description", "summary"})
-    if len(value) <= MAX_EXCERPT_CHARS:
-        return value
-    return value[:MAX_EXCERPT_CHARS - 1].rstrip() + "…"
 
 
 def _plain_text(value):

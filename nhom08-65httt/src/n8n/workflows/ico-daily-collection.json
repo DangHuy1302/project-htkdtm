@@ -128,7 +128,7 @@
     {
       "parameters": {
         "errorType": "errorMessage",
-        "errorMessage": "=ICO collection failed (HTTP {{ $json.statusCode }}): {{ $json.body?.code || 'unknown' }} - {{ $json.body?.detail || 'No detail' }}"
+        "errorMessage": "=ICO collection failed (HTTP {{ $json.statusCode }}): {{ $json.body?.code || 'unknown' }}"
       },
       "id": "fail-ico-error",
       "name": "Fail With Collector Error",

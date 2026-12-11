@@ -12,7 +12,7 @@ NEWS_LOCK_KEY = 813004
 
 
 def collect_giacaphe_news():
-    """Collect the Giacaphe RSS metadata and its short publisher-provided summaries."""
+    """Collect Giacaphe RSS metadata without persisting publisher excerpts."""
     source, _ = Source.objects.get_or_create(
         code=giacaphe_news.SOURCE_CODE,
         defaults={"name": "Giacaphe.com"},
@@ -39,7 +39,7 @@ def collect_giacaphe_news():
                 return run
             except Exception as error:
                 run.status = CollectionRun.Status.FAILED
-                run.error = f"{type(error).__name__}: {error}"[:2000]
+                run.error = type(error).__name__[:2000]
                 run.finished_at = timezone.now()
                 run.save(update_fields=["status", "error", "finished_at", "rows_received", "rejected_count"])
                 raise
@@ -97,15 +97,20 @@ def publish_news(run, items):
                 content_hash=item.content_hash,
                 quality_status=item.quality_status,
                 topic=item.topic,
-                content_excerpt=item.content_excerpt,
+                content_excerpt="",
             )
             run.created_count += 1
             continue
 
         if article.content_hash == item.content_hash:
             article.collected_at = now
-            article.save(update_fields=["collected_at"])
-            run.unchanged_count += 1
+            if article.content_excerpt:
+                article.content_excerpt = ""
+                article.save(update_fields=["collected_at", "content_excerpt"])
+                run.revised_count += 1
+            else:
+                article.save(update_fields=["collected_at"])
+                run.unchanged_count += 1
             continue
 
         article.title = item.title
@@ -114,7 +119,7 @@ def publish_news(run, items):
         article.content_hash = item.content_hash
         article.quality_status = item.quality_status
         article.topic = item.topic
-        article.content_excerpt = item.content_excerpt
+        article.content_excerpt = ""
         article.save(update_fields=[
             "title", "published_at", "collected_at", "content_hash", "quality_status",
             "topic", "content_excerpt",

@@ -111,7 +111,7 @@ def news_list(request):
         return render(request, "cafeflow/news_list.html", context, status=400)
 
     articles = _news_metadata()
-    filtered = filter_news(articles, params.validated_data, search_excerpt=False)
+    filtered = filter_news(articles, params.validated_data)
     try:
         page_obj = Paginator(filtered, 15).get_page(request.GET.get("page"))
         page_obj.object_list = list(page_obj.object_list)

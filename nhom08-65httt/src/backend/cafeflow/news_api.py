@@ -32,7 +32,8 @@ class NewsArticleSerializer(serializers.ModelSerializer):
     source = serializers.CharField(source="source.code", read_only=True)
     source_name = serializers.CharField(source="source.name", read_only=True)
     source_url = serializers.SerializerMethodField()
-    excerpt = serializers.CharField(source="content_excerpt", read_only=True)
+    # Keep the response key for compatibility while withholding unlicensed excerpts.
+    excerpt = serializers.SerializerMethodField()
     topics = serializers.SerializerMethodField()
     analysis_status = serializers.SerializerMethodField()
     analysis = serializers.SerializerMethodField()
@@ -46,6 +47,9 @@ class NewsArticleSerializer(serializers.ModelSerializer):
 
     def get_source_url(self, article):
         return news_source_url(article)
+
+    def get_excerpt(self, article):
+        return ""
 
     def get_topics(self, article):
         return [article.topic] if article.topic else []
@@ -91,7 +95,7 @@ class NewsList(generics.ListAPIView, NewsAPIView):
     def get_queryset(self):
         filters = NewsFilters(data=self.request.query_params)
         filters.is_valid(raise_exception=True)
-        return filter_news(super().get_queryset(), filters.validated_data, search_excerpt=True)
+        return filter_news(super().get_queryset(), filters.validated_data)
 
 
 class NewsDetail(generics.RetrieveAPIView, NewsAPIView):

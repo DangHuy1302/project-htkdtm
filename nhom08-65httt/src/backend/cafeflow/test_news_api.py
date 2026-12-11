@@ -86,7 +86,7 @@ class NewsAPITests(TestCase):
         self.assertEqual(article["source"], "giacaphe")
         self.assertEqual(article["source_name"], "Giacaphe")
         self.assertEqual(article["source_url"], self.latest.original_url)
-        self.assertEqual(article["excerpt"], "Market update")
+        self.assertEqual(article["excerpt"], "")
         self.assertEqual(article["topics"], ["price"])
         self.assertEqual(article["published_at"], "2026-12-02T00:00:00+07:00")
         self.assertNotIn("content_hash", article)
@@ -114,11 +114,12 @@ class NewsAPITests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertIsNone(response.json()["source_url"])
 
-    def test_filters_combine_and_search_matches_excerpt(self):
+    def test_filters_combine_and_search_uses_title_only(self):
         results = self.client.get(
-            self.list_url, {"q": " ROBUSTA ", "source": "giacaphe", "topic": "supply"},
+            self.list_url, {"q": " SUPPLY ", "source": "giacaphe", "topic": "supply"},
         ).json()["results"]
         self.assertEqual([item["id"] for item in results], [self.older.pk])
+        self.assertEqual(self.client.get(self.list_url, {"q": "Robusta stocks"}).json()["count"], 0)
         results = self.client.get(self.list_url, {"source": "unknown"}).json()
         self.assertEqual(results, {"count": 0, "next": None, "previous": None, "results": []})
 

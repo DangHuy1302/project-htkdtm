@@ -207,4 +207,5 @@ class InternalIcoCollectViewTests(TestCase):
         self.assertEqual(response.status_code, 502)
         payload = response.json()
         self.assertEqual(payload["code"], "collection_failed")
-        self.assertIn("ICO response is not a PDF", payload["detail"])
+        self.assertEqual(payload["detail"], "ICO collection failed.")
+        self.assertNotIn("ICO response is not a PDF", str(payload))

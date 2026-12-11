@@ -46,7 +46,8 @@ class NewsPagesTests(TestCase):
         for response in (listing, detail):
             for value in ("Giacaphe.com", "Thị trường", "Đủ metadata", "Chưa phân tích AI"):
                 self.assertContains(response, value)
-        self.assertNotContains(detail, article.content_excerpt)
+            self.assertNotContains(response, article.content_excerpt)
+        self.assertNotContains(detail, "Tóm tắt")
         self.assertContains(detail, "27/11/2026 01:00")
         self.assertContains(detail, "27/11/2026 08:00")
 
@@ -58,20 +59,28 @@ class NewsPagesTests(TestCase):
 
         self.assertContains(response, reverse("news-detail", args=[article.pk]))
         self.assertContains(response, title)
-        for label in ("Tiêu đề", "Nguồn", "Ngày đăng", "Chủ đề", "Chất lượng dữ liệu", "Phân tích AI"):
+        for label in (
+            "Tiêu đề", "Nguồn", "Ngày đăng", "Chủ đề", "Chất lượng dữ liệu", "Phân tích AI",
+        ):
             self.assertContains(response, f'data-label="{label}"')
 
     def test_safe_web_urls_render_with_protected_target(self):
         for url, source in (
             ("https://giacaphe.com/fixture/?a=1&b=2", self.giacaphe),
             ("https://www.giacaphe.com/fixture/", self.giacaphe),
-            ("http://example.org/fixture/", self.other_source),
         ):
             with self.subTest(url=url):
                 response = self.detail(self.article(url, source=source))
                 self.assertContains(response, f'href="{url.replace("&", "&amp;")}"')
                 self.assertContains(response, 'target="_blank"')
                 self.assertContains(response, 'rel="noopener noreferrer"')
+
+    def test_unknown_sources_do_not_get_external_links(self):
+        url = "https://example.org/fixture/"
+        response = self.detail(self.article(url, source=self.other_source))
+        self.assertContains(response, "Không có liên kết nguồn an toàn.")
+        self.assertNotContains(response, "Đọc bài viết gốc")
+        self.assertNotContains(response, f'href="{url}"')
 
     def test_unsafe_urls_have_no_source_link_on_either_page(self):
         for url in (
@@ -85,7 +94,7 @@ class NewsPagesTests(TestCase):
                 article = self.article(url)
                 detail = self.detail(article)
                 self.assertContains(detail, "Không có liên kết nguồn an toàn.")
-                self.assertNotContains(detail, "Xem bài viết gốc")
+                self.assertNotContains(detail, "Đọc bài viết gốc")
                 self.assertNotContains(detail, f'href="{url}"')
                 listing = self.client.get(reverse("news-list"))
                 self.assertContains(listing, reverse("news-detail", args=[article.pk]))
@@ -103,6 +112,23 @@ class NewsPagesTests(TestCase):
         self.assertContains(response, "Chưa có tin thị trường")
         self.assertFalse(response.context["news_items"])
         self.assertEqual(self.client.get(reverse("news-detail", args=[999999])).status_code, 404)
+
+    def test_test_source_articles_are_not_presented_as_market_news(self):
+        test_source = Source.objects.create(code="TEST", name="Nguồn kiểm thử")
+        article = self.article(
+            "https://example.com/test-story/",
+            source=test_source,
+            title="Bài viết kiểm thử CafeFlow",
+        )
+
+        listing = self.client.get(reverse("news-list"))
+        detail = self.client.get(reverse("news-detail", args=[article.pk]))
+        api = self.client.get(reverse("news-api-list"))
+
+        self.assertNotContains(listing, article.title)
+        self.assertEqual(listing.context["news_items"], [])
+        self.assertEqual(detail.status_code, 404)
+        self.assertEqual(api.json()["count"], 0)
 
     def test_page_and_api_apply_the_same_role_policy(self):
         article = self.article("https://giacaphe.com/access/")
@@ -139,7 +165,7 @@ class NewsPagesTests(TestCase):
             self.assertEqual(self.client.get(page).status_code, 302)
             self.assertEqual(self.client.get(api).status_code, 403)
 
-    def test_metadata_filters_use_vietnam_dates_and_do_not_search_excerpt(self):
+    def test_metadata_filters_search_title_only_and_use_vietnam_dates(self):
         article = self.article(
             "https://giacaphe.com/metadata/",
             title="Coffee outlook",
@@ -154,8 +180,8 @@ class NewsPagesTests(TestCase):
         })
         self.assertEqual([item.pk for item in matched.context["news_items"]], [article.pk])
         response = self.client.get(listing, {"q": "excerpt-only-marker"})
-        self.assertContains(response, "Không có tin phù hợp")
-        self.assertFalse(response.context["news_items"])
+        self.assertEqual(list(response.context["news_items"]), [])
+        self.assertNotContains(response, "excerpt-only-marker</td>")
         self.assertContains(self.client.get(listing), "Chưa xác định")
         for query in (
             {"published_from": "2026-11-28", "published_to": "2026-11-27"},
