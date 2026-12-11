@@ -115,10 +115,10 @@ class OverviewPriceHistoryTests(TestCase):
     def test_invalid_range_falls_back_and_only_ascii_coordinates_reach_svg(self):
         self.add_price(3)
         self.add_price()
-        payload = '"><script>alert("range")</script>'
+        payload = '"><script>alert("cafeflow_invalid_range_probe")</script>'
         response = self.overview(payload)
         self.assertEqual(response.context["history_range"], "30")
-        self.assertNotContains(response, "alert")
+        self.assertNotContains(response, "cafeflow_invalid_range_probe")
         line = response.context["history_chart"]["line"]
         self.assertRegex(line, r"^[0-9.]+,[0-9.]+(?: [0-9.]+,[0-9.]+)+$")
         self.assertContains(response, f'points="{line}"')

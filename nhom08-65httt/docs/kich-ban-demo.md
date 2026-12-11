@@ -41,11 +41,11 @@ Chạy luồng ghi bên dưới trên PostgreSQL thử nghiệm đã migrate, c�
 
 ## 1. Chuẩn bị web/db bằng Compose nếu cần
 
-Thực hiện khi được phép trên môi trường demo riêng với PostgreSQL. Dùng worktree hoặc bản xuất Git sạch tại SHA kiểm chứng để tránh đưa tệp cục bộ vào build context. Chuẩn bị `.env` riêng theo [README nhóm](../README.md#chạy-luồng-ico-trên-windows), chọn cổng trống và tên project khác với môi trường đang bảo toàn. Cấu hình Compose cần cả biến metadata/secret Superset khi chỉ chạy web/db.
+Thực hiện khi được phép trên môi trường demo riêng với PostgreSQL. Dùng worktree hoặc bản xuất Git sạch tại SHA kiểm chứng để tránh đưa tệp cục bộ vào build context. Chuẩn bị `.env` riêng, chọn cổng trống và tên project khác với môi trường đang bảo toàn. Compose cho phép chạy riêng web/db khi chưa cấu hình CRM hoặc Superset. Xem checklist, ca lỗi và minh chứng vận hành trước khi diễn tập. [README nhóm](../README.md#chuẩn-bị-và-chạy-compose-trên-windows) · [Checklist vận hành](kiem-chung-van-hanh.md)
 
 ```powershell
 Set-Location nhom08-65httt/src
-docker compose -p cafeflow-demo config --quiet
+docker compose -p cafeflow-demo config --quiet db web
 docker compose -p cafeflow-demo up -d --build db web
 docker compose -p cafeflow-demo exec -T web python manage.py migrate --check
 docker compose -p cafeflow-demo exec -T web python manage.py check

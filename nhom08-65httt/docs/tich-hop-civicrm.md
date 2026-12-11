@@ -124,7 +124,14 @@ docker compose -p cafeflow-demo exec -u www-data `
   civicrm civicrm-docker-install
 ```
 
-Mở [http://localhost:8760](http://localhost:8760) và đăng nhập bằng tài khoản vừa tạo. CiviCRM Standalone không cần cài WordPress/Drupal riêng. Dịch vụ chỉ được mở trên máy local. Tệp chính thức của CiviCRM mô tả Compose quick start là môi trường thử nghiệm tối thiểu; không dùng cấu hình này làm máy chủ production nếu chưa bổ sung HTTPS, sao lưu, cập nhật và vận hành phù hợp.
+Sau khi cài lần đầu, bật hệ thống đăng nhập của CiviCRM Standalone bằng các lệnh sau:
+
+```powershell
+docker compose -p cafeflow-demo --profile civicrm exec -u www-data civicrm cv en authx standaloneusers
+docker compose -p cafeflow-demo --profile civicrm exec -u www-data civicrm cv vset +l authx_login_cred+=pass
+```
+
+Mở [http://localhost:8760/civicrm/login](http://localhost:8760/civicrm/login) và đăng nhập bằng username/password đã tạo ở bước cài đặt. CiviCRM Standalone không cần cài WordPress/Drupal riêng. Dịch vụ chỉ được mở trên máy local. Tệp chính thức của CiviCRM mô tả Compose quick start là môi trường thử nghiệm tối thiểu; không dùng cấu hình này làm máy chủ production nếu chưa bổ sung HTTPS, sao lưu, cập nhật và vận hành phù hợp.
 
 Để dừng tạm mà giữ dữ liệu, dùng `docker compose -p cafeflow-demo --profile civicrm stop civicrm civicrm-db`. Dữ liệu CiviCRM ở các volume `civicrm-db-data`, `civicrm-private`, `civicrm-public`, `civicrm-ext`; không xóa volume nếu muốn giữ dữ liệu.
 
@@ -132,7 +139,7 @@ Mở [http://localhost:8760](http://localhost:8760) và đăng nhập bằng tà
 
 Trong giao diện CiviCRM:
 
-1. Bật extension **AuthX** tại mục quản lý Extensions nếu chưa bật.
+1. AuthX đã được bật ở bước chuẩn bị đăng nhập phía trên.
 2. Tạo user/contact dịch vụ riêng cho CafeFlow, bật quyền đọc Contact và quyền **authenticate with api key**. Không dùng tài khoản quản trị chính để tích hợp.
 3. Trong cấu hình AuthX, cho phép API key qua header `Authorization` và dùng permission guard để không cần gửi site key. Có thể đặt qua CLI trong container:
 

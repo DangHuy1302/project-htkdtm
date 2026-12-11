@@ -53,7 +53,7 @@ if (-not (Test-Path -LiteralPath .env)) {
 
 Trong `nhom08-65httt/src`, điền hai mật khẩu riêng `CIVICRM_DB_ROOT_PASSWORD` và `CIVICRM_DB_PASSWORD` vào `.env`, rồi làm theo [hướng dẫn dựng CiviCRM và cấp khóa API](docs/tich-hop-civicrm.md#7-dựng-và-cấu-hình-máy-chủ-cục-bộ). Các lệnh Compose dưới đây giả sử project tên `cafeflow-demo`; nếu stack của bạn dùng tên khác, giữ nguyên tên đó. Không commit `.env` hoặc gửi API key vào chat.
 
-Mặc định CafeFlow gọi CiviCRM bằng `http://civicrm` trên mạng riêng Docker; trình duyệt mở giao diện CiviCRM tại `http://localhost:8760`. Sau khi cấu hình AuthX, đặt `CAFEFLOW_CIVICRM_ENABLED=1` và API key trong `.env`, rồi chạy lại web:
+Mặc định CafeFlow gọi CiviCRM bằng `http://civicrm` trên mạng riêng Docker; trang đăng nhập CiviCRM Standalone ở `http://localhost:8760/civicrm/login`. Sau lần cài đầu, bật `authx` và `standaloneusers` theo tài liệu tích hợp. Sau khi cấu hình API key, đặt `CAFEFLOW_CIVICRM_ENABLED=1` trong `.env`, rồi chạy lại web:
 
 ```powershell
 docker compose -p cafeflow-demo up -d --build web

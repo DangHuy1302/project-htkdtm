@@ -29,6 +29,32 @@ def fixture_review(suite, reviewer="r1", verdict="supported"):
 
 
 class EvaluationScoringTests(TestCase):
+    def test_news_abstention_is_valid_but_does_not_earn_accuracy_credit(self):
+        manifest = fixture_manifest("news", [
+            {"id": "positive", "event_group": "g1", "relevant": True, "topics": ["exports"]},
+            {"id": "negative", "event_group": "g2", "relevant": False, "topics": []},
+        ])
+        rows = [
+            {"id": case["id"], "status": "ok", "relevant": None, "topics": []}
+            for case in manifest["cases"]
+        ]
+        run = fixture_run(manifest, rows)
+        report = score_evaluation(manifest, run)
+        scores = report["topic_scores"]
+        self.assertEqual(report["statuses"], {"ok": 2})
+        self.assertEqual(scores["relevance_abstentions"], 2)
+        self.assertEqual((scores["relevance_accuracy"], scores["exact_match"]), (0.0, 0.0))
+        self.assertEqual(scores["per_topic"]["exports"], {"fn": 1})
+        self.assertIn("relevance_abstained", report["cases_with_errors"]["negative"])
+
+        rows[0]["topics"] = ["exports"]
+        with self.assertRaisesRegex(ValueError, "results.relevant"):
+            score_evaluation(manifest, run)
+        rows[0]["topics"] = []
+        rows[0].pop("relevant")
+        with self.assertRaisesRegex(ValueError, "results.relevant"):
+            score_evaluation(manifest, run)
+
     def test_news_scores_include_explicit_failures_and_missing_samples(self):
         manifest = fixture_manifest("news", [
             {"id": "n1", "event_group": "g1", "relevant": True, "topics": ["exports"]},
