@@ -162,7 +162,12 @@ Mốc 04/12 đã quy 23.190 dòng vật lý cho tác giả bằng `git blame`, v
 | Bùi Gia Hiếu | PR #32, #38 và #39 nối API kiểm tra lần thu, workflow đa nguồn, cảnh báo và Compose R14. | Phối hợp kiểm bản vá/HTTPS Superset, chốt role staging, diễn tập n8n và giữ execution theo lịch bảy ngày sau duyệt. |
 | Vũ Tuấn Hiệp | CiviCRM giai đoạn 1, Compose profile và rà soát quyền nguồn. Tám view dùng lại DDL Hiệp/Trang đã bàn giao. | Xác nhận quyền và lịch từng nguồn, thêm minh chứng ETL đa nguồn và mẫu chất lượng; xác minh CRM thật nếu giữ trong demo mở rộng. |
 | Dương Quỳnh Trang | Không có commit mới qua `22195c7..ba6835a`; DDL, Pandas, SQL đối chiếu và đặc tả BI trước đó được dùng để kiểm tám dataset. | Dựng dashboard Thị trường/Chất lượng, đối chiếu KPI và bộ lọc; chốt dataset Thu mua và xuất ba dashboard. |
-| Lưu Tuấn Minh | CF-006 cảnh báo, giao việc, lịch sử, Tin và workflow RSS. Có báo cáo QA riêng. Chưa thấy module/router, endpoint hoặc test Assistant trong cây Git tại SHA chốt; báo cáo 68/68 Assistant và ma trận 15 PASS/5 API BLOCKED của Minh chưa được kiểm chứng độc lập. | Bàn giao SHA CF-012A–C, chốt API session/CSRF với Hiếu, chạy sáu ca PostgreSQL và chuyển năm ca API bị chặn sau khi có endpoint. Phối hợp QA Tin và rubric AI. |
+| Lưu Tuấn Minh | CF-006 cảnh báo, giao việc, lịch sử, Tin và workflow RSS. CF-012 đã push lên nhánh riêng ở `ffa3988`; mã chưa nằm trong cây nhánh tích hợp tại SHA chốt. | Review hợp đồng session/CSRF với Hiếu, chạy test CF-012 trên PostgreSQL riêng trước khi tích hợp, phối hợp QA Tin và rubric AI. |
+
+### CF-012 trên nhánh riêng của Minh
+
+- Lần fetch cuối ngày nhận `origin/feature/cf-012-assistant-ba6835a` tại `ffa3988`, đi trước `ba6835a` một commit. Diff có 27 tệp, +3.576 dòng. Đã đọc route `/assistant/` và `POST /api/v1/assistant/query/`, cờ bật/tắt mặc định tắt, kiểm session/CSRF và Admin/Analyst/superuser, router, truy vấn chỉ đọc, evidence/fallback, mock model, Tin mẫu và test. Phần này nằm ngoài thống kê nhánh tích hợp cùng ngày. [Commit CF-012 của Minh](https://github.com/DangHuy1302/project-htkdtm/commit/ffa3988)
+- Hồ sơ nhánh ghi 68/68 ở snapshot cũ và một lượt 71 test ngoại tuyến. Lượt mới phát hiện 80 test nhưng bị chặn khi tạo DB test PostgreSQL; sáu ca BriefIntegration cũng bị chặn. Chưa chạy lại các test đó trong phiên tổng kết, chưa xác nhận PASS cho API mới và chưa dùng LLM thật. [Báo cáo triển khai của Minh](https://github.com/DangHuy1302/project-htkdtm/blob/ffa3988/nhom08-65httt/docs/cf-012-implementation-report.md)
 
 ## Phụ thuộc còn mở
 
