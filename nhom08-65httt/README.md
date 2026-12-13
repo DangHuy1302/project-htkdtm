@@ -146,6 +146,21 @@ Workflow ICO, endpoint nội bộ và retry đã vào nhánh nhóm. Hồ sơ TH5
 4. Bấm **Test workflow** để kiểm thử chạy thủ công (gọi `POST http://web:8000/api/v1/internal/collectors/ico/`), sau đó bật **Active** để tự động thu thập hằng ngày lúc `08:30` (`Asia/Ho_Chi_Minh`).
 5. Theo dõi nhật ký thành công/lỗi tại mục **Executions** của n8n và đối chiếu lại trong PostgreSQL bằng `src/database/kiem-tra-ico.sql`. Nếu có phiên collector khác đang giữ khóa advisory lock `813001`, backend trả `409` (`collection_locked`) và n8n dừng với trạng thái lỗi rõ ràng mà không chạy chồng.
 
+### n8n đa nguồn và cảnh báo sau thu thập (CF-003K)
+
+Sau khi lấy code mới, chạy từ `nhom08-65httt/src` với `.env` đã chuẩn bị ở trên. Nếu đang dùng project Compose riêng, giữ tên đó trong lệnh.
+
+```sh
+docker compose up -d --build db web n8n
+```
+
+Nếu máy đã có `.env`, dùng lại `N8N_INTERNAL_TOKEN` hiện tại. Có thể để `N8N_ALERT_CONFIG` trống khi thử kết nối và thu thập, bước cảnh báo sẽ trả `skipped`.
+
+1. Mở [n8n](http://localhost:5678/). Vào **Credentials → Add Credential → Header Auth**. Đặt tên credential `CafeFlow Internal Token`, tên header `X-Internal-Token` và giá trị từ `N8N_INTERNAL_TOKEN` trên máy bạn. Nếu vừa bổ sung token vào `.env`, chạy lại `docker compose up -d web` để Django nhận cấu hình.
+2. Từ [thư mục workflow](src/n8n/workflows), nhập năm file JSON hoặc cập nhật workflow tương ứng đã có. Gắn credential cho tất cả node HTTP, gồm collector, `Evaluate Collection Alerts` và `Check Collector Freshness`. Giữ URL `http://web:8000` trong node. Đây là địa chỉ của Django trong mạng Compose và dùng được khi bạn đổi cổng web trên máy.
+3. Với bản CF-003K, giữ workflow **inactive** trong lúc kiểm thử cục bộ. Để kiểm tra kết nối và credential mà không gọi nguồn bên ngoài, chạy thủ công **Giacaphe Freshness Monitor**, rồi xem HTTP response của node `Check Collector Freshness` trong **Executions**. HTTP 200 xác nhận API nhận token. Trên máy mới, workflow có thể báo stale vì chưa có lượt lưu RSS thành công.
+4. Chạy các test CF-003K trong container web bằng `docker compose exec -T web python manage.py test market.tests.test_collection_workflow --noinput`. Chốt lịch, quyền nguồn và policy trước khi bật lịch thật. [Hướng dẫn staging, cấu hình rule và nghiệm thu R14](docs/van-hanh-n8n-da-nguon.md).
+
 ### Khởi tạo và bàn giao Apache Superset (BI)
 
 CF-SYNC-004 kiểm tra cấu hình Compose và thực thi sáu view cùng quyền BI trên PostgreSQL test riêng. DDL hiện bổ sung thêm hai view cho TT04/CL02/CL03; cần chạy lại `reporting-views-bi.sql` và `setup-bi-readonly.sql` bên dưới để áp dụng chúng trên DB. Superset 4.1.2 hoạt động theo báo cáo của Hiếu. Chưa xác minh độc lập môi trường đó hoặc quyền truy cập của Trang. Khi chỉ chọn `db web`, không cần cấu hình biến Superset; nếu bật Superset mà thiếu `SUPERSET_SECRET_KEY` hoặc `SUPERSET_META_PASSWORD`, bước khởi tạo sẽ báo rõ biến còn thiếu.

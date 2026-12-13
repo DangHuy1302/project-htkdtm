@@ -13,6 +13,9 @@ from cafeflow.preview_views import alerts_page, alert_detail_page, alert_history
 from cafeflow.views import news_detail, news_list, overview
 from market.collection_run_api import CollectionRunDetail, CollectionRunList
 from market.internal_views import (
+    InternalCollectionAlertsView,
+    InternalGiacaphePriceCollectView,
+    InternalVcbCollectView,
     InternalGiacapheNewsCollectView,
     InternalGiacapheNewsStatusView,
     InternalIcoCollectView,
@@ -67,6 +70,11 @@ urlpatterns = [
     path("api/v1/exchange-rates/", ExchangeRateList.as_view(), name="exchange-rate-list"),
     path("api/v1/collection-runs/", CollectionRunList.as_view(), name="collection-run-list"),
     path("api/v1/collection-runs/<int:pk>/", CollectionRunDetail.as_view(), name="collection-run-detail"),
+    path("api/v1/internal/collectors/vcb/", InternalVcbCollectView.as_view(), name="internal-collect-vcb"),
+    path("api/v1/internal/collectors/giacaphe/", InternalGiacaphePriceCollectView.as_view(),
+         name="internal-collect-giacaphe"),
+    path("api/v1/internal/collection-runs/<int:pk>/alerts/", InternalCollectionAlertsView.as_view(),
+         name="internal-collection-alerts"),
     path("api/v1/internal/collectors/ico/", InternalIcoCollectView.as_view(), name="internal-collect-ico"),
     path("api/v1/internal/collectors/giacaphe-news/", InternalGiacapheNewsCollectView.as_view(),
          name="internal-collect-giacaphe-news"),
