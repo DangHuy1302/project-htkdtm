@@ -6,13 +6,13 @@ Nhóm: `nhom08-65httt`
 
 ## 1. Trạng thái dự án
 
-Mốc chốt ngày 04/12/2026 là `620fefc`, **319/319 test backend** trên PostgreSQL test riêng. Roadmap cá nhân Huy có **32/42 mốc hoàn thành, 4 triển khai một phần và 6 chưa triển khai**.
+SHA chốt tổng kết ngày 13/12/2026 là `ba6835a`. **400/400 test backend** trên PostgreSQL cô lập đã kiểm chứng tại `b729290`. Roadmap Huy có **33/42 mốc hoàn thành, 7 triển khai một phần và 2 chưa triển khai**.
 
 - **Thu mua** — `/procurement/plans/` có danh sách, tạo/sửa kế hoạch và lịch sử snapshot bất biến theo quyền. `/procurement/` giữ phép tính nhanh. [Hợp đồng API](docs/hop-dong-api-thu-mua.md)
-- **CiviCRM (giai đoạn 1)** — Compose có máy chủ CiviCRM Standalone và MariaDB riêng, giao diện chỉ mở ở `127.0.0.1:8760`. Tích hợp CafeFlow đọc APIv4 để tìm/gắn tổ chức; cần cài lần đầu và cấu hình AuthX/API key theo [hướng dẫn](docs/tich-hop-civicrm.md). Chưa xác nhận kết nối end-to-end.
-- **Cảnh báo** — CF-008E–F tích hợp sáu loại, evidence và dedup PostgreSQL. API hỗ trợ giao việc, xử lý và audit. Chưa mở UI xử lý, bật n8n tích hợp hoặc tự tái kích hoạt cùng khóa. [Điểm tích hợp](docs/tich-hop-luu-canh-bao.md)
+- **CiviCRM (giai đoạn 1)** — Compose dùng profile `civicrm` riêng. CafeFlow đọc APIv4 để tìm/gắn tổ chức; đối chiếu cấu hình và test mock đã có, kết nối CRM thật còn chờ kiểm chứng. [Hướng dẫn](docs/tich-hop-civicrm.md)
+- **Cảnh báo** — Có giao diện giao việc, xử lý và lịch sử theo quyền. CF-003K nối collector thành công với bước đánh giá và dedup. Ngưỡng vận hành và minh chứng lịch chạy bảy ngày còn chờ. [Chính sách đề xuất](docs/chinh-sach-canh-bao-van-hanh.md) · [Vận hành n8n](docs/van-hanh-n8n-da-nguon.md)
 - **Tin và AI** — `/news/` và API Tin dùng quyền Admin/Analyst/superuser. Web Tin chỉ hiển thị metadata và liên kết nguồn an toàn. Pipeline AI đã lưu kết quả và kiểm tra chống trùng trên PostgreSQL test. Còn quyền nội dung, model vận hành và đánh giá độc lập. [Hợp đồng Tin](docs/hop-dong-api-tin-thi-truong.md) · [Đặc tả AI](docs/dac-ta-ai-phan-tich-tin.md)
-- **Bản tin và BI** — `/briefs/` và `/api/v1/briefs/` đọc bản nháp ngày/tuần đã lưu trên môi trường có migration tương ứng. `/bi/` dùng URL dashboard do môi trường cấu hình. Khi chưa bàn giao URL, trang báo chưa có liên kết. [Đặc tả bản tin](docs/dac-ta-ban-tin-thi-truong.md) · [Điều hướng BI](docs/dieu-huong-bi.md)
+- **Bản tin và BI** — `/briefs/` và `/api/v1/briefs/` đọc bản tin ngày/tuần đã lưu trên môi trường có migration tương ứng. Superset 4.1.2 đã chạy cục bộ, hai vai trò đã truy vấn tám dataset. `/bi/` cần URL dashboard được bàn giao. Dashboard và truy cập từ xa còn chờ. [Đặc tả bản tin](docs/dac-ta-ban-tin-thi-truong.md) · [Bàn giao Superset](docs/ban-giao-superset.md)
 - **Nghiệm thu** — **17 ĐL, 0 CXN, 0 CKT, 0 ĐNT**. R10 và R12 còn chờ đánh giá thật. R17 còn chờ các luồng đầu cuối có biên bản. [Tiến độ và thống kê](docs/tien-do-trien-khai.md) · [Bảng R01–R17](docs/theo-doi-nghiem-thu.md) · [Demo](docs/kich-ban-demo.md)
 
 Ngày 29/11, CSDL Compose cục bộ được bổ sung ICO tháng 9–11/2026: 63 ngày có giá, 315 quan sát qua 5 chuỗi, không có dòng bị loại. Lệnh `collect_ico --months 3` lấy hai PDF lưu trữ và PDF hiện hành, đồng thời báo số ngày hợp lệ từng tháng. Chi tiết nằm trong [biên bản kiểm chứng ICO](docs/kiem-chung-ico.md).
@@ -165,7 +165,7 @@ Nếu máy đã có `.env`, dùng lại `N8N_INTERNAL_TOKEN` hiện tại. Có t
 
 Xem [quy trình bàn giao Superset cho Trang](docs/ban-giao-superset.md) để chuẩn bị môi trường BI cô lập, kiểm tra quyền, cấu hình truy cập riêng sau khi được duyệt và thu minh chứng dashboard.
 
-CF-SYNC-004 kiểm tra cấu hình Compose và thực thi sáu view cùng quyền BI trên PostgreSQL test riêng. DDL hiện bổ sung thêm hai view cho TT04/CL02/CL03; cần chạy lại `reporting-views-bi.sql` và `setup-bi-readonly.sql` bên dưới để áp dụng chúng trên DB. Superset 4.1.2 hoạt động theo báo cáo của Hiếu. Chưa xác minh độc lập môi trường đó hoặc quyền truy cập của Trang. Khi chỉ chọn `db web`, không cần cấu hình biến Superset; nếu bật Superset mà thiếu `SUPERSET_SECRET_KEY` hoặc `SUPERSET_META_PASSWORD`, bước khởi tạo sẽ báo rõ biến còn thiếu.
+Môi trường BI cô lập đã kiểm chứng độc lập Superset 4.1.2, tám view và hai tài khoản. Khi tạo môi trường BI khác, chạy `reporting-views-bi.sql` và `setup-bi-readonly.sql` trên DB được phép để áp dụng đủ tám view và quyền. Khi chỉ chọn `db web`, không cần cấu hình biến Superset; bước khởi tạo Superset yêu cầu `SUPERSET_SECRET_KEY` và `SUPERSET_META_PASSWORD`.
 
 - **Yêu cầu môi trường:** Docker Desktop (Linux containers), cổng `8088` còn trống (hoặc đổi `SUPERSET_PORT` trong `.env`), đã khai báo đủ `SUPERSET_SECRET_KEY`, `SUPERSET_META_PASSWORD`, `SUPERSET_ADMIN_USERNAME`, `SUPERSET_ADMIN_PASSWORD`, `SUPERSET_BI_DB_PASSWORD` và tài khoản dựng dashboard `SUPERSET_ANALYST_*` trong `.env` cục bộ (không commit `.env`).
 - **Khởi động & khởi tạo metadata/tài khoản:**
