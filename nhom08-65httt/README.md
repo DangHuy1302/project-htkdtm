@@ -163,6 +163,8 @@ Nếu máy đã có `.env`, dùng lại `N8N_INTERNAL_TOKEN` hiện tại. Có t
 
 ### Khởi tạo và bàn giao Apache Superset (BI)
 
+Xem [quy trình bàn giao Superset cho Trang](docs/ban-giao-superset.md) để chuẩn bị môi trường BI cô lập, kiểm tra quyền, cấu hình truy cập riêng sau khi được duyệt và thu minh chứng dashboard.
+
 CF-SYNC-004 kiểm tra cấu hình Compose và thực thi sáu view cùng quyền BI trên PostgreSQL test riêng. DDL hiện bổ sung thêm hai view cho TT04/CL02/CL03; cần chạy lại `reporting-views-bi.sql` và `setup-bi-readonly.sql` bên dưới để áp dụng chúng trên DB. Superset 4.1.2 hoạt động theo báo cáo của Hiếu. Chưa xác minh độc lập môi trường đó hoặc quyền truy cập của Trang. Khi chỉ chọn `db web`, không cần cấu hình biến Superset; nếu bật Superset mà thiếu `SUPERSET_SECRET_KEY` hoặc `SUPERSET_META_PASSWORD`, bước khởi tạo sẽ báo rõ biến còn thiếu.
 
 - **Yêu cầu môi trường:** Docker Desktop (Linux containers), cổng `8088` còn trống (hoặc đổi `SUPERSET_PORT` trong `.env`), đã khai báo đủ `SUPERSET_SECRET_KEY`, `SUPERSET_META_PASSWORD`, `SUPERSET_ADMIN_USERNAME`, `SUPERSET_ADMIN_PASSWORD`, `SUPERSET_BI_DB_PASSWORD` và tài khoản dựng dashboard `SUPERSET_ANALYST_*` trong `.env` cục bộ (không commit `.env`).
