@@ -7,6 +7,7 @@ SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 DEBUG = os.environ.get("DJANGO_DEBUG") == "1"
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
 CAFEFLOW_CIVICRM_ENABLED = os.environ.get("CAFEFLOW_CIVICRM_ENABLED") == "1"
+CAFEFLOW_ASSISTANT_ENABLED = os.environ.get("CAFEFLOW_ASSISTANT_ENABLED") == "1"
 CIVICRM_API_BASE_URL = os.environ.get("CIVICRM_API_BASE_URL", "")
 CIVICRM_PUBLIC_BASE_URL = os.environ.get("CIVICRM_PUBLIC_BASE_URL", "")
 CIVICRM_API_TOKEN = os.environ.get("CIVICRM_API_TOKEN", "")
