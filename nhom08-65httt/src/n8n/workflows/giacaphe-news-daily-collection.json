@@ -100,7 +100,7 @@
       "name": "Log Success",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
-      "position": [980, 220]
+      "position": [1700, 40]
     },
     {
       "parameters": {
@@ -166,6 +166,16 @@
                 "type": "number",
                 "operation": "equals"
               }
+            },
+            {
+              "id": "check-alerts-giacaphe-news-terminal-status",
+              "leftValue": "={{ ['evaluated', 'skipped'].includes($json.body?.status) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
             }
           ],
           "combinator": "and"
@@ -198,17 +208,6 @@
   ],
   "pinData": {},
   "connections": {
-    "Log Success": {
-      "main": [
-        [
-          {
-            "node": "Evaluate Collection Alerts",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Evaluate Collection Alerts": {
       "main": [
         [
@@ -222,7 +221,13 @@
     },
     "Check Alert Result": {
       "main": [
-        [],
+        [
+          {
+            "node": "Log Success",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "Fail With Alert Error",
@@ -232,12 +237,24 @@
         ]
       ]
     },
-    "Daily 08:45 ICT": {"main": [[{"node": "Trigger Giacaphe News Collector", "type": "main", "index": 0}]]},
-    "Manual Trigger": {"main": [[{"node": "Trigger Giacaphe News Collector", "type": "main", "index": 0}]]},
-    "Trigger Giacaphe News Collector": {"main": [[{"node": "Check Collector Result", "type": "main", "index": 0}]]},
+    "Daily 08:45 ICT": {
+      "main": [
+        [{"node": "Trigger Giacaphe News Collector", "type": "main", "index": 0}]
+      ]
+    },
+    "Manual Trigger": {
+      "main": [
+        [{"node": "Trigger Giacaphe News Collector", "type": "main", "index": 0}]
+      ]
+    },
+    "Trigger Giacaphe News Collector": {
+      "main": [
+        [{"node": "Check Collector Result", "type": "main", "index": 0}]
+      ]
+    },
     "Check Collector Result": {
       "main": [
-        [{"node": "Log Success", "type": "main", "index": 0}],
+        [{"node": "Evaluate Collection Alerts", "type": "main", "index": 0}],
         [{"node": "Fail With Collector Error", "type": "main", "index": 0}]
       ]
     }
@@ -252,6 +269,8 @@
     "saveDataSuccessExecution": "all"
   },
   "versionId": "cafeflow-giacaphe-news-daily-v1",
-  "meta": {"templateCredsSetupCompleted": false},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
   "tags": []
 }

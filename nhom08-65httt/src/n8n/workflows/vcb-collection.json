@@ -97,8 +97,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        980,
-        220
+        1700,
+        40
       ]
     },
     {
@@ -168,6 +168,16 @@
                 "type": "number",
                 "operation": "equals"
               }
+            },
+            {
+              "id": "check-alerts-vcb-terminal-status",
+              "leftValue": "={{ ['evaluated', 'skipped'].includes($json.body?.status) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
             }
           ],
           "combinator": "and"
@@ -226,7 +236,7 @@
       "main": [
         [
           {
-            "node": "Log Success",
+            "node": "Evaluate Collection Alerts",
             "type": "main",
             "index": 0
           }
@@ -234,17 +244,6 @@
         [
           {
             "node": "Fail With Collector Error",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Log Success": {
-      "main": [
-        [
-          {
-            "node": "Evaluate Collection Alerts",
             "type": "main",
             "index": 0
           }
@@ -264,7 +263,13 @@
     },
     "Check Alert Result": {
       "main": [
-        [],
+        [
+          {
+            "node": "Log Success",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "Fail With Alert Error",

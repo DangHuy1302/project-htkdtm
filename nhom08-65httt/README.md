@@ -148,7 +148,18 @@ Workflow ICO, endpoint nội bộ và retry đã vào nhánh nhóm. Hồ sơ TH5
 
 ### n8n đa nguồn và cảnh báo sau thu thập (CF-003K)
 
-Xem [hướng dẫn staging, cấu hình policy và nghiệm thu R14](docs/van-hanh-n8n-da-nguon.md). Bản xuất VCB và giá Giacaphe có Manual Trigger. Workflow ICO và RSS giữ lịch hiện có và gọi bước cảnh báo chỉ sau khi collector thành công. Cấu hình policy để trống sẽ ghi `skipped`. Chốt lịch, quyền nguồn và policy trước khi bật chạy thật.
+Sau khi lấy code mới, chạy từ `nhom08-65httt/src` với `.env` đã chuẩn bị ở trên. Nếu đang dùng project Compose riêng, giữ tên đó trong lệnh.
+
+```sh
+docker compose up -d --build db web n8n
+```
+
+Nếu máy đã có `.env`, dùng lại `N8N_INTERNAL_TOKEN` hiện tại. Có thể để `N8N_ALERT_CONFIG` trống khi thử kết nối và thu thập, bước cảnh báo sẽ trả `skipped`.
+
+1. Mở [n8n](http://localhost:5678/). Vào **Credentials → Add Credential → Header Auth**. Đặt tên credential `CafeFlow Internal Token`, tên header `X-Internal-Token` và giá trị từ `N8N_INTERNAL_TOKEN` trên máy bạn. Nếu vừa bổ sung token vào `.env`, chạy lại `docker compose up -d web` để Django nhận cấu hình.
+2. Từ [thư mục workflow](src/n8n/workflows), nhập năm file JSON hoặc cập nhật workflow tương ứng đã có. Gắn credential cho tất cả node HTTP, gồm collector, `Evaluate Collection Alerts` và `Check Collector Freshness`. Giữ URL `http://web:8000` trong node. Đây là địa chỉ của Django trong mạng Compose và dùng được khi bạn đổi cổng web trên máy.
+3. Với bản CF-003K, giữ workflow **inactive** trong lúc kiểm thử cục bộ. Để kiểm tra kết nối và credential mà không gọi nguồn bên ngoài, chạy thủ công **Giacaphe Freshness Monitor**, rồi xem HTTP response của node `Check Collector Freshness` trong **Executions**. HTTP 200 xác nhận API nhận token. Trên máy mới, workflow có thể báo stale vì chưa có lượt lưu RSS thành công.
+4. Chạy các test CF-003K trong container web bằng `docker compose exec -T web python manage.py test market.tests.test_collection_workflow --noinput`. Chốt lịch, quyền nguồn và policy trước khi bật lịch thật. [Hướng dẫn staging, cấu hình rule và nghiệm thu R14](docs/van-hanh-n8n-da-nguon.md).
 
 ### Khởi tạo và bàn giao Apache Superset (BI)
 
