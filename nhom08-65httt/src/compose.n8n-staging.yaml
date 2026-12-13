@@ -31,6 +31,7 @@ services:
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
       N8N_INTERNAL_TOKEN: ${STAGING_N8N_INTERNAL_TOKEN:?Set STAGING_N8N_INTERNAL_TOKEN in the staging env file}
+      N8N_ALERT_CONFIG: ${STAGING_N8N_ALERT_CONFIG:-}
     depends_on:
       db:
         condition: service_healthy

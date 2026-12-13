@@ -12,7 +12,7 @@ from market.models import CollectionRun, PriceObservation, PriceSeries, QualityI
 
 
 MAX_HTML_BYTES = 5 * 1024 * 1024
-GIACAPHE_LOCK_KEY = 813002
+GIACAPHE_LOCK_KEY = 813003
 
 
 def collect_giacaphe(source_url=None, expected_date=None, region_code=None):

@@ -146,6 +146,10 @@ Workflow ICO, endpoint nội bộ và retry đã vào nhánh nhóm. Hồ sơ TH5
 4. Bấm **Test workflow** để kiểm thử chạy thủ công (gọi `POST http://web:8000/api/v1/internal/collectors/ico/`), sau đó bật **Active** để tự động thu thập hằng ngày lúc `08:30` (`Asia/Ho_Chi_Minh`).
 5. Theo dõi nhật ký thành công/lỗi tại mục **Executions** của n8n và đối chiếu lại trong PostgreSQL bằng `src/database/kiem-tra-ico.sql`. Nếu có phiên collector khác đang giữ khóa advisory lock `813001`, backend trả `409` (`collection_locked`) và n8n dừng với trạng thái lỗi rõ ràng mà không chạy chồng.
 
+### n8n đa nguồn và cảnh báo sau thu thập (CF-003K)
+
+Xem [hướng dẫn staging, cấu hình policy và nghiệm thu R14](docs/van-hanh-n8n-da-nguon.md). Bản xuất VCB và giá Giacaphe có Manual Trigger. Workflow ICO và RSS giữ lịch hiện có và gọi bước cảnh báo chỉ sau khi collector thành công. Cấu hình policy để trống sẽ ghi `skipped`. Chốt lịch, quyền nguồn và policy trước khi bật chạy thật.
+
 ### Khởi tạo và bàn giao Apache Superset (BI)
 
 CF-SYNC-004 kiểm tra cấu hình Compose và thực thi sáu view cùng quyền BI trên PostgreSQL test riêng. DDL hiện bổ sung thêm hai view cho TT04/CL02/CL03; cần chạy lại `reporting-views-bi.sql` và `setup-bi-readonly.sql` bên dưới để áp dụng chúng trên DB. Superset 4.1.2 hoạt động theo báo cáo của Hiếu. Chưa xác minh độc lập môi trường đó hoặc quyền truy cập của Trang. Khi chỉ chọn `db web`, không cần cấu hình biến Superset; nếu bật Superset mà thiếu `SUPERSET_SECRET_KEY` hoặc `SUPERSET_META_PASSWORD`, bước khởi tạo sẽ báo rõ biến còn thiếu.
