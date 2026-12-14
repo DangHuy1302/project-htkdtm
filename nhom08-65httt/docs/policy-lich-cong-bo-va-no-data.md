@@ -7,12 +7,14 @@
 
 | Nguồn | Điều đã xác nhận trên trang nguồn | Lịch đề xuất | Ngày nghỉ / không có bản mới |
 | --- | --- | --- | --- |
-| **ICO I-CIP** | Giá chỉ báo đăng hằng ngày; ICO ghi PDF được tải lên trước 10:00 GMT = 17:00 ICT. Trang tách PDF tháng hiện tại khỏi PDF các tháng trước. | Đổi workflow từ 08:30 sang **18:30 ICT hằng ngày** để chạy sau cửa sổ công bố và có 90 phút đệm. Giữ chạy cuối tuần trong đợt log để ghi nhận trạng thái nguồn. | Ngày cuối tuần/lễ có thể không có giá. Nếu PDF hợp lệ nhưng ngày đó trống, ghi `NO_NEW_EXPECTED`; không tạo dòng giá 0 và không tính là lỗi mạng. Nếu qua 17:00 ICT mà ngày giao dịch trước vẫn thiếu, ghi `NO_NEW_DELAY`/cờ độ mới; giữ nguyên giá cũ. |
+| **ICO I-CIP** | Giá chỉ báo đăng hằng ngày; ICO ghi PDF được tải lên trước 10:00 GMT = 17:00 ICT. Trang tách PDF tháng hiện tại khỏi PDF các tháng trước. | **Lịch chạy workflow chính thức giữ `14:30 ICT` (`Asia/Ho_Chi_Minh`) theo PR #42.** Phương án `18:30 ICT` (sau cửa sổ công bố + 90 phút đệm) chỉ ghi nhận là **đề xuất tối ưu tương lai**, chưa áp dụng. | Tại mốc `14:30 ICT`, nếu dữ liệu ngày mới chưa được công bố, phân loại theo policy (`NO_NEW_EXPECTED` / `UNCHANGED`) và **không coi dữ liệu cũ là dữ liệu mới**. Không tạo dòng giá 0. Nếu qua 17:00 ICT mà ngày giao dịch trước vẫn thiếu, xếp `NO_NEW_DELAY`. |
 | **Giacaphe giá** | Trang ghi giá nội địa cập nhật hằng ngày, nhưng không công bố giờ cố định hoặc lịch nghỉ. Giá theo ngày, vùng và đơn vị thu mua. | Chỉ chốt giờ sau khi quan sát vài ngày; trong tuần log, thu tối đa một lần/ngày và lưu ngày nguồn/timestamp nguyên trạng. | Không tự suy ngày nghỉ của nguồn theo lịch ngân hàng. Nếu trang vẫn cùng ngày/hash, ghi `NO_NEW`/unchanged; nếu trang không đọc được hoặc cấu trúc đổi thì `SOURCE_ERROR`. |
 | **Vietcombank FX** | Trang chính thức có timestamp cập nhật, Excel và liên kết XML; ghi tỷ giá chỉ mang tính tham khảo. Không thấy lịch giờ cố định. | Dùng `DateTime` của XML làm `effective_at`, không gán ngày chạy làm ngày hiệu lực. Chốt giờ theo quan sát bảng nguồn; không poll dày. | Cuối tuần/ngày nghỉ có thể giữ nguyên timestamp/tỷ giá. Cùng timestamp và cùng giá là `NO_NEW_EXPECTED` hoặc unchanged, không phải lỗi. Nếu ngày hiệu lực lùi sau ngày làm việc mà nguồn vẫn chưa cập nhật, bật cờ chậm nguồn. |
 | **Giacaphe/VietnamBiz tin** | Không có lịch công bố cố định; RSS hoặc trang có thể có nhiều tin hoặc không có tin mới trong một lần poll. | Lịch thu tin riêng chỉ chạy sau khi quyền nguồn được chốt; polling một lần/ngày để chuẩn bị thử nghiệm. | Feed truy cập hợp lệ nhưng không có bài mới là `NO_NEW_ARTICLES`; lỗi tải/parse feed là `SOURCE_ERROR`. Hiện collector Giacaphe đang báo lỗi khi không có item hợp lệ, nên chưa được tự đổi lỗi này thành `NO_NEW_ARTICLES` cho tới khi code phân biệt feed rỗng hợp lệ với parse lỗi. |
 
-## Trạng thái chuẩn để ghi log
+## Trạng thái chuẩn để ghi log (quy ước policy — chưa triển khai đầy đủ trong collector/API)
+
+> **Lưu ý hiện trạng:** Các mã trạng thái dưới đây là quy ước phân loại khi đối chiếu log và nâng cấp collector/API về sau; hiện collector/API chưa tự động trả đầy đủ các mã `NO_NEW_EXPECTED`, `NO_NEW_DELAY` hay `NO_NEW_ARTICLES`.
 
 - `NEW_DATA`: nguồn hợp lệ và ngày hiệu lực mới nhất tiến lên so với lần trước.
 - `REVISED_ONLY`: nguồn hợp lệ, sửa giá cũ nhưng ngày mới nhất không đổi.
@@ -33,7 +35,7 @@ API n8n hiện trả trạng thái `succeeded` cùng bộ đếm nhưng không t
 
 ## Bắt đầu log n8n 7 ngày
 
-Workflow JSON đã được đổi sang 18:30 ICT. Cấu hình n8n lưu execution thành công và lỗi 336 giờ (14 ngày), đủ giữ tối thiểu 7 ngày. Mỗi ngày trong đợt phải có execution record, kể cả khi kết quả là `NO_NEW_EXPECTED`; 7 ngày log là **7 ngày lịch có execution**, không phải 7 ngày có giá.
+Workflow JSON giữ lịch chạy chính thức **`14:30 ICT` (`Asia/Ho_Chi_Minh`)** theo PR #42 (phương án `18:30 ICT` chỉ là đề xuất tối ưu tương lai, chưa áp dụng). Cấu hình n8n lưu execution thành công và lỗi 336 giờ (14 ngày), đủ giữ tối thiểu 7 ngày. Mỗi ngày trong đợt phải có execution record, kể cả khi chưa có dữ liệu mới; 7 ngày log là **7 ngày lịch có execution**, không phải 7 ngày có giá.
 
 Trạng thái khởi động trên máy tại ngày đối chiếu: Docker engine chưa sẵn sàng, không thấy n8n/PostgreSQL đang chạy; biến `N8N_INTERNAL_TOKEN` chưa có trong `.env`. Vì vậy **chưa có log mới nào được ghi** và bộ đếm 7 ngày chưa bắt đầu. Sau khi engine hoạt động và credential n8n đã cấu hình, chạy một lần thủ công để xác nhận endpoint rồi bật workflow; lưu thời điểm `active=true` làm ngày 0 của đợt.
 
