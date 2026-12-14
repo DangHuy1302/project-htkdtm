@@ -5,7 +5,7 @@ from django.urls import reverse
 
 from accounts.roles import ADMIN_GROUP, ANALYST_GROUP
 
-from .bi_navigation import dashboard_destination
+from .bi_navigation import bi_base_url, bi_dashboards, dashboard_destination
 
 
 class BIDestinationTests(SimpleTestCase):
@@ -27,6 +27,23 @@ class BIDestinationTests(SimpleTestCase):
         ]:
             with self.subTest(value=value), override_settings(CAFEFLOW_BI_DASHBOARD_URL=value):
                 self.assertEqual(dashboard_destination(), expected)
+
+    def test_bi_base_url_builds_slug_dashboards_and_rejects_unsafe_urls(self):
+        with override_settings(CAFEFLOW_BI_BASE_URL="https://bi.example.org/", CAFEFLOW_BI_DASHBOARD_URL=""):
+            self.assertEqual(bi_base_url(), "https://bi.example.org")
+            self.assertEqual(dashboard_destination(), "https://bi.example.org/superset/dashboard/cafeflow-thi-truong/")
+            items = bi_dashboards()
+            self.assertEqual(len(items), 3)
+            self.assertEqual(items[0]["url"], "https://bi.example.org/superset/dashboard/cafeflow-thi-truong/")
+            self.assertEqual(items[1]["url"], "https://bi.example.org/superset/dashboard/cafeflow-chat-luong-du-lieu/")
+            self.assertFalse(items[2]["ready"])
+            self.assertIsNone(items[2]["url"])
+            self.assertEqual(items[2]["status_label"], "Đang chờ dataset")
+
+        for unsafe in ("http://bi.example.org", "https://user:pass@bi.example.org", "https://bi.example.org/?a=1"):
+            with self.subTest(unsafe=unsafe), override_settings(CAFEFLOW_BI_BASE_URL=unsafe, CAFEFLOW_BI_DASHBOARD_URL=""):
+                self.assertIsNone(bi_base_url())
+                self.assertEqual(bi_dashboards(), [])
 
 
 class BINavigationTests(TestCase):
@@ -52,7 +69,7 @@ class BINavigationTests(TestCase):
             self.assertIn("no-store", response.headers["Cache-Control"])
         self.assertEqual(self.client.post(path).status_code, 405)
 
-    @override_settings(CAFEFLOW_BI_DASHBOARD_URL="")
+    @override_settings(CAFEFLOW_BI_BASE_URL="", CAFEFLOW_BI_DASHBOARD_URL="")
     def test_missing_destination_and_public_source_navigation(self):
         overview = reverse("overview")
         response = self.client.get(overview)
@@ -61,3 +78,15 @@ class BINavigationTests(TestCase):
         self.assertContains(response, "Chưa có dữ liệu hợp lệ")
         self._login(ANALYST_GROUP)
         self.assertContains(self.client.get(reverse("bi-home")), "Chưa có liên kết dashboard")
+
+    @override_settings(CAFEFLOW_BI_BASE_URL="https://bi.example.org", CAFEFLOW_BI_DASHBOARD_URL="")
+    def test_bi_base_url_renders_ready_slugs_and_pending_procurement_for_admin_and_analyst(self):
+        path = reverse("bi-home")
+        self._login("regular")
+        self.assertEqual(self.client.get(path).status_code, 403)
+        for role in (ADMIN_GROUP, ANALYST_GROUP):
+            self._login(role)
+            response = self.client.get(path)
+            self.assertContains(response, "https://bi.example.org/superset/dashboard/cafeflow-thi-truong/")
+            self.assertContains(response, "https://bi.example.org/superset/dashboard/cafeflow-chat-luong-du-lieu/")
+            self.assertContains(response, "Đang chờ dataset")

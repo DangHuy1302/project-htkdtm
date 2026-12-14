@@ -10,15 +10,37 @@ from django.views.decorators.http import require_safe
 
 from .news_read import can_read_news
 
+BI_DASHBOARD_SPECS = (
+    {
+        "slug": "cafeflow-thi-truong",
+        "title": "Thị trường cà phê",
+        "description": "Giá ICO Robustas, biến động ngày, tuổi dữ liệu, tỷ giá và chủ đề tin.",
+        "ready": True,
+    },
+    {
+        "slug": "cafeflow-chat-luong-du-lieu",
+        "title": "Chất lượng dữ liệu và Nguồn",
+        "description": "Trạng thái thu thập, tổng hợp dòng hợp lệ/bị loại, lịch sử collector và chất lượng tin.",
+        "ready": True,
+    },
+    {
+        "slug": "cafeflow-thu-mua",
+        "title": "Thu mua và Cảnh báo",
+        "description": "Đang chờ bổ sung dataset kế hoạch thu mua, snapshot kịch bản và cảnh báo từ backend.",
+        "ready": False,
+        "status_label": "Đang chờ dataset",
+    },
+)
 
-def dashboard_destination():
-    configured = settings.CAFEFLOW_BI_DASHBOARD_URL.strip()
+
+def _validate_bi_url(raw_url: str) -> str | None:
+    configured = (raw_url or "").strip()
     if not configured or "\\" in configured:
         return None
     try:
         URLValidator(schemes=["http", "https"])(configured)
         parsed = urlsplit(configured)
-        if parsed.username is not None or parsed.query or parsed.fragment:
+        if parsed.username is not None or parsed.password is not None or parsed.query or parsed.fragment:
             return None
         if parsed.scheme == "http" and parsed.hostname not in {"localhost", "127.0.0.1", "::1"}:
             return None
@@ -29,10 +51,60 @@ def dashboard_destination():
     return configured
 
 
+def bi_base_url() -> str | None:
+    validated = _validate_bi_url(getattr(settings, "CAFEFLOW_BI_BASE_URL", ""))
+    if validated is None:
+        return None
+    return validated.rstrip("/")
+
+
+def dashboard_destination() -> str | None:
+    explicit = _validate_bi_url(getattr(settings, "CAFEFLOW_BI_DASHBOARD_URL", ""))
+    if explicit is not None:
+        return explicit
+    base = bi_base_url()
+    if base is not None:
+        return f"{base}/superset/dashboard/cafeflow-thi-truong/"
+    return None
+
+
+def bi_dashboards() -> list[dict[str, object]]:
+    base = bi_base_url()
+    if base is not None:
+        items = []
+        for spec in BI_DASHBOARD_SPECS:
+            item = dict(spec)
+            item["url"] = f"{base}/superset/dashboard/{spec['slug']}/" if spec["ready"] else None
+            items.append(item)
+        return items
+
+    explicit = _validate_bi_url(getattr(settings, "CAFEFLOW_BI_DASHBOARD_URL", ""))
+    if explicit is not None:
+        return [
+            {
+                "slug": "default",
+                "title": "Dashboard BI Superset",
+                "description": "Liên kết dashboard cấu hình trực tiếp cho môi trường hiện tại.",
+                "ready": True,
+                "url": explicit,
+            },
+            {**BI_DASHBOARD_SPECS[2], "url": None},
+        ]
+    return []
+
+
 @never_cache
 @require_safe
 @login_required(login_url="bi-login")
 def bi_home(request):
     if not can_read_news(request.user):
         return render(request, "cafeflow/bi_home.html", {"access_denied": True}, status=403)
-    return render(request, "cafeflow/bi_home.html", {"dashboard_url": dashboard_destination()})
+    return render(
+        request,
+        "cafeflow/bi_home.html",
+        {
+            "dashboard_url": dashboard_destination(),
+            "bi_base_configured": bi_base_url() is not None,
+            "dashboards": bi_dashboards(),
+        },
+    )

@@ -18,10 +18,22 @@
     <h1>Bạn chưa có quyền xem Dashboard BI</h1>
     <p>Trang này dành cho Admin hoặc Analyst.</p>
   {% else %}
-    <h1>Dashboard BI</h1>
-    {% if dashboard_url %}
-      <p>Superset xác thực bằng tài khoản và quyền riêng.</p>
-      <a class="button" href="{{ dashboard_url }}" rel="noopener noreferrer">Mở dashboard trên Superset</a>
+    <h1>Dashboard BI (Superset)</h1>
+    <p>Superset xác thực và áp dụng phân quyền đọc riêng theo tài khoản BI của từng thành viên.</p>
+    {% if dashboards %}
+      <div class="grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin: 1rem 0;">
+        {% for item in dashboards %}
+          <article class="card" style="margin: 0; border: 1px solid #d9d2c5;">
+            <h2 style="margin-top: 0;">{{ item.title }}</h2>
+            <p>{{ item.description }}</p>
+            {% if item.ready and item.url %}
+              <a class="button" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">Mở dashboard trên Superset</a>
+            {% else %}
+              <span class="badge" aria-label="Trạng thái">{{ item.status_label|default:"Chưa sẵn sàng" }}</span>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
     {% else %}
       <p>Chưa có liên kết dashboard cho môi trường này.</p>
     {% endif %}
