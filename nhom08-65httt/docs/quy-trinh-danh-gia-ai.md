@@ -2,6 +2,8 @@
 
 Áp dụng mục 9.4 và 16.2 của đề cương. Công cụ hiện chỉ chấm một bộ tệp đã thu thập và duyệt, chạy ngoại tuyến. Các test của công cụ dùng fixture tổng hợp. Chưa có kết quả đánh giá vận hành.
 
+**Cổng dữ liệu thật (14/12/2026):** ma trận quyền cho ICO, Giacaphe, Vietcombank và VietnamBiz đang ở trạng thái “chưa xác nhận” đối với ít nhất một trong các quyền lưu, hiển thị hoặc gửi AI. Chưa tạo/khóa 60 ca tin thật và chưa gán nhãn vàng. Chỉ dùng corpus khi có `permission_ref`, quyền thu thập/lưu/hiển thị/AI được ghi riêng, bài đăng lại đã xác định chủ quyền, và nhóm trùng sự kiện đã khóa trước khi chia 20 development / 40 holdout. Trong lúc chờ, chỉ dùng fixture tổng hợp; không đưa bài nguồn vào provider AI.
+
 ## 1. Khóa tập dữ liệu trước khi chạy
 
 | Tập | Nội dung và quyền sử dụng |
