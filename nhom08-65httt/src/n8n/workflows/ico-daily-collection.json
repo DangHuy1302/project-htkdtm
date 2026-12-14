@@ -9,14 +9,14 @@
             {
               "field": "days",
               "daysInterval": 1,
-              "triggerAtHour": 8,
+              "triggerAtHour": 18,
               "triggerAtMinute": 30
             }
           ]
         }
       },
       "id": "schedule-trigger-ico",
-      "name": "Daily 08:30 ICT",
+      "name": "Daily 18:30 ICT",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
@@ -142,7 +142,7 @@
   ],
   "pinData": {},
   "connections": {
-    "Daily 08:30 ICT": {
+    "Daily 18:30 ICT": {
       "main": [
         [
           {
