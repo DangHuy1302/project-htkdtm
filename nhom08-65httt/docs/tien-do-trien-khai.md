@@ -2,8 +2,8 @@
 
 - **Dự án** CafeFlow Market BI, Nhóm 8, lớp 65HTTT, học phần Hệ thống Kinh doanh thông minh.
 - **Nhóm trưởng** Bùi Đăng Huy.
-- **Cập nhật** 13/12/2026, giờ Việt Nam.
-- **SHA chốt thống kê** Nhánh `nhom08-65httt` tại `ba6835a43c85bc772d1ddbbff9cb5c5544406150`, trước commit tổng kết. Kế thừa **400/400 test backend** trên PostgreSQL cô lập tại `b729290`. Roadmap Huy **33/42**.
+- **Cập nhật** 14/12/2026 (cuối ngày), giờ Việt Nam.
+- **SHA chốt thống kê kỹ thuật** Nhánh `nhom08-65httt` tại `63cd62122c77b3b9b4a7aba02978c7f91609733e` (trước các commit cập nhật tài liệu cuối ngày). Kế thừa **485/485 test backend** tại `6d338f9` (`88682d0`), và đạt **102/102 test tích hợp Assistant + Procurement** (`89` Assistant + `13` Procurement) trên PostgreSQL cô lập tại `03bc018`. Roadmap Huy **33/42**, nghiệm thu nhóm **17 ĐL, 0 ĐNT**.
 
 ## Nhiệm vụ và minh chứng
 
@@ -166,9 +166,24 @@ Mốc 04/12 đã quy 23.190 dòng vật lý cho tác giả bằng `git blame`, v
 
 ### CF-012 Assistant đã tích hợp — 14/12/2026
 
-- [PR #40](https://github.com/DangHuy1302/project-htkdtm/pull/40) đã merge tại `6d338f9`. Lưu Tuấn Minh triển khai chính (`ffa3988`, `95e4f70`). Bùi Đăng Huy review và sửa sáu phát hiện (`232242a`). Thống kê tại `ba6835a` vẫn là ảnh chụp ngày 13/12.
-- **85/85 Assistant/API và 485/485 backend tích hợp** trên PostgreSQL cô lập. Tree `d274b1043fd6dd055b864c638d8583658f63dcee` của merge commit trùng cây đã kiểm thử. Nhóm 85 ca nằm trong suite tích hợp.
-- Assistant chỉ đọc, cờ `CAFEFLOW_ASSISTANT_ENABLED` mặc định tắt. Tin dùng fixture có nhãn, chưa chạy LLM thật và chưa kiểm tra trực quan desktop/mobile. Roadmap cá nhân Huy **33/42**, nghiệm thu nhóm **17 ĐL, 0 ĐNT**. [Báo cáo kỹ thuật](cf-012-implementation-report.md)
+- [PR #40](https://github.com/DangHuy1302/project-htkdtm/pull/40) đã merge tại `6d338f9`. Lưu Tuấn Minh triển khai chính CF-006 và CF-012 (`ffa3988`, `95e4f70`). Bùi Đăng Huy review, sửa sáu phát hiện (`232242a`), merge PR #40 (`6d338f9`) và bổ sung hỗ trợ tiếng Việt không dấu cùng kiểm thử phân quyền (`03bc018`).
+- **85/85 Assistant/API và 485/485 backend tích hợp** tại `6d338f9` trên PostgreSQL cô lập; sau `03bc018` đạt **102/102** (`89` Assistant + `13` Procurement). Không tuyên bố full backend suite đã chạy lại ở `63cd621` vì phần sau chỉ cập nhật tài liệu/export BI.
+- Assistant chỉ đọc, cờ `CAFEFLOW_ASSISTANT_ENABLED` mặc định tắt; tin dùng fixture có nhãn, chưa chạy LLM thật. Roadmap cá nhân Huy **33/42**, nghiệm thu nhóm **17 ĐL, 0 ĐNT**. [Báo cáo kỹ thuật](cf-012-implementation-report.md)
+
+### Tổng kết cuối ngày 14/12/2026 tại SHA chốt kỹ thuật `63cd621`
+
+- **Phạm vi & phương pháp đếm:** Thống kê theo `git log 63cd621 -- nhom08-65httt/` (chỉ cộng `--numstat` của commit trực tiếp, không cộng diff của merge commit). Toàn bộ có **178 commit** (`156` trực tiếp, `22` merge: `76` `feat`, `20` `fix`, `53` `docs`, `6` `test`, `1` khác), **`+45.989 / -3.155`** dòng. Riêng ngày **14/12/2026 (ICT)** có **25 commit** (`19` trực tiếp, `6` merge), **`+8.693 / -1.427`** dòng.
+- **Giải thích đối chiếu `8a33d4b..63cd621`:** Trong khoảng này có 7 SHA xuất hiện trên nhánh (`8b6721e`, `ed53ff2`, `7f74ecb`, `7e79d1d`, `03bc018`, `fb8fb3e`, `63cd621`), nhưng `git log 63cd621 -- nhom08-65httt/` tăng **+6 commit** (`172 -> 178`) vì merge commit `7e79d1d` (Merge PR #44) có cây trùng parent 2 (`7f74ecb`) nên bị Git history simplification lược bỏ khi lọc pathspec `nhom08-65httt/`.
+- **Quy mô `HEAD` (`63cd621`):** **331** tệp tracked (**328** tệp văn bản, **3** tệp nhị phân `.docx`/`.xlsx`), **42.189** dòng vật lý (`+2.391` dòng so với `39.798` tại `8a33d4b`): Backend `114` (`12.963`), Kiểm thử `59` (`12.626`), Superset `44` (`4.836`), Template/Static `39` (`4.730`), Tài liệu `47/44` (`4.007`), SQL `12` (`1.131`), n8n `6` (`1.306`), Cấu hình `10` (`590`).
+
+| Thành viên | Trực tiếp | Merge | Tổng dòng (+ / -) | Ngày 14/12 (trực tiếp / merge / + / -) | Phân công & trạng thái cuối 14/12 |
+| --- | ---: | ---: | --- | --- | --- |
+| **Bùi Đăng Huy** | 83 | 5 | +18.666 / -1.470 | 8 / 4 / +1.979 / -208 | Tiếp nhận chuyển DB nghiệp vụ thật, RLS Thu mua, QA, AI thật, E2E và nghiệm thu. |
+| **Bùi Gia Hiếu** | 23 | 12 | +6.198 / -210 | 2 / 1 / +371 / -34 | Hoàn thành reporting view Thu mua (`7f74ecb`, PR #44 `7e79d1d`); còn vận hành n8n và log thật (`R14`). |
+| **Vũ Tuấn Hiệp** | 20 | 2 | +4.874 / -210 | 2 / 1 / +347 / -33 | Bổ sung `CF-005B`, provenance VCB, khung 60 tin (`8b6721e`); còn quyền nguồn, corpus 60 tin thật, đối chiếu giá/FX và chuẩn hóa đơn vị SQL. |
+| **Dương Quỳnh Trang** | 19 | 0 | +7.144 / -1.146 | 6 / 0 / +5.812 / -1.144 | Sửa 2 lỗi KPI (`fb8fb3e`) và hoàn thành 3 dashboard / 24 chart (`63cd621`, `TRANG DASHBOARD IMPLEMENTATION HANDOVER READY`); `CF-013G–H` Analytics Lab đánh giá riêng. |
+| **Lưu Tuấn Minh** | 11 | 3 | +9.107 / -119 | 1 / 0 / +184 / -8 | Hoàn thành triển khai chính `CF-006` và `CF-012` (`ffa3988`, `95e4f70`); không giao thêm nhiệm vụ mặc định. |
+| **Toàn nhóm** | **156** | **22** | **+45.989 / -3.155** | **19 / 6 / +8.693 / -1.427** | Giữ nguyên **33/42** mốc Huy và **17 ĐL, 0 ĐNT**. |
 
 ## Phụ thuộc còn mở
 
