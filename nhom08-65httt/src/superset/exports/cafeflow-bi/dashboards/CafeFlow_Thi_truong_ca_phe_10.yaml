@@ -5,9 +5,13 @@ css: "\n.dashboard-content {\n  background-color: #f4f5f0;\n}\n.dashboard-compon
   \ 12px;\n  box-shadow: 0 1px 3px rgba(20, 40, 32, 0.06);\n  padding: 6px;\n}\n.dashboard-component-chart-holder\
   \ .header-title {\n  color: #142820;\n  font-weight: 600;\n}\n.superset-legacy-chart-big-number\
   \ .header-line,\n.big_number_total .header-line {\n  color: #285c43;\n  font-weight:\
-  \ 700;\n}\n.dashboard-markdown {\n  background-color: #142820;\n  color: #eff5eb;\n\
-  \  border-radius: 12px;\n  padding: 10px 16px;\n}\n.dashboard-markdown h2, .dashboard-markdown\
-  \ p {\n  color: #eff5eb;\n  margin: 0;\n}\n"
+  \ 700;\n}\n.dashboard-markdown {\n  background-color: #e9f0e7 !important;\n  border:\
+  \ 1px solid #c5d4c0;\n  border-left: 5px solid #285c43;\n  border-radius: 12px;\n\
+  \  padding: 10px 16px;\n}\n.dashboard-markdown,\n.dashboard-markdown h1,\n.dashboard-markdown\
+  \ h2,\n.dashboard-markdown h3,\n.dashboard-markdown p,\n.dashboard-markdown span\
+  \ {\n  color: #142820 !important;\n  background-color: transparent !important;\n\
+  \  margin: 0;\n}\n.dashboard-markdown h2 {\n  font-weight: 700;\n  margin-bottom:\
+  \ 4px;\n}\n"
 slug: cafeflow-thi-truong
 certified_by: null
 certification_details: null
@@ -28,7 +32,7 @@ position:
     - ROW-M1
     - ROW-M2
     - ROW-M3
-    - ROW-N-V7RY5PUE
+    - ROW-N-VZ6WI19V
     parents:
     - ROOT_ID
   HEADER_ID:
@@ -190,16 +194,16 @@ position:
     - GRID_ID
     meta:
       background: BACKGROUND_TRANSPARENT
-  ROW-N-V7RY5PUE:
+  ROW-N-VZ6WI19V:
     children:
-    - CHART-NUO69ZYV
-    - CHART-LPZ5DCTK
-    - CHART-SUY46L92
-    - CHART-MK347JSU
-    - CHART-PQ40GS5P
-    - CHART-T6GM45KI
-    - CHART-15EXWXBG
-    id: ROW-N-V7RY5PUE
+    - CHART-93HBSTZB
+    - CHART-KQQL8IHD
+    - CHART-VTQJLPJF
+    - CHART-1AH0OD2G
+    - CHART-3U039P2N
+    - CHART-XWY09WCM
+    - CHART-FE0XSVSN
+    id: ROW-N-VZ6WI19V
     meta:
       '0': ROOT_ID
       background: BACKGROUND_TRANSPARENT
@@ -207,38 +211,23 @@ position:
     parents:
     - ROOT_ID
     - GRID_ID
-  CHART-NUO69ZYV:
+  CHART-93HBSTZB:
     children: []
-    id: CHART-NUO69ZYV
+    id: CHART-93HBSTZB
     meta:
-      chartId: 9
+      chartId: 5
       height: 50
-      sliceName: "TT04 \u2014 Ph\xE2n b\u1ED1 ch\u1EE7 \u0111\u1EC1 tin th\u1ECB tr\u01B0\
-        \u1EDDng (Ch\u01B0a c\xF3 d\u1EEF li\u1EC7u tin)"
-      uuid: b40ed154-b0d3-4f19-8061-4e66a116359e
+      sliceName: "TT01 \u2014 Gi\xE1 ICO Robustas m\u1EDBi nh\u1EA5t"
+      uuid: 3c07f29c-d22d-4a7d-b056-d8cef8757e90
       width: 4
     type: CHART
     parents:
     - ROOT_ID
     - GRID_ID
-    - ROW-N-V7RY5PUE
-  CHART-LPZ5DCTK:
+    - ROW-N-VZ6WI19V
+  CHART-KQQL8IHD:
     children: []
-    id: CHART-LPZ5DCTK
-    meta:
-      chartId: 7
-      height: 50
-      sliceName: "TT01b \u2014 C\u1EA3nh b\xE1o tu\u1ED5i d\u1EEF li\u1EC7u ICO"
-      uuid: 1c7b0e00-b4d6-4147-af12-709389423502
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-V7RY5PUE
-  CHART-SUY46L92:
-    children: []
-    id: CHART-SUY46L92
+    id: CHART-KQQL8IHD
     meta:
       chartId: 6
       height: 50
@@ -249,25 +238,24 @@ position:
     parents:
     - ROOT_ID
     - GRID_ID
-    - ROW-N-V7RY5PUE
-  CHART-MK347JSU:
+    - ROW-N-VZ6WI19V
+  CHART-VTQJLPJF:
     children: []
-    id: CHART-MK347JSU
+    id: CHART-VTQJLPJF
     meta:
-      chartId: 11
+      chartId: 7
       height: 50
-      sliceName: "TT05 \u2014 T\u1EF7 gi\xE1 USD/VND Vietcombank (Ch\u01B0a c\xF3\
-        \ d\u1EEF li\u1EC7u FX)"
-      uuid: 98c3d7b7-b89d-4e7d-85e4-3eea84b1f8fa
+      sliceName: "TT01b \u2014 C\u1EA3nh b\xE1o tu\u1ED5i d\u1EEF li\u1EC7u ICO"
+      uuid: 1c7b0e00-b4d6-4147-af12-709389423502
       width: 4
     type: CHART
     parents:
     - ROOT_ID
     - GRID_ID
-    - ROW-N-V7RY5PUE
-  CHART-PQ40GS5P:
+    - ROW-N-VZ6WI19V
+  CHART-1AH0OD2G:
     children: []
-    id: CHART-PQ40GS5P
+    id: CHART-1AH0OD2G
     meta:
       chartId: 8
       height: 50
@@ -279,10 +267,40 @@ position:
     parents:
     - ROOT_ID
     - GRID_ID
-    - ROW-N-V7RY5PUE
-  CHART-T6GM45KI:
+    - ROW-N-VZ6WI19V
+  CHART-3U039P2N:
     children: []
-    id: CHART-T6GM45KI
+    id: CHART-3U039P2N
+    meta:
+      chartId: 11
+      height: 50
+      sliceName: "TT05 \u2014 T\u1EF7 gi\xE1 USD/VND Vietcombank (Ch\u01B0a c\xF3\
+        \ d\u1EEF li\u1EC7u FX)"
+      uuid: 98c3d7b7-b89d-4e7d-85e4-3eea84b1f8fa
+      width: 4
+    type: CHART
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-N-VZ6WI19V
+  CHART-XWY09WCM:
+    children: []
+    id: CHART-XWY09WCM
+    meta:
+      chartId: 9
+      height: 50
+      sliceName: "TT04 \u2014 Ph\xE2n b\u1ED1 ch\u1EE7 \u0111\u1EC1 tin th\u1ECB tr\u01B0\
+        \u1EDDng (Ch\u01B0a c\xF3 d\u1EEF li\u1EC7u tin)"
+      uuid: b40ed154-b0d3-4f19-8061-4e66a116359e
+      width: 4
+    type: CHART
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-N-VZ6WI19V
+  CHART-FE0XSVSN:
+    children: []
+    id: CHART-FE0XSVSN
     meta:
       chartId: 10
       height: 50
@@ -294,21 +312,7 @@ position:
     parents:
     - ROOT_ID
     - GRID_ID
-    - ROW-N-V7RY5PUE
-  CHART-15EXWXBG:
-    children: []
-    id: CHART-15EXWXBG
-    meta:
-      chartId: 5
-      height: 50
-      sliceName: "TT01 \u2014 Gi\xE1 ICO Robustas m\u1EDBi nh\u1EA5t"
-      uuid: 3c07f29c-d22d-4a7d-b056-d8cef8757e90
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-V7RY5PUE
+    - ROW-N-VZ6WI19V
 metadata:
   native_filter_configuration:
   - id: NATIVE_FILTER-source_code
