@@ -11,6 +11,8 @@ Các cột **Đầu ra**, **Điều kiện hoàn thành và minh chứng** và *
 
 Mốc CF cung cấp minh chứng cho một phần đầu ra. R12 chuyển từ CXN sang ĐL sau khi có bản tin ngày/tuần, snapshot và kiểm thử fixture. **17 ĐL, 0 CXN, 0 CKT và 0 ĐNT.** Kế thừa 400/400 test backend tại `b729290`. Kết quả HTTP, SQL, test tự động và báo cáo QA riêng được ghi theo môi trường. R10, R12 và R17 còn chờ minh chứng thực tế theo mục 16.2.
 
+Bổ sung ngày 14/12/2026. [PR #40](https://github.com/DangHuy1302/project-htkdtm/pull/40) tích hợp Assistant tại `6d338f9`. Cây mã merge trùng bản đạt 85/85 Assistant/API và 485/485 backend trên PostgreSQL cô lập. Tin dùng fixture có nhãn, chưa chạy LLM thật hoặc kiểm tra trực quan desktop/mobile. Bảng R01–R17 giữ 17 ĐL và 0 ĐNT.
+
 ## Bảng R01–R17
 
 | Mã | Đầu ra | Điều kiện hoàn thành và minh chứng | Chủ trì | Trạng thái | Minh chứng, kết quả đã kiểm tra và phần còn thiếu | Ngày kiểm tra |

@@ -158,16 +158,17 @@ Mốc 04/12 đã quy 23.190 dòng vật lý cho tác giả bằng `git blame`, v
 
 | Thành viên | Đóng góp đối chiếu trong kỳ | Việc tiếp theo |
 | --- | --- | --- |
-| Bùi Đăng Huy | CF-011B, kiểm chứng từng phần CF-011A/C/D, sửa FX và chạy hồi quy, rubric AI, policy cảnh báo và Superset cô lập. | Duyệt policy cùng Hiếu/Hiệp; chốt quyền nguồn, model và điều kiện đánh giá; phối hợp kiểm chứng ba luồng R17 với vai trò thật. |
+| Bùi Đăng Huy | CF-011B, kiểm chứng từng phần CF-011A/C/D, sửa FX và chạy hồi quy, rubric AI, policy cảnh báo, Superset cô lập và review/sửa sáu phát hiện CF-012. | Duyệt policy cùng Hiếu/Hiệp; chốt quyền nguồn, model và điều kiện đánh giá; phối hợp kiểm chứng ba luồng R17 với vai trò thật. |
 | Bùi Gia Hiếu | PR #32, #38 và #39 nối API kiểm tra lần thu, workflow đa nguồn, cảnh báo và Compose R14. | Phối hợp kiểm bản vá/HTTPS Superset, chốt role staging, diễn tập n8n và giữ execution theo lịch bảy ngày sau duyệt. |
 | Vũ Tuấn Hiệp | CiviCRM giai đoạn 1, Compose profile và rà soát quyền nguồn. Tám view dùng lại DDL Hiệp/Trang đã bàn giao. | Xác nhận quyền và lịch từng nguồn, thêm minh chứng ETL đa nguồn và mẫu chất lượng; xác minh CRM thật nếu giữ trong demo mở rộng. |
 | Dương Quỳnh Trang | Không có commit mới qua `22195c7..ba6835a`; DDL, Pandas, SQL đối chiếu và đặc tả BI trước đó được dùng để kiểm tám dataset. | Dựng dashboard Thị trường/Chất lượng, đối chiếu KPI và bộ lọc; chốt dataset Thu mua và xuất ba dashboard. |
-| Lưu Tuấn Minh | CF-006 cảnh báo, giao việc, lịch sử, Tin và workflow RSS. CF-012 đã push lên nhánh riêng ở `ffa3988`; mã chưa nằm trong cây nhánh tích hợp tại SHA chốt. | Review hợp đồng session/CSRF với Hiếu, chạy test CF-012 trên PostgreSQL riêng trước khi tích hợp, phối hợp QA Tin và rubric AI. |
+| Lưu Tuấn Minh | CF-006 cảnh báo, giao việc, lịch sử, Tin và workflow RSS. Triển khai chính CF-012, đã tích hợp qua PR #40 ngày 14/12. | Kiểm tra trực quan Assistant trên môi trường cô lập, phối hợp QA Tin và rubric AI. |
 
-### CF-012 trên nhánh riêng của Minh
+### CF-012 Assistant đã tích hợp — 14/12/2026
 
-- Lần fetch cuối ngày nhận `origin/feature/cf-012-assistant-ba6835a` tại `ffa3988`, đi trước `ba6835a` một commit. Diff có 27 tệp, +3.576 dòng. Đã đọc route `/assistant/` và `POST /api/v1/assistant/query/`, cờ bật/tắt mặc định tắt, kiểm session/CSRF và Admin/Analyst/superuser, router, truy vấn chỉ đọc, evidence/fallback, mock model, Tin mẫu và test. Phần này nằm ngoài thống kê nhánh tích hợp cùng ngày. [Commit CF-012 của Minh](https://github.com/DangHuy1302/project-htkdtm/commit/ffa3988)
-- Hồ sơ nhánh ghi 68/68 ở snapshot cũ và một lượt 71 test ngoại tuyến. Lượt mới phát hiện 80 test nhưng bị chặn khi tạo DB test PostgreSQL; sáu ca BriefIntegration cũng bị chặn. Chưa chạy lại các test đó trong phiên tổng kết, chưa xác nhận PASS cho API mới và chưa dùng LLM thật. [Báo cáo triển khai của Minh](https://github.com/DangHuy1302/project-htkdtm/blob/ffa3988/nhom08-65httt/docs/cf-012-implementation-report.md)
+- [PR #40](https://github.com/DangHuy1302/project-htkdtm/pull/40) đã merge tại `6d338f9`. Lưu Tuấn Minh triển khai chính (`ffa3988`, `95e4f70`). Bùi Đăng Huy review và sửa sáu phát hiện (`232242a`). Thống kê tại `ba6835a` vẫn là ảnh chụp ngày 13/12.
+- **85/85 Assistant/API và 485/485 backend tích hợp** trên PostgreSQL cô lập. Tree `d274b1043fd6dd055b864c638d8583658f63dcee` của merge commit trùng cây đã kiểm thử. Nhóm 85 ca nằm trong suite tích hợp.
+- Assistant chỉ đọc, cờ `CAFEFLOW_ASSISTANT_ENABLED` mặc định tắt. Tin dùng fixture có nhãn, chưa chạy LLM thật và chưa kiểm tra trực quan desktop/mobile. Roadmap cá nhân Huy **33/42**, nghiệm thu nhóm **17 ĐL, 0 ĐNT**. [Báo cáo kỹ thuật](cf-012-implementation-report.md)
 
 ## Phụ thuộc còn mở
 
