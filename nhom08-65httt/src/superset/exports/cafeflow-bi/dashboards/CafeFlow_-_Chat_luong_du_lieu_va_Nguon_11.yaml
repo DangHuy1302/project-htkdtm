@@ -20,6 +20,7 @@ position:
     - ROW-Q1
     - ROW-Q2
     - ROW-Q3
+    - ROW-N-NIZ6UKCN
     parents:
     - ROOT_ID
   HEADER_ID:
@@ -124,6 +125,91 @@ position:
     - GRID_ID
     meta:
       background: BACKGROUND_TRANSPARENT
+  ROW-N-NIZ6UKCN:
+    children:
+    - CHART-7E9RVC8A
+    - CHART-OX6A3YNI
+    - CHART-KWWS1027
+    - CHART-KWECQ4OS
+    - CHART-AY2XLP65
+    id: ROW-N-NIZ6UKCN
+    meta:
+      '0': ROOT_ID
+      background: BACKGROUND_TRANSPARENT
+    type: ROW
+    parents:
+    - ROOT_ID
+    - GRID_ID
+  CHART-7E9RVC8A:
+    children: []
+    id: CHART-7E9RVC8A
+    meta:
+      chartId: 14
+      height: 50
+      sliceName: CL02 - So dong hop le va bi loai theo lan chay
+      uuid: adaa1979-68d9-4c07-be15-99a27f0d0b32
+      width: 4
+    type: CHART
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-N-NIZ6UKCN
+  CHART-OX6A3YNI:
+    children: []
+    id: CHART-OX6A3YNI
+    meta:
+      chartId: 12
+      height: 50
+      sliceName: CL01 - Trang thai lan thu thap moi nhat theo nguon
+      uuid: fa50d9fb-69a1-493d-aa36-4e8e92c12514
+      width: 4
+    type: CHART
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-N-NIZ6UKCN
+  CHART-KWWS1027:
+    children: []
+    id: CHART-KWWS1027
+    meta:
+      chartId: 16
+      height: 50
+      sliceName: CL04 - Chat luong tin thi truong theo nguon
+      uuid: dfd4cf87-6141-4fd9-bf71-54846782cfe0
+      width: 4
+    type: CHART
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-N-NIZ6UKCN
+  CHART-KWECQ4OS:
+    children: []
+    id: CHART-KWECQ4OS
+    meta:
+      chartId: 15
+      height: 50
+      sliceName: CL03 - Lich su chay collector chi tiet
+      uuid: 9a4607f2-fc24-459f-9c15-2c7564eb0801
+      width: 4
+    type: CHART
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-N-NIZ6UKCN
+  CHART-AY2XLP65:
+    children: []
+    id: CHART-AY2XLP65
+    meta:
+      chartId: 13
+      height: 50
+      sliceName: CL01b - Tom tat chuoi gia hien hanh theo don vi
+      uuid: 5145556a-bf59-4140-8fec-be91cc41bd87
+      width: 4
+    type: CHART
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-N-NIZ6UKCN
 metadata:
   native_filter_configuration:
   - id: NATIVE_FILTER-dq_source

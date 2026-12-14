@@ -1,0 +1,30 @@
+slice_name: TT04 - Phan bo chu de tin thi truong
+description: null
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  query_mode: raw
+  all_columns:
+  - source_code
+  - topic_label
+  - quality_status
+  - published_at
+  - article_count
+  row_limit: 100
+  order_by_cols:
+  - - published_at
+    - false
+  datasource: 7__table
+  viz_type: table
+query_context: '{"datasource": {"id": 7, "type": "table"}, "force": false, "queries":
+  [{"columns": ["source_code", "topic_label", "quality_status", "published_at", "article_count"],
+  "row_limit": 100, "orderby": [["published_at", false]]}], "form_data": {"query_mode":
+  "raw", "all_columns": ["source_code", "topic_label", "quality_status", "published_at",
+  "article_count"], "row_limit": 100, "order_by_cols": [["published_at", false]],
+  "datasource": "7__table", "viz_type": "table"}, "result_format": "json", "result_type":
+  "full"}'
+cache_timeout: null
+uuid: b40ed154-b0d3-4f19-8061-4e66a116359e
+version: 1.0.0
+dataset_uuid: 16c1ae89-42da-45da-b38b-221601af5f01

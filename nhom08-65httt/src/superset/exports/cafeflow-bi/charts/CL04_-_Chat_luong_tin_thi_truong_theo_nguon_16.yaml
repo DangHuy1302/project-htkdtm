@@ -1,0 +1,30 @@
+slice_name: CL04 - Chat luong tin thi truong theo nguon
+description: null
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  query_mode: raw
+  all_columns:
+  - source_code
+  - source_name
+  - valid_count
+  - partial_count
+  - missing_published_at_count
+  - missing_excerpt_count
+  - latest_collected_at
+  - avg_excerpt_length
+  row_limit: 50
+  datasource: 6__table
+  viz_type: table
+query_context: '{"datasource": {"id": 6, "type": "table"}, "force": false, "queries":
+  [{"columns": ["source_code", "source_name", "valid_count", "partial_count", "missing_published_at_count",
+  "missing_excerpt_count", "latest_collected_at", "avg_excerpt_length"], "row_limit":
+  50, "orderby": []}], "form_data": {"query_mode": "raw", "all_columns": ["source_code",
+  "source_name", "valid_count", "partial_count", "missing_published_at_count", "missing_excerpt_count",
+  "latest_collected_at", "avg_excerpt_length"], "row_limit": 50, "datasource": "6__table",
+  "viz_type": "table"}, "result_format": "json", "result_type": "full"}'
+cache_timeout: null
+uuid: dfd4cf87-6141-4fd9-bf71-54846782cfe0
+version: 1.0.0
+dataset_uuid: 24b2dd0f-0193-410c-8255-0675cd6dab02

@@ -1,0 +1,35 @@
+slice_name: CL01 - Trang thai lan thu thap moi nhat theo nguon
+description: null
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  query_mode: raw
+  all_columns:
+  - source_code
+  - source_name
+  - run_id
+  - status
+  - http_status
+  - collected_at
+  - rows_received
+  - rejected_count
+  - valid_rate_pct
+  row_limit: 50
+  order_by_cols:
+  - - run_id
+    - false
+  datasource: 3__table
+  viz_type: table
+query_context: '{"datasource": {"id": 3, "type": "table"}, "force": false, "queries":
+  [{"columns": ["source_code", "source_name", "run_id", "status", "http_status", "collected_at",
+  "rows_received", "rejected_count", "valid_rate_pct"], "row_limit": 50, "orderby":
+  [["run_id", false]]}], "form_data": {"query_mode": "raw", "all_columns": ["source_code",
+  "source_name", "run_id", "status", "http_status", "collected_at", "rows_received",
+  "rejected_count", "valid_rate_pct"], "row_limit": 50, "order_by_cols": [["run_id",
+  false]], "datasource": "3__table", "viz_type": "table"}, "result_format": "json",
+  "result_type": "full"}'
+cache_timeout: null
+uuid: fa50d9fb-69a1-493d-aa36-4e8e92c12514
+version: 1.0.0
+dataset_uuid: f1d6f8a6-4401-4b13-8b80-3ee6288daa0b

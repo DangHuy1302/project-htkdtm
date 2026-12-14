@@ -20,6 +20,7 @@ position:
     - ROW-M1
     - ROW-M2
     - ROW-M3
+    - ROW-N-URKCXS1M
     parents:
     - ROOT_ID
   HEADER_ID:
@@ -152,6 +153,121 @@ position:
     - GRID_ID
     meta:
       background: BACKGROUND_TRANSPARENT
+  ROW-N-URKCXS1M:
+    children:
+    - CHART-7W9A40TB
+    - CHART-W1DLSX5E
+    - CHART-T1365MU6
+    - CHART-T9DB2IJ1
+    - CHART-CTKYD6LZ
+    - CHART-ZHGS38HO
+    - CHART-6FMFB4Y0
+    id: ROW-N-URKCXS1M
+    meta:
+      '0': ROOT_ID
+      background: BACKGROUND_TRANSPARENT
+    type: ROW
+    parents:
+    - ROOT_ID
+    - GRID_ID
+  CHART-7W9A40TB:
+    children: []
+    id: CHART-7W9A40TB
+    meta:
+      chartId: 11
+      height: 50
+      sliceName: TT05 - Ty gia USD/VND moi nhat (Vietcombank)
+      uuid: 98c3d7b7-b89d-4e7d-85e4-3eea84b1f8fa
+      width: 4
+    type: CHART
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-N-URKCXS1M
+  CHART-W1DLSX5E:
+    children: []
+    id: CHART-W1DLSX5E
+    meta:
+      chartId: 7
+      height: 50
+      sliceName: TT01b - Tuoi du lieu ICO (ngay)
+      uuid: 1c7b0e00-b4d6-4147-af12-709389423502
+      width: 4
+    type: CHART
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-N-URKCXS1M
+  CHART-T1365MU6:
+    children: []
+    id: CHART-T1365MU6
+    meta:
+      chartId: 9
+      height: 50
+      sliceName: TT04 - Phan bo chu de tin thi truong
+      uuid: b40ed154-b0d3-4f19-8061-4e66a116359e
+      width: 4
+    type: CHART
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-N-URKCXS1M
+  CHART-T9DB2IJ1:
+    children: []
+    id: CHART-T9DB2IJ1
+    meta:
+      chartId: 10
+      height: 50
+      sliceName: TT01c - Bang gia hien hanh va nguon du lieu
+      uuid: 662cd93b-c04a-46de-b77e-8a36cf7239d0
+      width: 4
+    type: CHART
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-N-URKCXS1M
+  CHART-CTKYD6LZ:
+    children: []
+    id: CHART-CTKYD6LZ
+    meta:
+      chartId: 6
+      height: 50
+      sliceName: TT02 - Bien dong gia Robustas (%)
+      uuid: 6adc18a7-b768-487e-8d52-200716bbdc66
+      width: 4
+    type: CHART
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-N-URKCXS1M
+  CHART-ZHGS38HO:
+    children: []
+    id: CHART-ZHGS38HO
+    meta:
+      chartId: 5
+      height: 50
+      sliceName: TT01 - Gia ICO Robustas moi nhat (US cents/lb)
+      uuid: 3c07f29c-d22d-4a7d-b056-d8cef8757e90
+      width: 4
+    type: CHART
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-N-URKCXS1M
+  CHART-6FMFB4Y0:
+    children: []
+    id: CHART-6FMFB4Y0
+    meta:
+      chartId: 8
+      height: 50
+      sliceName: TT03 - Dien bien gia ICO theo ngay (usd_cent_per_lb)
+      uuid: 6fac1f5b-3464-4730-a42e-a5ced0eaf617
+      width: 4
+    type: CHART
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-N-URKCXS1M
 metadata:
   native_filter_configuration:
   - id: NATIVE_FILTER-source_code
