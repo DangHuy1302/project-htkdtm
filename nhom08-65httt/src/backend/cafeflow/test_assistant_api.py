@@ -1,5 +1,6 @@
 import json
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
@@ -7,8 +8,17 @@ from django.contrib.auth.models import Group
 from django.middleware.csrf import get_token
 from django.test import Client, RequestFactory, TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
-from accounts.roles import ADMIN_GROUP, ANALYST_GROUP
+from accounts.roles import ADMIN_GROUP, ANALYST_GROUP, ensure_default_groups
+from market.models import (
+    CollectionRun,
+    ExchangeRateObservation,
+    PriceObservation,
+    PriceSeries,
+    RawDocument,
+    Source,
+)
 from .assistant_data_service import AssistantDataRecord, AssistantDataResult, AssistantDataServiceError
 from .assistant_question_router import RoutingResult
 from .assistant_response_service import AssistantResponseResult
@@ -267,3 +277,163 @@ class AssistantQueryAPITests(TestCase):
         self.assertEqual(body["reason_code"], "fallback_llm_error")
         self.assertEqual(body["warnings"], ["stale"])
         failing_transport.complete.assert_called_once()
+
+
+@override_settings(CSRF_COOKIE_SECURE=False, CAFEFLOW_ASSISTANT_ENABLED=True)
+class AssistantQueryEndToEndPermissionAndLanguageTests(TestCase):
+    def setUp(self):
+        ensure_default_groups()
+        User = get_user_model()
+        self.admin = User.objects.create_user(username="e2e-admin", password="pw")
+        self.admin.groups.add(Group.objects.get(name=ADMIN_GROUP))
+        self.analyst = User.objects.create_user(username="e2e-analyst", password="pw")
+        self.analyst.groups.add(Group.objects.get(name=ANALYST_GROUP))
+        self.outsider = User.objects.create_user(username="e2e-outsider", password="pw")
+        self.url = reverse("assistant-query-api")
+
+    def _client_for(self, user=None):
+        client = Client(enforce_csrf_checks=True)
+        if user is not None:
+            client.force_login(user)
+        request = RequestFactory().get("/")
+        token = get_token(request)
+        client.cookies["csrftoken"] = request.META["CSRF_COOKIE"]
+        return client, token
+
+    def _post(self, user, question):
+        client, token = self._client_for(user)
+        return client.post(
+            self.url,
+            data=json.dumps({"question": question}),
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=token,
+        )
+
+    def _seed_market(self, age_days=0):
+        now = timezone.now() - timedelta(days=age_days)
+        today = timezone.localdate(now)
+        ico = Source.objects.create(code="ico", name="ICO")
+        vcb = Source.objects.create(code="vietcombank", name="Vietcombank")
+        ico_raw = RawDocument.objects.create(
+            source=ico,
+            source_url="https://ico.org/documents/prices/I-CIP_11.2026.pdf",
+            content_hash="a" * 64,
+            payload=b"pdf",
+            first_collected_at=now,
+        )
+        vcb_raw = RawDocument.objects.create(
+            source=vcb,
+            source_url="https://www.vietcombank.com.vn/rates.xml",
+            content_hash="b" * 64,
+            payload=b"xml",
+            first_collected_at=now,
+        )
+        ico_run = CollectionRun.objects.create(
+            source=ico,
+            source_url=ico_raw.source_url,
+            raw_document=ico_raw,
+            status=CollectionRun.Status.SUCCEEDED,
+            collected_at=now,
+            finished_at=now,
+        )
+        CollectionRun.objects.filter(pk=ico_run.pk).update(started_at=now - timedelta(minutes=5))
+        vcb_run = CollectionRun.objects.create(
+            source=vcb,
+            source_url=vcb_raw.source_url,
+            raw_document=vcb_raw,
+            status=CollectionRun.Status.SUCCEEDED,
+            collected_at=now,
+            finished_at=now,
+        )
+        CollectionRun.objects.filter(pk=vcb_run.pk).update(started_at=now - timedelta(minutes=5))
+        series = PriceSeries.objects.create(
+            source=ico,
+            code="robustas",
+            name="Robustas",
+            commodity="robusta",
+            price_type=PriceSeries.PriceType.INDICATOR,
+            market="global",
+            currency="USD",
+            unit="usd_cent_per_lb",
+        )
+        PriceObservation.objects.create(
+            series=series,
+            run=ico_run,
+            effective_date=today - timedelta(days=1),
+            value=Decimal("140.0000"),
+            is_current=True,
+        )
+        PriceObservation.objects.create(
+            series=series,
+            run=ico_run,
+            effective_date=today,
+            value=Decimal("145.3500"),
+            is_current=True,
+        )
+        ExchangeRateObservation.objects.create(
+            source=vcb,
+            run=vcb_run,
+            currency_code="USD",
+            currency_name="US Dollar",
+            rate_type=ExchangeRateObservation.RateType.SELL,
+            effective_at=now,
+            value=Decimal("25450.0000"),
+            is_current=True,
+        )
+
+    def test_standard_admin_and_analyst_access_all_groups_while_outsider_and_guest_denied(self):
+        self._seed_market()
+        questions = (
+            ("Gia ca phe Robusta moi nhat la bao nhieu?", "answered"),
+            ("Giá cà phê Robusta hiện nay là bao nhiêu?", "answered"),
+            ("What is the latest ICO Robusta indicator price?", "answered"),
+            ("Ty gia USD/VND ban ra cua Vietcombank la bao nhieu?", "answered"),
+            ("Giá cà phê thay đổi so với lần ghi nhận trước như thế nào?", "answered"),
+            ("Gia ca phe thay doi so voi lan ghi nhan truoc nhu the nao?", "answered"),
+            ("Tin tuc thi truong ca phe hom nay co gi?", "answered"),
+            ("Do moi du lieu gia ca phe hien tai nhu the nao?", "answered"),
+        )
+        for user in (self.admin, self.analyst):
+            for question, expected_status in questions:
+                with self.subTest(user=user.username, question=question):
+                    response = self._post(user, question)
+                    self.assertEqual(response.status_code, 200)
+                    body = json.loads(response.content)
+                    self.assertEqual(body["status"], expected_status)
+                    self.assertTrue(body["evidence"])
+
+        for denied_user in (self.outsider, None):
+            with self.subTest(user=getattr(denied_user, "username", "guest")):
+                response = self._post(denied_user, "Gia ca phe Robusta moi nhat la bao nhieu?")
+                self.assertEqual(response.status_code, 403)
+
+    def test_empty_stale_fixture_and_out_of_scope_handling(self):
+        # Empty data returns unavailable / no_data without fabricating values.
+        empty_resp = self._post(self.analyst, "Gia ca phe Robusta moi nhat la bao nhieu?")
+        self.assertEqual(empty_resp.status_code, 200)
+        empty_body = json.loads(empty_resp.content)
+        self.assertEqual(empty_body["status"], "unavailable")
+        self.assertEqual(empty_body["data_status"], "no_data")
+
+        # Out-of-scope questions remain unsupported.
+        for bad_q in ("SELECT * FROM auth_user", "Thoi tiet Ha Noi hom nay the nao?"):
+            resp = self._post(self.analyst, bad_q)
+            self.assertEqual(resp.status_code, 200)
+            self.assertEqual(json.loads(resp.content)["status"], "unsupported")
+
+        # Fixture news remains clearly labeled.
+        news_resp = self._post(self.analyst, "Tin tuc thi truong ca phe hom nay co gi?")
+        self.assertEqual(news_resp.status_code, 200)
+        news_body = json.loads(news_resp.content)
+        self.assertEqual(news_body["data_status"], "fixture")
+        self.assertIn("fixture_only", news_body["warnings"])
+
+        # Stale ICO data is flagged in warnings and evidence.
+        self._seed_market(age_days=5)
+        with override_settings(CAFEFLOW_ASSISTANT_ICO_MAX_AGE_DAYS="1"):
+            stale_resp = self._post(self.analyst, "Gia ca phe Robusta moi nhat la bao nhieu?")
+        self.assertEqual(stale_resp.status_code, 200)
+        stale_body = json.loads(stale_resp.content)
+        self.assertEqual(stale_body["status"], "answered")
+        self.assertIn("stale", stale_body["warnings"])
+        self.assertTrue(stale_body["evidence"][0]["is_stale"])

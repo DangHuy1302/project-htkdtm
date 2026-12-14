@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from unicodedata import normalize
 
 from .assistant_question_groups import QUESTION_GROUPS, QuestionGroup
 
@@ -47,10 +48,18 @@ _ROUTING_TERMS = {
     ),
 }
 
+def _normalize(question: str) -> str:
+    stripped = "".join(
+        char for char in normalize("NFD", question.casefold())
+        if not "\u0300" <= char <= "\u036f"
+    ).replace("đ", "d")
+    return " ".join(stripped.split())
+
+
 _GROUP_BY_ID = {group.id: group for group in QUESTION_GROUPS}
 _COMPILED_TERMS = {
     group_id: tuple(
-        (term, re.compile(r"(?<!\w)" + re.escape(term) + r"(?!\w)"))
+        (_normalize(term), re.compile(r"(?<!\w)" + re.escape(_normalize(term)) + r"(?!\w)"))
         for term in terms
     )
     for group_id, terms in _ROUTING_TERMS.items()
@@ -65,10 +74,6 @@ _FIXTURE_ANSWERS = {
 _UNSUPPORTED_ANSWER = "I can only help with coffee prices, exchange rates, market movements, market news, or data freshness."
 _AMBIGUOUS_ANSWER = "This question matches more than one topic. Please ask about one topic at a time."
 _EMPTY_ANSWER = "Please enter a question about one of the supported market topics."
-
-
-def _normalize(question: str) -> str:
-    return " ".join(question.casefold().split())
 
 
 def _matches(normalized_question: str, group_id: str) -> tuple[str, ...]:

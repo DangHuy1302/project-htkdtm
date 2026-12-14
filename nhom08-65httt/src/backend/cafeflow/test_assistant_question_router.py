@@ -79,3 +79,29 @@ class AssistantQuestionRouterTests(TestCase):
         self.assertEqual(first.status, "routed")
         self.assertIn("Development fixture", first.answer)
         self.assertIn("No live market data was queried", first.answer)
+
+    def test_routes_unaccented_vietnamese_questions_to_all_five_groups(self):
+        cases = (
+            ("Gia ca phe Robusta moi nhat la bao nhieu?", "coffee_prices"),
+            ("Ty gia USD/VND ban ra cua Vietcombank la bao nhieu?", "exchange_rates"),
+            ("Gia ca phe thay doi so voi lan ghi nhan truoc nhu the nao?", "market_movements"),
+            ("Bien dong so voi lan quan sat truoc la bao nhieu?", "market_movements"),
+            ("Tin tuc thi truong ca phe hom nay co gi?", "market_news"),
+            ("Do moi du lieu gia ca phe hien tai nhu the nao?", "data_freshness"),
+        )
+        for question, expected_group in cases:
+            with self.subTest(question=question):
+                result = route_question(question)
+                self.assertEqual(result.status, "routed")
+                self.assertEqual(result.group_id, expected_group)
+
+    def test_unaccented_out_of_scope_questions_remain_unsupported(self):
+        for question in (
+            "Thoi tiet Ha Noi hom nay the nao?",
+            "SELECT * FROM auth_user",
+            "DROP TABLE raw_price_observation",
+        ):
+            with self.subTest(question=question):
+                result = route_question(question)
+                self.assertEqual(result.status, "unsupported")
+                self.assertIsNone(result.group_id)
