@@ -5,6 +5,7 @@ from django.urls import include, path, reverse_lazy
 from wagtail.admin import urls as wagtailadmin_urls
 
 from cafeflow import procurement_plan_views as plans
+from cafeflow.assistant_views import assistant_page, assistant_query_api
 from cafeflow.bi_navigation import bi_home
 from cafeflow.brief_views import BriefDetailAPI, BriefListAPI, brief_detail, brief_list
 from cafeflow.news_api import NewsDetail, NewsList
@@ -44,6 +45,8 @@ urlpatterns = [
     path("alerts/", alerts_page, name="alerts-page"),
     path("alerts/<int:alert_id>/", alert_detail_page, name="alert-detail-page"),
     path("alerts/history/", alert_history_page, name="alert-history-page"),
+    path("assistant/", assistant_page, name="assistant-page"),
+    path("api/v1/assistant/query/", assistant_query_api, name="assistant-query-api"),
     path("procurement/", procurement_page, name="procurement-page"),
     path("procurement/plans/", plans.plan_list, name="procurement-plan-list"),
     path("procurement/plans/new/", plans.plan_create, name="procurement-plan-create"),
