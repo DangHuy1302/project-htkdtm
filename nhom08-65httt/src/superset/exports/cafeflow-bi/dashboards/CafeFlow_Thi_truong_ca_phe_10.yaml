@@ -33,7 +33,7 @@ position:
     - ROW-M1b
     - ROW-M2
     - ROW-M3
-    - ROW-N-YL2R70P7
+    - ROW-N-3Y62H8RF
     parents:
     - ROOT_ID
   HEADER_ID:
@@ -219,17 +219,17 @@ position:
     - GRID_ID
     meta:
       background: BACKGROUND_TRANSPARENT
-  ROW-N-YL2R70P7:
+  ROW-N-3Y62H8RF:
     children:
-    - CHART-F1HC01DL
-    - CHART-1YNANB99
-    - CHART-OBEVL69C
-    - CHART-556FF1P9
-    - CHART-1CRGYJ65
-    - CHART-BQZYOT94
-    - CHART-Y0LDZ054
-    - CHART-F69PRG53
-    id: ROW-N-YL2R70P7
+    - CHART-8EVH4ZSU
+    - CHART-LFEQ2IBR
+    - CHART-1OO1GYVM
+    - CHART-XUY329FY
+    - CHART-H4MD5080
+    - CHART-G06BYQNC
+    - CHART-251207C8
+    - CHART-NR8NLU46
+    id: ROW-N-3Y62H8RF
     meta:
       '0': ROOT_ID
       background: BACKGROUND_TRANSPARENT
@@ -237,9 +237,9 @@ position:
     parents:
     - ROOT_ID
     - GRID_ID
-  CHART-F1HC01DL:
+  CHART-8EVH4ZSU:
     children: []
-    id: CHART-F1HC01DL
+    id: CHART-8EVH4ZSU
     meta:
       chartId: 8
       height: 50
@@ -251,67 +251,10 @@ position:
     parents:
     - ROOT_ID
     - GRID_ID
-    - ROW-N-YL2R70P7
-  CHART-1YNANB99:
+    - ROW-N-3Y62H8RF
+  CHART-LFEQ2IBR:
     children: []
-    id: CHART-1YNANB99
-    meta:
-      chartId: 7
-      height: 50
-      sliceName: "TT01b \u2014 Tu\u1ED5i d\u1EEF li\u1EC7u ICO (ng\xE0y)"
-      uuid: 1c7b0e00-b4d6-4147-af12-709389423502
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-YL2R70P7
-  CHART-OBEVL69C:
-    children: []
-    id: CHART-OBEVL69C
-    meta:
-      chartId: 5
-      height: 50
-      sliceName: "TT01 \u2014 Gi\xE1 ICO Robustas m\u1EDBi nh\u1EA5t"
-      uuid: 3c07f29c-d22d-4a7d-b056-d8cef8757e90
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-YL2R70P7
-  CHART-556FF1P9:
-    children: []
-    id: CHART-556FF1P9
-    meta:
-      chartId: 6
-      height: 50
-      sliceName: "TT02 \u2014 Bi\u1EBFn \u0111\u1ED9ng gi\xE1 Robustas"
-      uuid: 6adc18a7-b768-487e-8d52-200716bbdc66
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-YL2R70P7
-  CHART-1CRGYJ65:
-    children: []
-    id: CHART-1CRGYJ65
-    meta:
-      chartId: 10
-      height: 50
-      sliceName: "TT01c \u2014 B\u1EA3ng gi\xE1 hi\u1EC7n h\xE0nh & ngu\u1ED3n c\xF4\
-        ng b\u1ED1"
-      uuid: 662cd93b-c04a-46de-b77e-8a36cf7239d0
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-YL2R70P7
-  CHART-BQZYOT94:
-    children: []
-    id: CHART-BQZYOT94
+    id: CHART-LFEQ2IBR
     meta:
       chartId: 11
       height: 50
@@ -323,10 +266,38 @@ position:
     parents:
     - ROOT_ID
     - GRID_ID
-    - ROW-N-YL2R70P7
-  CHART-Y0LDZ054:
+    - ROW-N-3Y62H8RF
+  CHART-1OO1GYVM:
     children: []
-    id: CHART-Y0LDZ054
+    id: CHART-1OO1GYVM
+    meta:
+      chartId: 7
+      height: 50
+      sliceName: "TT01b \u2014 Tu\u1ED5i d\u1EEF li\u1EC7u ICO (ng\xE0y)"
+      uuid: 1c7b0e00-b4d6-4147-af12-709389423502
+      width: 4
+    type: CHART
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-N-3Y62H8RF
+  CHART-XUY329FY:
+    children: []
+    id: CHART-XUY329FY
+    meta:
+      chartId: 5
+      height: 50
+      sliceName: "TT01 \u2014 Gi\xE1 ICO Robustas m\u1EDBi nh\u1EA5t"
+      uuid: 3c07f29c-d22d-4a7d-b056-d8cef8757e90
+      width: 4
+    type: CHART
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-N-3Y62H8RF
+  CHART-H4MD5080:
+    children: []
+    id: CHART-H4MD5080
     meta:
       chartId: 21
       height: 50
@@ -338,10 +309,25 @@ position:
     parents:
     - ROOT_ID
     - GRID_ID
-    - ROW-N-YL2R70P7
-  CHART-F69PRG53:
+    - ROW-N-3Y62H8RF
+  CHART-G06BYQNC:
     children: []
-    id: CHART-F69PRG53
+    id: CHART-G06BYQNC
+    meta:
+      chartId: 10
+      height: 50
+      sliceName: "TT01c \u2014 B\u1EA3ng gi\xE1 hi\u1EC7n h\xE0nh & ngu\u1ED3n c\xF4\
+        ng b\u1ED1"
+      uuid: 662cd93b-c04a-46de-b77e-8a36cf7239d0
+      width: 4
+    type: CHART
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-N-3Y62H8RF
+  CHART-251207C8:
+    children: []
+    id: CHART-251207C8
     meta:
       chartId: 9
       height: 50
@@ -353,7 +339,21 @@ position:
     parents:
     - ROOT_ID
     - GRID_ID
-    - ROW-N-YL2R70P7
+    - ROW-N-3Y62H8RF
+  CHART-NR8NLU46:
+    children: []
+    id: CHART-NR8NLU46
+    meta:
+      chartId: 6
+      height: 50
+      sliceName: "TT02 \u2014 Bi\u1EBFn \u0111\u1ED9ng gi\xE1 Robustas"
+      uuid: 6adc18a7-b768-487e-8d52-200716bbdc66
+      width: 4
+    type: CHART
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-N-3Y62H8RF
 metadata:
   native_filter_configuration:
   - id: NATIVE_FILTER-source_code

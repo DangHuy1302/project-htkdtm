@@ -34,7 +34,7 @@ position:
     - ROW-Q1
     - ROW-Q2
     - ROW-Q3
-    - ROW-N-2CQEOMPF
+    - ROW-N-NP6CWIDA
     parents:
     - ROOT_ID
   HEADER_ID:
@@ -234,18 +234,18 @@ position:
     - GRID_ID
     meta:
       background: BACKGROUND_TRANSPARENT
-  ROW-N-2CQEOMPF:
+  ROW-N-NP6CWIDA:
     children:
-    - CHART-9SOQ6P4Y
-    - CHART-SUL27998
-    - CHART-DPUIJIRL
-    - CHART-BPW0I3M5
-    - CHART-QVMI4W6H
-    - CHART-Y16QICDM
-    - CHART-OQZ99UZG
-    - CHART-KBBNJGQX
-    - CHART-LF4V5SV2
-    id: ROW-N-2CQEOMPF
+    - CHART-YNPJRCEN
+    - CHART-X5QWI45Z
+    - CHART-QNLABH47
+    - CHART-H05T051S
+    - CHART-Q4CEMUE5
+    - CHART-XMZA3OY8
+    - CHART-RL4BTCI2
+    - CHART-NFBZSP2Z
+    - CHART-HOFUVDAA
+    id: ROW-N-NP6CWIDA
     meta:
       '0': ROOT_ID
       background: BACKGROUND_TRANSPARENT
@@ -253,9 +253,9 @@ position:
     parents:
     - ROOT_ID
     - GRID_ID
-  CHART-9SOQ6P4Y:
+  CHART-YNPJRCEN:
     children: []
-    id: CHART-9SOQ6P4Y
+    id: CHART-YNPJRCEN
     meta:
       chartId: 18
       height: 50
@@ -266,96 +266,10 @@ position:
     parents:
     - ROOT_ID
     - GRID_ID
-    - ROW-N-2CQEOMPF
-  CHART-SUL27998:
+    - ROW-N-NP6CWIDA
+  CHART-X5QWI45Z:
     children: []
-    id: CHART-SUL27998
-    meta:
-      chartId: 17
-      height: 50
-      sliceName: "CL00a \u2014 S\u1ED1 l\u1EA7n thu th\u1EADp"
-      uuid: a1a534d8-f724-48ee-9265-7c1bc509cd9e
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-2CQEOMPF
-  CHART-DPUIJIRL:
-    children: []
-    id: CHART-DPUIJIRL
-    meta:
-      chartId: 19
-      height: 50
-      sliceName: "CL00c \u2014 S\u1ED1 d\xF2ng b\u1ECB lo\u1EA1i"
-      uuid: 98a4e3ff-c4f0-4c78-8ea1-35f6ec934939
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-2CQEOMPF
-  CHART-BPW0I3M5:
-    children: []
-    id: CHART-BPW0I3M5
-    meta:
-      chartId: 20
-      height: 50
-      sliceName: "CL00d \u2014 T\u1EF7 l\u1EC7 h\u1EE3p l\u1EC7"
-      uuid: ccc83818-1a79-4c93-9d47-55f769b2f808
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-2CQEOMPF
-  CHART-QVMI4W6H:
-    children: []
-    id: CHART-QVMI4W6H
-    meta:
-      chartId: 15
-      height: 50
-      sliceName: "CL03 \u2014 L\u1ECBch s\u1EED ch\u1EA1y collector chi ti\u1EBFt"
-      uuid: 9a4607f2-fc24-459f-9c15-2c7564eb0801
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-2CQEOMPF
-  CHART-Y16QICDM:
-    children: []
-    id: CHART-Y16QICDM
-    meta:
-      chartId: 12
-      height: 50
-      sliceName: "CL01 \u2014 Tr\u1EA1ng th\xE1i thu th\u1EADp m\u1EDBi nh\u1EA5t\
-        \ theo ngu\u1ED3n"
-      uuid: fa50d9fb-69a1-493d-aa36-4e8e92c12514
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-2CQEOMPF
-  CHART-OQZ99UZG:
-    children: []
-    id: CHART-OQZ99UZG
-    meta:
-      chartId: 16
-      height: 50
-      sliceName: "CL04 \u2014 Ch\u1EA5t l\u01B0\u1EE3ng tin th\u1ECB tr\u01B0\u1EDD\
-        ng (Ch\u01B0a c\xF3 d\u1EEF li\u1EC7u tin)"
-      uuid: dfd4cf87-6141-4fd9-bf71-54846782cfe0
-      width: 4
-    type: CHART
-    parents:
-    - ROOT_ID
-    - GRID_ID
-    - ROW-N-2CQEOMPF
-  CHART-KBBNJGQX:
-    children: []
-    id: CHART-KBBNJGQX
+    id: CHART-X5QWI45Z
     meta:
       chartId: 14
       height: 50
@@ -367,10 +281,10 @@ position:
     parents:
     - ROOT_ID
     - GRID_ID
-    - ROW-N-2CQEOMPF
-  CHART-LF4V5SV2:
+    - ROW-N-NP6CWIDA
+  CHART-QNLABH47:
     children: []
-    id: CHART-LF4V5SV2
+    id: CHART-QNLABH47
     meta:
       chartId: 13
       height: 50
@@ -382,7 +296,93 @@ position:
     parents:
     - ROOT_ID
     - GRID_ID
-    - ROW-N-2CQEOMPF
+    - ROW-N-NP6CWIDA
+  CHART-H05T051S:
+    children: []
+    id: CHART-H05T051S
+    meta:
+      chartId: 20
+      height: 50
+      sliceName: "CL00d \u2014 T\u1EF7 l\u1EC7 h\u1EE3p l\u1EC7"
+      uuid: ccc83818-1a79-4c93-9d47-55f769b2f808
+      width: 4
+    type: CHART
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-N-NP6CWIDA
+  CHART-Q4CEMUE5:
+    children: []
+    id: CHART-Q4CEMUE5
+    meta:
+      chartId: 19
+      height: 50
+      sliceName: "CL00c \u2014 S\u1ED1 d\xF2ng b\u1ECB lo\u1EA1i"
+      uuid: 98a4e3ff-c4f0-4c78-8ea1-35f6ec934939
+      width: 4
+    type: CHART
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-N-NP6CWIDA
+  CHART-XMZA3OY8:
+    children: []
+    id: CHART-XMZA3OY8
+    meta:
+      chartId: 16
+      height: 50
+      sliceName: "CL04 \u2014 Ch\u1EA5t l\u01B0\u1EE3ng tin th\u1ECB tr\u01B0\u1EDD\
+        ng (Ch\u01B0a c\xF3 d\u1EEF li\u1EC7u tin)"
+      uuid: dfd4cf87-6141-4fd9-bf71-54846782cfe0
+      width: 4
+    type: CHART
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-N-NP6CWIDA
+  CHART-RL4BTCI2:
+    children: []
+    id: CHART-RL4BTCI2
+    meta:
+      chartId: 17
+      height: 50
+      sliceName: "CL00a \u2014 S\u1ED1 l\u1EA7n thu th\u1EADp"
+      uuid: a1a534d8-f724-48ee-9265-7c1bc509cd9e
+      width: 4
+    type: CHART
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-N-NP6CWIDA
+  CHART-NFBZSP2Z:
+    children: []
+    id: CHART-NFBZSP2Z
+    meta:
+      chartId: 15
+      height: 50
+      sliceName: "CL03 \u2014 L\u1ECBch s\u1EED ch\u1EA1y collector chi ti\u1EBFt"
+      uuid: 9a4607f2-fc24-459f-9c15-2c7564eb0801
+      width: 4
+    type: CHART
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-N-NP6CWIDA
+  CHART-HOFUVDAA:
+    children: []
+    id: CHART-HOFUVDAA
+    meta:
+      chartId: 12
+      height: 50
+      sliceName: "CL01 \u2014 Tr\u1EA1ng th\xE1i thu th\u1EADp m\u1EDBi nh\u1EA5t\
+        \ theo ngu\u1ED3n"
+      uuid: fa50d9fb-69a1-493d-aa36-4e8e92c12514
+      width: 4
+    type: CHART
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-N-NP6CWIDA
 metadata:
   native_filter_configuration:
   - id: NATIVE_FILTER-dq_source
