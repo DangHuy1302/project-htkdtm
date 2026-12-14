@@ -146,3 +146,13 @@ class EvaluationScoringTests(TestCase):
         row = {"id": "b1", "status": "ok", "evidence_ids": ["obs-1", "obs-2"], "reviews": [left, right]}
         report = score_evaluation(manifest, fixture_run(manifest, [row]))
         self.assertEqual((report["dual_reviews"], report["disagreements"], report["reviewed"]), (1, 0, 1))
+
+    def test_brief_generation_modes_separates_ai_and_fallback(self):
+        manifest = fixture_manifest("brief", [{"id": "b1", "scenario": "s1"}, {"id": "b2", "scenario": "s2"}])
+        rows = [
+            {"id": "b1", "status": "ok", "generation_mode": "ai", "evidence_ids": ["obs-1"], "reviews": [fixture_review("brief")]},
+            {"id": "b2", "status": "ok", "generation_mode": "fallback", "evidence_ids": ["obs-1"], "reviews": [fixture_review("brief")]},
+        ]
+        report = score_evaluation(manifest, fixture_run(manifest, rows))
+        self.assertEqual(report["brief_generation_modes"], {"ai": 1, "fallback": 1})
+        self.assertIn("Chế độ sinh bản tin (ai / fallback) | 1 / 1", summary_table(report))

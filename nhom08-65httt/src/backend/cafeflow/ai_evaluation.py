@@ -153,6 +153,7 @@ def score_evaluation(manifest, run, *, development=None):
     _require(_ids([row.get("id") for row in rows], "run.results.id") <= cases.keys(), "run.results.unknown_case")
     rows_by_id = {row["id"]: row for row in rows}
     statuses, claims, errors, cases_with_errors = Counter(), Counter(), Counter(), {}
+    generation_modes = Counter()
     labels = {topic: Counter() for topic in sorted(TOPICS)}
     check_counts = {check: Counter() for check in sorted(CHECKS[suite])}
     costs, latencies = {}, []
@@ -205,6 +206,10 @@ def score_evaluation(manifest, run, *, development=None):
                 if topic in expected or topic in predicted:
                     labels[topic]["tp" if topic in expected & predicted else ("fp" if topic in predicted else "fn")] += 1
         if status == "ok":
+            if suite == "brief" and row.get("generation_mode") is not None:
+                gmode = row["generation_mode"]
+                _require(gmode in ("ai", "fallback"), "results.generation_mode")
+                generation_modes[gmode] += 1
             review, disagrees = _review_summary(row, suite)
             dual += len(row.get("reviews", [])) == 2
             disagreements += disagrees
@@ -236,6 +241,7 @@ def score_evaluation(manifest, run, *, development=None):
         "suite": suite, "split": split, "dataset_id": manifest["dataset_id"], "manifest_hash": digest,
         "cases": count, "statuses": dict(sorted(statuses.items())), "reviewed": reviewed, "unscored": count - reviewed,
         "dual_reviews": dual, "disagreements": disagreements,
+        "brief_generation_modes": dict(sorted(generation_modes.items())) if suite == "brief" else None,
         "topic_scores": {
             "per_topic": {topic: dict(counts) for topic, counts in labels.items()},
             "exact_match": _ratio(exact, count), "relevance_accuracy": _ratio(relevance, count),
@@ -276,6 +282,9 @@ def summary_table(report):
         ("Mệnh đề có căn cứ", report["grounded_claim_rate"]),
         ("Mệnh đề sai hoặc thiếu căn cứ", report["unsubstantiated_claim_rate"]),
     ]
+    if report.get("brief_generation_modes"):
+        rows.append(("Chế độ sinh bản tin (ai / fallback)",
+                     f'{report["brief_generation_modes"].get("ai", 0)} / {report["brief_generation_modes"].get("fallback", 0)}'))
     if report["topic_scores"]:
         rows.extend((key, value) for key, value in report["topic_scores"].items() if key != "per_topic")
     rows.extend((key, item["pass_rate_all_cases"]) for key, item in report["checks"].items())
