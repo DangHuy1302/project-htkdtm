@@ -45,3 +45,31 @@ Trong hồ sơ mỗi nguồn cần có `permission_ref`, phiên bản URL điề
 - [Tỷ giá Vietcombank](https://www.vietcombank.com.vn/vi-VN/KHCN/Cong-cu-Tien-ich/Ty-gia) — timestamp, tải Excel, liên kết XML và ghi chú “chỉ mang tính chất tham khảo”.
 - [VietnamBiz](https://vietnambiz.vn/) — trang chủ và thông tin bản quyền/trách nhiệm nguồn đã đối chiếu; cần làm rõ quyền với nguồn bài gốc khi đăng lại.
 - [Luật 131/2025/QH15](https://vanban.chinhphu.vn/?classid=1&docid=216511&org=&pageid=27160) · [Nghị định 134/2026/NĐ-CP](https://vanban.chinhphu.vn/?docid=217833&pageid=27160&typegroupid=4).
+
+## Bổ sung: nguồn thay thế có điều khoản công khai
+
+**Đối chiếu ngày 14/12/2026.** Các quyền dưới đây chỉ áp dụng cho loại tài liệu ghi ở cột phạm vi. “Có” không thay thế việc chốt cách thu tự động, chính sách retention của nhà cung cấp AI, hoặc quyền của thành phần bên thứ ba. Chưa thu bài/tin thật vào danh mục 60.
+
+| `permission_ref` | Nguồn và phạm vi phù hợp | Thu thập | Lưu | Hiển thị lại | Gửi AI | Điều kiện và quyết định |
+| --- | --- | --- | --- | --- | --- | --- |
+| `PR-ICO-CMR-01` | [ICO Coffee Market Reports](https://ico.org/resources/coffee-market-report/), chỉ tài liệu báo cáo có ghi chú cấp quyền tái sử dụng. Ghi chú trong [một báo cáo mẫu của ICO](https://ico.org/documents/cy2021-22/cmr-0222-e.pdf) cho phép sử dụng, sao chép và truyền tải toàn bộ/một phần, bằng bất kỳ phương tiện nào, với điều kiện ghi rõ ICO là nguồn. | **Có điều kiện:** lấy báo cáo cụ thể từ trang chính thức; quyền crawl toàn site/lập lịch tự động không được nêu. | **Có** đối với nội dung báo cáo thuộc ghi chú; lưu nguồn, phiên bản/ngày và ghi nhận thay đổi. | **Có** đối với tài liệu trong phạm vi ghi chú; ghi nguồn ICO. | **Chưa chốt theo provider:** điều khoản cho phép truyền tải nhưng không nêu riêng AI, lưu prompt hay huấn luyện/retention của provider. Chỉ đưa vào AI nội bộ/đã duyệt sau khi chốt các mục này. | Ứng viên tin thị trường tốt nhất, nhưng mỗi báo cáo phải kiểm tra có đúng ghi chú đó. Không suy rộng sang I-CIP hằng ngày/API/thống kê trả phí. |
+| `PR-FAO-NR-01` | [Thông cáo báo chí FAO](https://www.fao.org/newsroom/), chỉ news release do FAO phát hành; trang điều khoản nói FAO khuyến khích sử dụng không hạn chế và không cần xin phép chính thức để tái tạo news releases. Có [tin về cà phê](https://www.fao.org/geneva/news/8/en) trong newsroom. | **Có điều kiện:** được dùng news release chính thức; điều khoản không quy định rõ tần suất crawler/RSS harvesting. | **Có điều kiện:** giữ bản tin FAO-owned và metadata; loại ảnh, bảng hoặc đoạn ghi rõ thuộc bên thứ ba. | **Có** đối với news release trong phạm vi điều khoản; ghi trích dẫn FAO, không hàm ý FAO bảo trợ. | **Chưa chốt theo provider:** điều khoản không nêu xử lý AI, data retention hoặc huấn luyện. | Ứng viên phù hợp để tổ chức bài phát hành của tổ chức; trước khi thu định kỳ phải duyệt chính sách retrieval và AI provider. |
+| `PR-WB-PINK-01` | [World Bank Commodity Prices / Pink Sheet](https://datacatalog.worldbank.org/search/dataset/0038238/commodity-prices-history-and-projections), gồm chuỗi giá hàng tháng, không phải bài báo. Trang dataset ghi rõ CC BY 4.0; [trang giá chính thức](https://www.worldbank.org/en/research/commodity-markets) liên kết file tháng. | **Có** theo giấy phép dataset cho bản được gắn CC BY; tải qua file/link chính thức, theo giới hạn truy cập hợp lý. | **Có** theo CC BY 4.0. | **Có** theo CC BY 4.0 khi ghi công và chỉ rõ thay đổi. | **Có theo giấy phép dữ liệu CC BY 4.0** (sao chép/chuyển đổi/phân phối mọi định dạng, mọi mục đích); vẫn cần dùng provider đã duyệt. Metadata mô tả Coffee (ICO), nên phải giữ attribution/provenance và kiểm tra phần dữ liệu bên thứ ba trước khi dùng đúng chuỗi cà phê. | Dùng được làm đối chứng giá tháng, không dùng để lấp danh mục bài tin. Xác minh đúng series và nguồn phụ trong workbook tháng hiện hành trước khi nạp. |
+| `PR-FAOSTAT-01` | [Điều khoản cơ sở dữ liệu thống kê FAO](https://www.fao.org/contact-us/terms/db-terms-of-use/en), áp dụng FAOSTAT và các CSDL thống kê liệt kê, dữ liệu cà phê sản xuất/thương mại chứ không phải tin. | **Có** khi metadata của dataset không đưa giấy phép khác. | **Có**, kèm citation và tuân thủ điều khoản bổ sung. | **Có điều kiện:** CC BY 4.0 cho phép tái phổ biến; không được dùng dữ liệu để quảng bá doanh nghiệp/sản phẩm/dịch vụ; kiểm tra quyền của bên thứ ba. | **Chưa chốt:** điều khoản không nêu riêng xử lý AI/provider. Chỉ dùng cho nghiên cứu không quảng bá thương mại, và sau khi xử lý rủi ro third-party/provider. | Dùng được làm ngữ cảnh sản lượng/thương mại trong nghiên cứu phù hợp; không phải nguồn tin. |
+
+### Nguồn đã khảo sát nhưng chưa đưa vào danh sách đủ quyền
+
+[USDA FAS PSD Online](https://apps.fas.usda.gov/psdonline/) có API chính thức và dữ liệu cung-cầu cà phê, nhưng trang/API tìm thấy chỉ chứng minh cách truy cập; chưa tìm thấy giấy phép/điều khoản tái sử dụng gắn với PSD cụ thể. Vì vậy chưa gán quyền lưu, hiển thị hoặc gửi AI và không tính là nguồn đã đạt tiêu chí.
+
+### Chốt vận hành cho bộ 60 tin
+
+- Mã `PR-*` trong sổ quyền là **tham chiếu ứng viên**, không phải trạng thái được duyệt cho dự án. Các trường `permission_ref` của 60 slot để trống cho tới khi Hiếu chốt phạm vi sử dụng và provider AI.
+- Nguồn tin phù hợp để tiếp tục xét là ICO Coffee Market Reports và FAO news releases. Phạm vi của chúng là tài liệu phát hành chính thức; không tự động bao gồm bài của báo bên thứ ba, ảnh, biểu đồ bên thứ ba hoặc nội dung được đăng lại.
+- Trước lần thu thật, ghi nhận người duyệt, phiên bản điều khoản, phương thức/tần suất thu, thời hạn lưu, quyền hiển thị, AI endpoint, retention/training và attribution trong `permission_ref`. Khi thiếu một mục, trạng thái vẫn là `BLOCKED_PENDING_RIGHTS`.
+- Nguồn giá/thống kê World Bank và FAOSTAT là ứng viên cho đối chứng định lượng riêng; không được gán vào tập tin chỉ vì có giấy phép dữ liệu mở.
+
+### Artifact liên quan
+
+- [Khung 60 tin (20 development / 40 holdout)](testing/danh-muc-60-tin-template.xlsx) — 60 slot rỗng, chưa có bài thật.
+- [Bảng 20 mẫu giá/FX](testing/doi-chieu-20-mau-gia-fx.xlsx) — ghi riêng kiểm PDF nguồn và trạng thái đối chiếu hệ thống.
+- [Provenance ba mẫu VCB cũ](provenance-vcb-mau-cu.md) — phân biệt bản ghi biên bản với raw XML gốc còn thiếu.
