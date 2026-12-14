@@ -144,7 +144,7 @@ Workflow ICO, endpoint nội bộ và retry đã vào nhánh nhóm. Hồ sơ TH5
 1. Mở [n8n](http://localhost:5678/) và hoàn tất tạo tài khoản quản trị cục bộ ở lần chạy đầu tiên.
 2. Vào **Credentials → Add Credential → Header Auth**, đặt tên `CafeFlow Internal Token` với `Name` là `X-Internal-Token` và `Value` là giá trị `N8N_INTERNAL_TOKEN` trong tệp `.env` cục bộ.
 3. Mở **Workflows → Import from File**, chọn [ico-daily-collection.json](src/n8n/workflows/ico-daily-collection.json), kiểm tra node `Trigger ICO Collector` đã chọn đúng credential `CafeFlow Internal Token`.
-4. Bấm **Test workflow** để kiểm thử chạy thủ công (gọi `POST http://web:8000/api/v1/internal/collectors/ico/`), sau đó bật **Active** để tự động thu thập hằng ngày lúc `08:30` (`Asia/Ho_Chi_Minh`).
+4. Bấm **Test workflow** để kiểm thử chạy thủ công (gọi `POST http://web:8000/api/v1/internal/collectors/ico/`), sau khi nguồn đủ điều kiện vận hành, bật **Active** để tự động thu thập hằng ngày lúc `14:30` (`Asia/Ho_Chi_Minh`).
 5. Theo dõi nhật ký thành công/lỗi tại mục **Executions** của n8n và đối chiếu lại trong PostgreSQL bằng `src/database/kiem-tra-ico.sql`. Nếu có phiên collector khác đang giữ khóa advisory lock `813001`, backend trả `409` (`collection_locked`) và n8n dừng với trạng thái lỗi rõ ràng mà không chạy chồng.
 
 ### n8n đa nguồn và cảnh báo sau thu thập (CF-003K)
@@ -158,9 +158,9 @@ docker compose up -d --build db web n8n
 Nếu máy đã có `.env`, dùng lại `N8N_INTERNAL_TOKEN` hiện tại. Có thể để `N8N_ALERT_CONFIG` trống khi thử kết nối và thu thập, bước cảnh báo sẽ trả `skipped`.
 
 1. Mở [n8n](http://localhost:5678/). Vào **Credentials → Add Credential → Header Auth**. Đặt tên credential `CafeFlow Internal Token`, tên header `X-Internal-Token` và giá trị từ `N8N_INTERNAL_TOKEN` trên máy bạn. Nếu vừa bổ sung token vào `.env`, chạy lại `docker compose up -d web` để Django nhận cấu hình.
-2. Từ [thư mục workflow](src/n8n/workflows), nhập năm file JSON hoặc cập nhật workflow tương ứng đã có. Gắn credential cho tất cả node HTTP, gồm collector, `Evaluate Collection Alerts` và `Check Collector Freshness`. Giữ URL `http://web:8000` trong node. Đây là địa chỉ của Django trong mạng Compose và dùng được khi bạn đổi cổng web trên máy.
+2. Từ [thư mục workflow](src/n8n/workflows), nhập năm file JSON hoặc [cập nhật workflow tương ứng đã có](docs/van-hanh-n8n-da-nguon.md#ap-dung-lich-1430-sau-khi-lay-code-moi). Gắn credential cho tất cả node HTTP, gồm collector, `Evaluate Collection Alerts` và `Check Collector Freshness`. Giữ URL `http://web:8000` trong node. Đây là địa chỉ của Django trong mạng Compose và dùng được khi bạn đổi cổng web trên máy.
 3. Với bản CF-003K, giữ workflow **inactive** trong lúc kiểm thử cục bộ. Để kiểm tra kết nối và credential mà không gọi nguồn bên ngoài, chạy thủ công **Giacaphe Freshness Monitor**, rồi xem HTTP response của node `Check Collector Freshness` trong **Executions**. HTTP 200 xác nhận API nhận token. Trên máy mới, workflow có thể báo stale vì chưa có lượt lưu RSS thành công.
-4. Chạy các test CF-003K trong container web bằng `docker compose exec -T web python manage.py test market.tests.test_collection_workflow --noinput`. Chốt lịch, quyền nguồn và policy trước khi bật lịch thật. [Hướng dẫn staging, cấu hình rule và nghiệm thu R14](docs/van-hanh-n8n-da-nguon.md).
+4. Chạy các test CF-003K trong container web bằng `docker compose exec -T web python manage.py test market.tests.test_collection_workflow --noinput`. Lịch tự động đã cấu hình là 14:30 ICT mỗi ngày. Chỉ bật nguồn đã xác nhận quyền, lịch công bố và policy. [Hướng dẫn staging, cấu hình rule và nghiệm thu R14](docs/van-hanh-n8n-da-nguon.md).
 
 ### Khởi tạo và bàn giao Apache Superset (BI)
 

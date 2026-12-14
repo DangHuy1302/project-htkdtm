@@ -4,13 +4,22 @@
 
 | Nguồn | Workflow | Lịch trong bản xuất |
 | --- | --- | --- |
-| ICO | `ico-daily-collection.json` | 08:30 giờ Việt Nam, giữ lịch cũ. |
+| ICO | `ico-daily-collection.json` | 14:30 ICT mỗi ngày. |
 | VCB | `vcb-collection.json` | Manual Trigger. Chốt lịch VCB trước khi thêm Schedule Trigger. |
 | Giá Giacaphe | `giacaphe-price-collection.json` | Manual Trigger. Lấy trang mới nhất có giá nội địa và kỳ hạn công bố lại; chạy vùng/archive là luồng riêng. |
-| RSS Giacaphe | `giacaphe-news-daily-collection.json` | 08:45 giờ Việt Nam theo bản hiện có. Xác nhận lại giờ chạy và quyền nguồn trước khi bật. |
-| Theo dõi độ mới RSS | `giacaphe-news-freshness-monitor.json` | 09:15 theo bản hiện có. Kiểm tra RSS riêng với lần thu giá Giacaphe. |
+| RSS Giacaphe | `giacaphe-news-daily-collection.json` | 14:30 ICT mỗi ngày. Xác nhận quyền nguồn và lịch công bố trước khi bật. |
+| Theo dõi độ mới RSS | `giacaphe-news-freshness-monitor.json` | 14:30 ICT mỗi ngày. Chờ 2 phút trước khi kiểm tra RSS để collector có thời gian ghi kết quả. |
 
 File export đều ở trạng thái inactive. Khi import hoặc cập nhật workflow, gán credential Header Auth **CafeFlow Internal Token** cho cả node collector và node `Evaluate Collection Alerts`. Tên header là `X-Internal-Token`. Giá trị lấy từ môi trường đang triển khai và chỉ lưu trong credential n8n.
+
+<a name="ap-dung-lich-1430-sau-khi-lay-code-moi"></a>
+
+## Áp dụng lịch 14:30 sau khi lấy code mới
+
+- Máy mới nhập workflow từ `src/n8n/workflows/` và gắn Header Auth. Các bản xuất để inactive. Bật riêng workflow đã đủ điều kiện.
+- Máy đã import workflow cần cập nhật trong n8n vì Docker Compose không tự đồng bộ JSON vào volume. Trên workflow hiện có, ghi lại trạng thái Active, tắt tạm nếu đang bật, đặt Schedule Trigger hằng ngày lúc 14:30 với timezone `Asia/Ho_Chi_Minh`, rồi lưu và bật lại đúng workflow trước đó đã bật. Giữ workflow ID, credential và volume để log cũ vẫn tra được. Kiểm tra chỉ có một bản mỗi workflow đang bật.
+- Với **Giacaphe News Freshness Monitor**, lấy thêm node `Wait for RSS Collection` từ bản export cập nhật và nối `Schedule Trigger → Wait for RSS Collection → Check Collector Freshness`. Giữ đường Manual Trigger gọi kiểm tra trực tiếp. VCB và giá Giacaphe hiện chỉ có Manual Trigger.
+- Nếu chạy theo khung giờ để thu R14, khởi động cùng project Compose khoảng **14:15 ICT**, đợi DB, web và n8n healthy, rồi để n8n tự kích hoạt 14:30. Sau khi tất cả lần chạy đã kết thúc, kể cả monitor nếu bật, lưu execution ID và kết quả rồi chạy lệnh Compose `stop` với cùng bộ file và env đã dùng lúc khởi động. Giữ volume giữa các ngày. Ghi lại kỳ bỏ lỡ hoặc lỗi và lưu các lượt chạy tay riêng.
 
 ## Bàn giao trước khi bật lịch thật
 
@@ -65,9 +74,9 @@ n8n 1.106.3 chạy thủ công trong Docker cô lập, dùng HTTP giả lập c�
 
 Bộ test backend ở mốc `0dcbe23` đã đạt 400/400 trên PostgreSQL cô lập, gồm ca lưu và dùng lại event theo cùng rule/run. Kiểm thử n8n lần này xác nhận đường đi của workflow với phản hồi giả lập. Minh chứng R14 cần các lần chạy theo lịch trên nguồn thật đã chốt.
 
-## Môi trường chạy liên tục cho R14
+## Môi trường chạy R14
 
-**Phương án vận hành:** Dùng một máy nhóm có Docker Compose v2, mạng ổn định, Docker tự khởi động lại sau khi máy reboot và tắt chế độ ngủ trong cửa sổ đo. Dùng project riêng `cafeflow-r14` với volume PostgreSQL và n8n riêng. Giữ timezone `Asia/Ho_Chi_Minh`, 336 giờ lưu execution và cổng chỉ mở trên loopback như Compose staging. Ghi tên máy, người trực và SHA triển khai trong bảng log trước khi bắt đầu. Khi đổi máy, sao lưu DB, volume n8n và giữ nguyên khóa mã hóa để credential cũ vẫn dùng được.
+**Phương án vận hành:** Dùng một máy nhóm có Docker Compose v2, mạng ổn định, Docker tự khởi động lại sau khi máy reboot và tắt chế độ ngủ trong khung chờ và chạy tác vụ. Dùng máy nhóm luôn bật hoặc khởi động hằng ngày trước giờ lịch theo hướng dẫn ở trên. Dùng project riêng `cafeflow-r14` với volume PostgreSQL và n8n riêng. Giữ timezone `Asia/Ho_Chi_Minh`, 336 giờ lưu execution và cổng chỉ mở trên loopback như Compose staging. Ghi tên máy, người trực và SHA triển khai trong bảng log trước khi bắt đầu. Khi đổi máy, sao lưu DB, volume n8n và giữ nguyên khóa mã hóa để credential cũ vẫn dùng được.
 
 Từ `nhom08-65httt/src`, tạo `n8n/.env.r14` từ `n8n/staging.env.example`. Đặt `STAGING_PROJECT=cafeflow-r14`, chọn hai cổng chưa dùng và tạo mật khẩu, token, khóa riêng. Khi chuẩn bị, để `STAGING_N8N_ALERT_CONFIG` trống. Lệnh bên dưới dùng file Compose staging làm nền, bổ sung tự khởi động lại và healthcheck cho phiên chạy R14:
 
@@ -83,10 +92,10 @@ Nhập 5 workflow ở trạng thái inactive và gắn credential. Chạy thử 
 
 | Thứ tự | Nguồn | Cấu hình chuẩn bị | Điểm xác nhận để bật |
 | --- | --- | --- | --- |
-| 1 | ICO | Ưu tiên chạy trước. Lịch export 08:30 ICT. Đề xuất rule đầu tiên `data_quality_stale` cho `ico / price / robustas`, priority `medium`, tuổi lớn hơn 3 ngày lịch ICT làm mốc thử để kiểm hai ca sát ngưỡng. | Hiệp xác nhận quyền và lịch công bố, kể cả ngày nghỉ. Huy duyệt ngưỡng theo lịch đó. Chạy thử và kiểm tra ID rule trước lần theo lịch. |
-| 2 | VCB | Chuẩn bị bộ chọn `vietcombank / fx / USD / sell`, rule quá hạn theo giây, priority đề xuất `medium`. | Hiệp xác nhận quyền, giờ cập nhật và ngày nghỉ. Huy chốt số giây chờ. Thêm Schedule Trigger theo giờ đã xác nhận. |
-| 3 | Giá Giacaphe | Chuẩn bị luồng giá nội địa. Các chuỗi kỳ hạn công bố lại cần xác nhận phạm vi riêng. | Hiệp xác nhận quyền, giờ công bố và minh chứng collector giá thật. Huy chốt selector, ngưỡng và đơn vị. Thêm Schedule Trigger sau khi hai phần này xong. |
-| 4 | RSS Giacaphe | Giữ lịch export 08:45 thu tin, 09:15 kiểm tra độ mới. Monitor dùng 36 giờ tính từ lần thu thành công, rule nghiệp vụ dùng tuổi của tin theo thời gian đăng. | Hiệp xác nhận quyền lưu và hiển thị metadata, lịch nguồn. Huy duyệt ngưỡng tính theo thời gian đăng. Bật monitor riêng khi đã kiểm được luồng RSS. |
+| 1 | ICO | Ưu tiên chạy trước. Lịch export 14:30 ICT. Đề xuất rule đầu tiên `data_quality_stale` cho `ico / price / robustas`, priority `medium`, tuổi lớn hơn 3 ngày lịch ICT làm mốc thử để kiểm hai ca sát ngưỡng. | Hiệp xác nhận quyền và lịch công bố, kể cả ngày nghỉ. Huy duyệt ngưỡng theo lịch đó. Chạy thử và kiểm tra ID rule trước lần theo lịch. |
+| 2 | VCB | Chuẩn bị bộ chọn `vietcombank / fx / USD / sell`, rule quá hạn theo giây, priority đề xuất `medium`. | Hiệp xác nhận quyền, giờ cập nhật và ngày nghỉ. Huy chốt số giây chờ. Khi đủ điều kiện chạy tự động, thêm Schedule Trigger lúc 14:30 ICT nếu phù hợp với lịch công bố đã xác nhận. |
+| 3 | Giá Giacaphe | Chuẩn bị luồng giá nội địa. Các chuỗi kỳ hạn công bố lại cần xác nhận phạm vi riêng. | Hiệp xác nhận quyền, giờ công bố và minh chứng collector giá thật. Huy chốt selector, ngưỡng và đơn vị. Khi đủ điều kiện chạy tự động, thêm Schedule Trigger lúc 14:30 ICT nếu phù hợp với lịch công bố đã xác nhận. |
+| 4 | RSS Giacaphe | Thu RSS và khởi động monitor lúc 14:30 ICT. Monitor chờ 2 phút trước khi đọc trạng thái. Monitor dùng 36 giờ tính từ lần thu thành công, rule nghiệp vụ dùng tuổi của tin theo thời gian đăng. | Hiệp xác nhận quyền lưu và hiển thị metadata, lịch nguồn. Huy duyệt ngưỡng tính theo thời gian đăng. Bật monitor riêng khi đã kiểm được luồng RSS. |
 
 Cấu hình rule ICO để Huy review hoặc để dùng trên DB thử nghiệm:
 
@@ -100,8 +109,8 @@ Huy duyệt nghiệp vụ theo [đề xuất policy của nhóm](chinh-sach-canh
 
 ## Thu minh chứng R14
 
-1. Sau khi chốt nguồn và policy, bật workflow đã duyệt trên môi trường chạy liên tục, dùng `Asia/Ho_Chi_Minh`. Giữ volume `n8n-data` và retention hiện có 336 giờ.
-2. Ghi ít nhất 7 ngày lịch liên tiếp. Mỗi execution lưu ID, timestamp, mô thức chạy tự động, nguồn, run ID, trạng thái ETL và kết quả rule/event ID. Đối chiếu run qua API CF-003J. Ghi cả lỗi và kỳ nguồn không công bố. Ghi rõ lần nào cảnh báo trả `skipped` để tách khỏi lần đã đánh giá rule. Dùng manual/CLI làm minh chứng kiểm thử, và dùng execution theo lịch để nghiệm thu R14.
+1. Sau khi chốt nguồn và policy, bật workflow đã duyệt trên môi trường sẵn sàng trong khung lịch, dùng `Asia/Ho_Chi_Minh`. Giữ volume `n8n-data` và retention hiện có 336 giờ.
+2. Ghi ít nhất 7 ngày lịch liên tiếp. Mỗi execution lưu ID, timestamp, chế độ chạy tự động, nguồn, run ID, trạng thái ETL và kết quả rule/event ID. Đối chiếu run qua API CF-003J. Ghi cả lỗi và kỳ nguồn không công bố. Ghi rõ lần nào cảnh báo trả `skipped` để tách khỏi lần đã đánh giá rule. Dùng manual/CLI làm minh chứng kiểm thử, và dùng execution theo lịch để nghiệm thu R14.
 3. Khi cập nhật nhánh, kiểm thử bằng `python manage.py test market.tests.test_collection_workflow`. Báo cáo [staging trước CF-003K](testing/N8N-INTEGRATION-REPORT.md) ghi nhận các lần manual trước thay đổi này. Bản ghi đó không thay thế minh chứng lịch hoặc runtime các node mới.
 
 Ghi kết quả mỗi ngày vào hồ sơ nhóm trước khi n8n dọn lịch sử. Một dòng nên có ngày giờ ICT, tên máy và SHA (hoặc tham chiếu phiên chạy), stream, workflow/execution ID, chế độ `scheduled`, `CollectionRun` ID, trạng thái ETL và số dòng, kết quả từng rule hoặc event ID, cùng phiên bản policy/rule. Ghi riêng ngày nghỉ, lỗi, lần chạy bù và lý do `skipped`. Khi đủ 7 ngày liên tiếp cho phạm vi được duyệt, gửi Huy bảng log và đối chiếu ít nhất một execution đầu cuối với API lịch sử thu thập và kết quả rule.

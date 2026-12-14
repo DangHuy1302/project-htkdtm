@@ -9,14 +9,14 @@
             {
               "field": "days",
               "daysInterval": 1,
-              "triggerAtHour": 8,
+              "triggerAtHour": 14,
               "triggerAtMinute": 30
             }
           ]
         }
       },
       "id": "schedule-trigger-ico",
-      "name": "Daily 08:30 ICT",
+      "name": "Daily 14:30 ICT",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
@@ -261,7 +261,7 @@
         ]
       ]
     },
-    "Daily 08:30 ICT": {
+    "Daily 14:30 ICT": {
       "main": [
         [
           {
@@ -322,7 +322,7 @@
     "saveDataErrorExecution": "all",
     "saveDataSuccessExecution": "all"
   },
-  "versionId": "cafeflow-ico-daily-v1",
+  "versionId": "cafeflow-ico-daily-v2",
   "meta": {
     "templateCredsSetupCompleted": false
   },

@@ -3,12 +3,20 @@
   "name": "CafeFlow - Giacaphe News Freshness Monitor",
   "nodes": [
     {
-      "parameters": {"rule": {"interval": [{"field": "days", "daysInterval": 1, "triggerAtHour": 9, "triggerAtMinute": 15}]}},
+      "parameters": {"rule": {"interval": [{"field": "days", "daysInterval": 1, "triggerAtHour": 14, "triggerAtMinute": 30}]}},
       "id": "schedule-trigger-news-freshness",
-      "name": "Daily 09:15 ICT",
+      "name": "Daily 14:30 ICT",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [220, 260]
+    },
+    {
+      "parameters": {"resume": "timeInterval", "amount": 2, "unit": "minutes"},
+      "id": "wait-for-scheduled-news-collection",
+      "name": "Wait for RSS Collection",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [350, 220]
     },
     {
       "parameters": {},
@@ -72,14 +80,15 @@
   ],
   "pinData": {},
   "connections": {
-    "Daily 09:15 ICT": {"main": [[{"node": "Check Collector Freshness", "type": "main", "index": 0}]]},
+    "Daily 14:30 ICT": {"main": [[{"node": "Wait for RSS Collection", "type": "main", "index": 0}]]},
+    "Wait for RSS Collection": {"main": [[{"node": "Check Collector Freshness", "type": "main", "index": 0}]]},
     "Manual Trigger": {"main": [[{"node": "Check Collector Freshness", "type": "main", "index": 0}]]},
     "Check Collector Freshness": {"main": [[{"node": "Check Freshness Result", "type": "main", "index": 0}]]},
     "Check Freshness Result": {"main": [[{"node": "Log Freshness OK", "type": "main", "index": 0}], [{"node": "Record Stale Collector Status", "type": "main", "index": 0}]]}
   },
   "active": false,
   "settings": {"executionOrder": "v1", "timezone": "Asia/Ho_Chi_Minh", "saveExecutionProgress": true, "saveManualExecutions": true, "saveDataErrorExecution": "all", "saveDataSuccessExecution": "all"},
-  "versionId": "cafeflow-giacaphe-news-freshness-v1",
+  "versionId": "cafeflow-giacaphe-news-freshness-v2",
   "meta": {"templateCredsSetupCompleted": false},
   "tags": []
 }

@@ -2,7 +2,7 @@
 
 Người phụ trách: Bùi Gia Hiếu  
 Phạm vi theo đề cương: `R14` (Lịch n8n), `R15` (Môi trường Docker), `R16` (Tài liệu)  
-Tình trạng hiện tại: Đã triển khai đầy đủ mã nguồn cho **Mốc C** (`C1`–`C3`) và kiểm thử trên Docker Compose cục bộ (`db`, `web`, `n8n`). Nhật ký chạy tự động hằng ngày lúc `08:30` (`Asia/Ho_Chi_Minh`) sẽ tích lũy dần qua các ngày để đáp ứng mốc ≥ 7 ngày log của `R14`.
+Tình trạng hiện tại: Đã triển khai đầy đủ mã nguồn cho **Mốc C** (`C1`–`C3`) và kiểm thử trên Docker Compose cục bộ (`db`, `web`, `n8n`). Nhật ký chạy tự động hằng ngày lúc `14:30` (`Asia/Ho_Chi_Minh`) sẽ tích lũy dần qua các ngày để đáp ứng mốc ≥ 7 ngày log của `R14`.
 
 ---
 
@@ -126,7 +126,7 @@ Phản hồi lỗi thống nhất theo quy ước trong [ke-hoach-trien-khai.md]
 
 - **Tên workflow:** `CafeFlow - ICO Daily Collection` (xuất lưu tại `nhom08-65httt/src/n8n/workflows/ico-daily-collection.json`).
 - **Trigger:**
-  - `Schedule Trigger`: chạy hằng ngày lúc **08:30** (`Asia/Ho_Chi_Minh`).
+  - `Schedule Trigger`: chạy hằng ngày lúc **14:30** (`Asia/Ho_Chi_Minh`).
   - `Manual Trigger`: giữ song song để chạy thủ công khi kiểm thử hoặc demo.
 - **Xác thực trong n8n:** tạo Credential kiểu **Header Auth** trên giao diện n8n (tên `CafeFlow Internal Token`, Header Name `X-Internal-Token`, Value lấy từ `N8N_INTERNAL_TOKEN` trong `.env` cục bộ). Tệp JSON xuất vào Git không chứa giá trị secret.
 - **Node `HTTP Request` gọi backend (`Trigger ICO Collector`):**
@@ -148,7 +148,7 @@ Phản hồi lỗi thống nhất theo quy ước trong [ke-hoach-trien-khai.md]
 2. **Commit C2 — `feat(nhom08-65httt): them endpoint noi bo chay collector ICO`**
    - Kiểm thử: `python manage.py test market.tests.test_internal_ico` (đủ các ca `200`, `400`, `403`, `405`, `409`, `502`, `503`) và gọi kiểm tra trực tiếp `http://web:8000/api/v1/internal/collectors/ico/` từ mạng Compose.
 3. **Commit C3 — `feat(nhom08-65httt): them workflow n8n thu thap ICO hang ngay`**
-   - Kiểm thử: chạy thủ công workflow (`Manual Trigger`), chạy thử theo lịch (`Schedule Trigger` kiểm chứng tự kích hoạt rồi đưa về `08:30`), kiểm tra chống chạy chồng bằng `SELECT pg_advisory_lock(813001)` nhận `409`, kiểm tra `stop` / `start` giữ nguyên workflow và Execution log.
+   - Kiểm thử: chạy thủ công workflow (`Manual Trigger`), chạy thử theo lịch (`Schedule Trigger` kiểm chứng tự kích hoạt rồi đưa về `14:30`), kiểm tra chống chạy chồng bằng `SELECT pg_advisory_lock(813001)` nhận `409`, kiểm tra `stop` / `start` giữ nguyên workflow và Execution log.
 
 ---
 
@@ -159,4 +159,4 @@ Phản hồi lỗi thống nhất theo quy ước trong [ke-hoach-trien-khai.md]
 - [x] Bộ test tự động (`accounts`, `market`, `cafeflow` — 32/32 test) và `manage.py check` đạt toàn bộ.
 - [x] Workflow n8n đã chạy kiểm thử thủ công qua `n8n execute` (`run_id=1, 2`), kiểm thử chống chạy chồng (`409`), bật lịch `active=true` ở `08:30` ICT và giữ dữ liệu qua `stop`/`start`.
 - [x] Đã lưu tệp `ico-daily-collection.json` sạch secret và cập nhật hướng dẫn sử dụng từ đầu đến cuối vào `nhom08-65httt/README.md`.
-- [ ] Tích lũy tối thiểu 7 ngày execution log theo lịch tự động `08:30` để nghiệm thu `R14`.
+- [ ] Tích lũy tối thiểu 7 ngày execution log theo lịch tự động `14:30` để nghiệm thu `R14`.

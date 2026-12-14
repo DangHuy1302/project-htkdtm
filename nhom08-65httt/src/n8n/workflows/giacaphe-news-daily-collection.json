@@ -9,14 +9,14 @@
             {
               "field": "days",
               "daysInterval": 1,
-              "triggerAtHour": 8,
-              "triggerAtMinute": 45
+              "triggerAtHour": 14,
+              "triggerAtMinute": 30
             }
           ]
         }
       },
       "id": "schedule-trigger-giacaphe-news",
-      "name": "Daily 08:45 ICT",
+      "name": "Daily 14:30 ICT",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [220, 240]
@@ -237,7 +237,7 @@
         ]
       ]
     },
-    "Daily 08:45 ICT": {
+    "Daily 14:30 ICT": {
       "main": [
         [{"node": "Trigger Giacaphe News Collector", "type": "main", "index": 0}]
       ]
@@ -268,7 +268,7 @@
     "saveDataErrorExecution": "all",
     "saveDataSuccessExecution": "all"
   },
-  "versionId": "cafeflow-giacaphe-news-daily-v1",
+  "versionId": "cafeflow-giacaphe-news-daily-v2",
   "meta": {
     "templateCredsSetupCompleted": false
   },
