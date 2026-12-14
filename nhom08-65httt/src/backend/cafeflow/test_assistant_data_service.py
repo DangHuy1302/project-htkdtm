@@ -5,6 +5,7 @@ from unittest import TestCase
 from unittest.mock import Mock, patch
 
 from django.db import DatabaseError
+from django.test import override_settings
 from django.db.models import Q
 from django.utils import timezone
 
@@ -82,8 +83,7 @@ class AssistantDataServiceTests(TestCase):
             Q(series__commodity__iexact="coffee")
             | Q(
                 series__source__code="ico",
-                series__code="robustas",
-                series__commodity__iexact="robusta",
+                series__commodity__in=("robusta", "arabica"),
             ),
         )
         self.assertEqual(commodity_kwargs["effective_date__lte"], vietnam_date(reference))
@@ -218,6 +218,7 @@ class AssistantDataServiceTests(TestCase):
 
     @patch("cafeflow.assistant_data_service.can_read_news", return_value=True)
     @patch("cafeflow.assistant_data_service._price_observations")
+    @override_settings(CAFEFLOW_ASSISTANT_ICO_MAX_AGE_DAYS=3)
     def test_ico_robustas_freshness_uses_three_calendar_day_boundary(self, observations, _permission):
         observations.return_value = [price_row(age_days=3)]
         at_boundary = fetch_assistant_data(allowed_user(), "coffee_prices", "Show coffee prices")
@@ -235,6 +236,7 @@ class AssistantDataServiceTests(TestCase):
 
     @patch("cafeflow.assistant_data_service.can_read_news", return_value=True)
     @patch("cafeflow.assistant_data_service._fx_observations")
+    @override_settings(CAFEFLOW_ASSISTANT_VCB_MAX_AGE_HOURS=24)
     def test_vietcombank_freshness_uses_24_hour_boundary(self, observations, _permission):
         now = timezone.now()
         source = SimpleNamespace(code="vietcombank", name="Vietcombank")
@@ -300,8 +302,8 @@ class AssistantDataServiceTests(TestCase):
         self.assertEqual(record.unit, "VND/USD")
         self.assertEqual(dict(record.attributes)["rate_type"], "sell")
         self.assertEqual(record.observed_at, now - timedelta(minutes=10))
-        self.assertFalse(record.is_stale)
-        self.assertEqual(record.freshness_status, "within_threshold")
+        self.assertIsNone(record.is_stale)
+        self.assertEqual(record.freshness_status, "threshold_unconfigured")
         self.assertEqual(record.record_id, 201)
 
     @patch("cafeflow.assistant_data_service.can_read_news", return_value=False)
@@ -334,10 +336,10 @@ class AssistantDataServiceTests(TestCase):
         now = timezone.now()
         run = SimpleNamespace(
             source=SimpleNamespace(code="ico", name="ICO"),
-            status="failed", source_url="https://ico.org/documents/I-CIP.pdf",
+            pk=12, status="failed", source_url="https://ico.org/documents/I-CIP.pdf",
             started_at=now - timedelta(days=3), collected_at=None, finished_at=now,
         )
-        runs.filter.return_value.select_related.return_value.defer.return_value.order_by.return_value = [run]
+        runs.filter.return_value.select_related.return_value.defer.return_value.order_by.return_value.distinct.return_value = [run]
 
         with (
             patch("cafeflow.assistant_data_service._price_observations", return_value=[]),
@@ -353,7 +355,7 @@ class AssistantDataServiceTests(TestCase):
     @patch("cafeflow.assistant_data_service.can_read_news", return_value=True)
     @patch("cafeflow.assistant_data_service.CollectionRun.objects")
     def test_freshness_with_no_runs_or_observations_reports_no_data(self, runs, _permission):
-        runs.filter.return_value.select_related.return_value.defer.return_value.order_by.return_value = []
+        runs.filter.return_value.select_related.return_value.defer.return_value.order_by.return_value.distinct.return_value = []
         with (
             patch("cafeflow.assistant_data_service._price_observations", return_value=[]),
             patch("cafeflow.assistant_data_service._fx_observations", return_value=[]),
@@ -411,6 +413,7 @@ class AssistantDataServiceTests(TestCase):
     @patch("cafeflow.assistant_data_service.can_read_news", return_value=True)
     @patch("cafeflow.assistant_data_service._price_observations")
     @patch("cafeflow.assistant_data_service.price_pair_as_of")
+    @override_settings(CAFEFLOW_ASSISTANT_ICO_MAX_AGE_DAYS=3)
     def test_stale_ico_observations_remain_eligible_for_comparison_and_are_marked(self, pair, observations, _permission):
         now = timezone.now()
         current = price_row(value=Decimal("145.35"), age_days=8)

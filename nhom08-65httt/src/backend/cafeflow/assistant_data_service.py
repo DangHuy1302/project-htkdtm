@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Literal
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit
 
 from django.core.exceptions import ValidationError
+from django.conf import settings
 from django.core.validators import URLValidator
 from django.db import DatabaseError
 from django.db.models import F, Q, Window
@@ -19,6 +20,7 @@ from market.models import CollectionRun, ExchangeRateObservation
 from market.views import current_prices
 
 from .assistant_question_groups import get_question_group
+from .assistant_selection import SelectionError, select_question
 from .data_freshness import (
     VIETNAM_TIME_ZONE,
     calendar_age,
@@ -71,9 +73,10 @@ class AssistantDataResult:
     """Internal availability result, kept separate from API contract statuses."""
 
     group_id: str
-    availability: Literal["available", "no_data", "policy_pending"]
+    availability: Literal["available", "no_data", "policy_pending", "needs_clarification"]
     records: tuple[AssistantDataRecord, ...] = ()
     reason_code: str | None = None
+    as_of: datetime | None = None
 
 
 _MARKET_PERMISSIONS = {
@@ -100,8 +103,14 @@ _SOURCE_DOMAINS = {
     "vietcombank": "vietcombank.com.vn",
 }
 _HTTPS_URL = URLValidator(schemes=["https"])
-ICO_ROBUSTAS_MAX_AGE_DAYS = 3
-VIETCOMBANK_MAX_AGE_HOURS = 24
+MAX_ASSISTANT_OBSERVATIONS = 24
+
+
+def _freshness_limit(setting):
+    value = getattr(settings, setting, None)
+    if isinstance(value, str) and value.isascii() and value.isdecimal() and len(value) <= 9:
+        value = int(value)
+    return value if type(value) is int and 0 <= value <= timedelta.max.days else None
 
 
 def assert_assistant_data_access(user, group_id: str) -> None:
@@ -132,7 +141,7 @@ def _safe_source_url(source_code: str, url: str | None) -> str | None:
             return None
     except (ValidationError, ValueError, TypeError):
         return None
-    return url
+    return urlunsplit((parsed.scheme, parsed.netloc, parsed.path, "", ""))
 
 
 def _reference_time(as_of: datetime | None) -> datetime:
@@ -161,7 +170,7 @@ def _known_at(reference: datetime):
     )
 
 
-def _price_observations(reference: datetime):
+def _price_observations(reference: datetime, selection=None):
     query = current_prices().select_related(None).select_related(
         "series__source", "run",
     ).defer("run__error").filter(
@@ -169,22 +178,47 @@ def _price_observations(reference: datetime):
             Q(series__commodity__iexact="coffee")
             | Q(
                 series__source__code="ico",
-                series__code="robustas",
-                series__commodity__iexact="robusta",
+                series__commodity__in=("robusta", "arabica"),
             )
         ),
         effective_date__lte=vietnam_date(reference),
     ).filter(_known_at(reference))
-    return valid_market_observations(query, "series__source_id").order_by(
+    if selection and selection.source:
+        query = query.filter(series__source__code=selection.source)
+    if selection and selection.series:
+        market, currency, unit = ("vietnam_national_average", "VND", "vnd_per_kg") if (
+            selection.price_type == "domestic"
+        ) else ("global", "USD", "usd_cent_per_lb")
+        query = query.filter(series__code=selection.series, series__price_type=selection.price_type,
+                             series__market=market, series__currency=currency,
+                             series__unit=unit, series__contract_code="")
+    if selection and selection.start:
+        query = query.filter(effective_date__range=(selection.start, selection.end))
+    query = valid_market_observations(query, "series__source_id")
+    if selection is not None:
+        query = query.annotate(assistant_latest_rank=Window(
+            expression=RowNumber(), partition_by=("series_id",),
+            order_by=(F("effective_date").desc(), F("pk").desc()),
+        )).filter(assistant_latest_rank=1)
+    return query.order_by(
         "series__source__code", "series__code", "-effective_date", "-pk",
     )
 
 
-def _fx_observations(reference: datetime):
+def _fx_observations(reference: datetime, selection=None):
     query = ExchangeRateObservation.objects.filter(
         source__code="vietcombank",
         effective_at__lte=reference,
     ).filter(_known_at(reference))
+    if selection and selection.currencies:
+        query = query.filter(currency_code__in=selection.currencies)
+    if selection and selection.rate_type:
+        query = query.filter(rate_type=selection.rate_type)
+    if selection and selection.start:
+        query = query.filter(
+            effective_at__gte=datetime.combine(selection.start, time.min, VIETNAM_TIME_ZONE),
+            effective_at__lt=datetime.combine(selection.end + timedelta(days=1), time.min, VIETNAM_TIME_ZONE),
+        )
     query = valid_market_observations(query, "source_id").annotate(
         assistant_latest_rank=Window(
             expression=RowNumber(),
@@ -214,7 +248,8 @@ def _price_record(row, reference: datetime) -> AssistantDataRecord | None:
     if retrieved_at is not None and (not isinstance(retrieved_at, datetime) or timezone.is_naive(retrieved_at)):
         return None
     age = calendar_age(reference, row.effective_date)
-    threshold = ICO_ROBUSTAS_MAX_AGE_DAYS if source.code == "ico" and series.code == "robustas" else None
+    threshold = (_freshness_limit("CAFEFLOW_ASSISTANT_ICO_MAX_AGE_DAYS")
+                 if source.code == "ico" and series.code == "robustas" else None)
     freshness = freshness_status(age, threshold)
     return AssistantDataRecord(
         label=series.name,
@@ -254,11 +289,9 @@ def _fx_record(row, reference: datetime) -> AssistantDataRecord | None:
     retrieved_at = row.run.collected_at
     if retrieved_at is not None and (not isinstance(retrieved_at, datetime) or timezone.is_naive(retrieved_at)):
         return None
-    freshness = freshness_status(
-        elapsed_age(reference, row.effective_at),
-        timedelta(hours=VIETCOMBANK_MAX_AGE_HOURS)
-        if source.code == "vietcombank" else None,
-    )
+    hours = _freshness_limit("CAFEFLOW_ASSISTANT_VCB_MAX_AGE_HOURS") if source.code == "vietcombank" else None
+    freshness = freshness_status(elapsed_age(reference, row.effective_at),
+                                 timedelta(hours=hours) if hours is not None else None)
     return AssistantDataRecord(
         label=f"{row.currency_name} · {row.get_rate_type_display()}",
         value=format(value, "f"),
@@ -280,16 +313,18 @@ def _fx_record(row, reference: datetime) -> AssistantDataRecord | None:
     )
 
 
-def _collection_records(reference: datetime) -> tuple[AssistantDataRecord, ...]:
+def _collection_records(reference: datetime, source_code=None) -> tuple[AssistantDataRecord, ...]:
     runs = CollectionRun.objects.filter(
         source__code__in=tuple(_SOURCE_DOMAINS), started_at__lte=reference,
-    ).select_related("source").defer("error", "source_url").order_by("source__code", "-pk")
-    latest = {}
-    for run in runs:
-        latest.setdefault(run.source.code, run)
+    )
+    if source_code:
+        runs = runs.filter(source__code=source_code)
+    runs = runs.select_related("source").defer("error", "source_url").order_by(
+        "source__code", "-started_at", "-pk",
+    ).distinct("source__code")[:len(_SOURCE_DOMAINS)]
 
     records = []
-    for source_code, run in latest.items():
+    for run in runs:
         records.append(AssistantDataRecord(
             label="Lần thu thập gần nhất",
             value=run.status,
@@ -298,11 +333,12 @@ def _collection_records(reference: datetime) -> tuple[AssistantDataRecord, ...]:
             # Collection Run API deliberately does not expose the collector URL.
             source_url=None,
             observed_at=None,
-            retrieved_at=run.collected_at,
+            retrieved_at=run.collected_at if run.collected_at and run.collected_at <= reference else None,
             is_stale=None,
             freshness_status="threshold_unconfigured",
+            record_id=run.pk,
             attributes=(
-                ("source_code", source_code),
+                ("source_code", run.source.code),
                 ("started_at", run.started_at.isoformat()),
                 ("finished_at", run.finished_at.isoformat() if run.finished_at else ""),
             ),
@@ -322,6 +358,10 @@ def fetch_assistant_data(
     group_id = _validate_call(group_id, question, filters)
     assert_assistant_data_access(user, group_id)
     reference = _reference_time(as_of)
+    try:
+        selection = select_question(group_id, question, vietnam_date(reference))
+    except SelectionError as error:
+        return AssistantDataResult(group_id, "needs_clarification", reason_code=str(error), as_of=reference)
 
     # Source rights and business policy are deliberately fail-closed until owners confirm them.
     if group_id == "market_news":
@@ -337,23 +377,23 @@ def fetch_assistant_data(
             freshness_status="threshold_unconfigured",
             attributes=(("fixture_only", "true"), ("fixture_id", ASSISTANT_MARKET_NEWS_FIXTURE[0]["fixture_id"])),
         )
-        return AssistantDataResult(group_id, "available", records=(record,))
+        return AssistantDataResult(group_id, "available", records=(record,), as_of=reference)
 
     try:
         if group_id == "coffee_prices":
-            rows = _price_observations(reference)
+            rows = _price_observations(reference, selection)[:1]
             selected = next((
                 row for row in rows
-                if row.series.source.code == "ico" and row.series.code == "robustas"
+                if row.series.source.code == selection.source and row.series.code == selection.series
             ), None)
             records = () if selected is None else tuple(
                 record for record in (_price_record(selected, reference),) if record is not None
             )
         elif group_id == "market_movements":
-            rows = _price_observations(reference)
+            rows = _price_observations(reference, selection)[:1]
             selected = next((
                 row for row in rows
-                if row.series.source.code == "ico" and row.series.code == "robustas"
+                if row.series.source.code == selection.source and row.series.code == selection.series
             ), None)
             if selected is None:
                 records = ()
@@ -398,22 +438,26 @@ def fetch_assistant_data(
                         records = (current_record, previous_record)
         elif group_id == "exchange_rates":
             records = tuple(
-                record for row in _fx_observations(reference)
+                record for row in _fx_observations(reference, selection)[:MAX_ASSISTANT_OBSERVATIONS]
                 if (record := _fx_record(row, reference)) is not None
             )
         else:
-            price_records = tuple(
-                record for row in _price_observations(reference)
-                if (record := _price_record(row, reference)) is not None
-            )
-            fx_records = tuple(
-                record for row in _fx_observations(reference)
-                if (record := _fx_record(row, reference)) is not None
-            )
-            records = _collection_records(reference) + price_records + fx_records
+            runs = _collection_records(reference, selection.source)
+            max_prices = MAX_ASSISTANT_OBSERVATIONS - len(runs)
+            if selection.source is None:
+                max_prices //= 2
+            price_rows = () if selection.source == "vietcombank" else _price_observations(
+                reference, selection,
+            )[:max_prices]
+            fx_rows = () if selection.source not in (None, "vietcombank") else _fx_observations(
+                reference, selection,
+            )[:MAX_ASSISTANT_OBSERVATIONS - len(runs) - len(price_rows)]
+            records = runs + tuple(
+                record for row in price_rows if (record := _price_record(row, reference)) is not None
+            ) + tuple(record for row in fx_rows if (record := _fx_record(row, reference)) is not None)
     except DatabaseError:
         raise AssistantDataServiceError("data_source_error") from None
 
     if not records:
-        return AssistantDataResult(group_id, "no_data", reason_code="no_valid_observations")
-    return AssistantDataResult(group_id, "available", records=records)
+        return AssistantDataResult(group_id, "no_data", reason_code="no_valid_observations", as_of=reference)
+    return AssistantDataResult(group_id, "available", records=records, as_of=reference)

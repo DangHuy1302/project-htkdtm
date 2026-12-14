@@ -2,10 +2,10 @@ from datetime import UTC, date, datetime
 from dataclasses import replace
 from types import SimpleNamespace
 from unittest import TestCase
-from unittest.mock import Mock, patch
+from unittest.mock import ANY, Mock, patch
 
 from django.contrib.auth.models import AnonymousUser
-from django.test import RequestFactory
+from django.test import RequestFactory, override_settings
 from django.urls import resolve
 
 from .assistant_data_service import AssistantDataRecord, AssistantDataResult, AssistantDataServiceError
@@ -31,6 +31,7 @@ class FakeGroups:
 
 class AssistantDataViewTests(TestCase):
     def setUp(self):
+        self.enterContext(override_settings(CAFEFLOW_ASSISTANT_ENABLED=True))
         self.factory = RequestFactory()
         self.view = unwrapped_view()
 
@@ -177,7 +178,7 @@ class AssistantDataViewTests(TestCase):
         self.assertIn("không đại diện cho dữ liệu hiện tại", content)
         self.assertIn("145.35", content)
         self.assertIn("144.61", content)
-        data_service.assert_called_once_with(request.user, "market_movements", question)
+        data_service.assert_called_once_with(request.user, "market_movements", question, as_of=ANY)
 
     @patch("cafeflow.assistant_views.can_read_news", return_value=True)
     def test_three_live_data_groups_are_fetched_after_routing(self, _permission):
@@ -221,7 +222,7 @@ class AssistantDataViewTests(TestCase):
                 self.assertIn(b"Ch\xc6\xb0a x\xc3\xa1c \xc4\x91\xe1\xbb\x8bnh", response.content)
                 self.assertIn(b"Th\xe1\xbb\x9di \xc4\x91i\xe1\xbb\x83m hi\xe1\xbb\x87u l\xe1\xbb\xb1c", response.content)
                 self.assertIn(b"Thu th\xe1\xba\xadp l\xc3\xbac", response.content)
-                data_service.assert_called_once_with(request.user, group_id, question)
+                data_service.assert_called_once_with(request.user, group_id, question, as_of=ANY)
 
     @patch("cafeflow.assistant_views.can_read_news", return_value=True)
     def test_vietnamese_market_questions_render_each_series_unit_currency_and_rate_type(self, _permission):
@@ -278,7 +279,7 @@ class AssistantDataViewTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 for fact in expected:
                     self.assertIn(fact.encode(), response.content)
-                data_service.assert_called_once_with(request.user, group_id, question)
+                data_service.assert_called_once_with(request.user, group_id, question, as_of=ANY)
 
     @patch("cafeflow.assistant_views.can_read_news", return_value=True)
     def test_missing_record_value_is_reported_as_missing_without_inference(self, _permission):
@@ -314,7 +315,7 @@ class AssistantDataViewTests(TestCase):
             ),
         )
         price_summary, price_lines = compose_data_answer("coffee_prices", prices)
-        self.assertIn("2 observation", price_summary)
+        self.assertIn("2 quan sát", price_summary)
         self.assertEqual(len(price_lines), 2)
         self.assertIn("robustas: 152.5 usd_cent_per_lb; nguồn ICO", price_lines[0])
         self.assertIn("arabica: 310.2 vnd_per_kg; nguồn Giacaphe", price_lines[1])

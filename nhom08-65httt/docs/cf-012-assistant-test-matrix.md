@@ -1,5 +1,7 @@
 # CF-012 Assistant — 20-case test matrix
 
+> Hồ sơ tại mốc triển khai ban đầu. Với cấu hình, ví dụ và hành vi sau review tích hợp, xem [hợp đồng Assistant v1](cf-012a-assistant-api-contract-proposal.md). Kết quả lịch sử áp dụng cho snapshot nêu trong từng hồ sơ.
+
 This matrix keeps the agreed 20 cases and distinguishes test code from execution
 results. Django discovered 80 Assistant/API tests in the latest run, but the suite
 could not start because PostgreSQL at `127.0.0.1:5432` was unreachable while

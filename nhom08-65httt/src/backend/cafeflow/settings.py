@@ -8,6 +8,8 @@ DEBUG = os.environ.get("DJANGO_DEBUG") == "1"
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
 CAFEFLOW_CIVICRM_ENABLED = os.environ.get("CAFEFLOW_CIVICRM_ENABLED") == "1"
 CAFEFLOW_ASSISTANT_ENABLED = os.environ.get("CAFEFLOW_ASSISTANT_ENABLED") == "1"
+CAFEFLOW_ASSISTANT_ICO_MAX_AGE_DAYS = os.environ.get("CAFEFLOW_ASSISTANT_ICO_MAX_AGE_DAYS")
+CAFEFLOW_ASSISTANT_VCB_MAX_AGE_HOURS = os.environ.get("CAFEFLOW_ASSISTANT_VCB_MAX_AGE_HOURS")
 CIVICRM_API_BASE_URL = os.environ.get("CIVICRM_API_BASE_URL", "")
 CIVICRM_PUBLIC_BASE_URL = os.environ.get("CIVICRM_PUBLIC_BASE_URL", "")
 CIVICRM_API_TOKEN = os.environ.get("CIVICRM_API_TOKEN", "")
@@ -60,6 +62,7 @@ TEMPLATES = [{
         "django.template.context_processors.request",
         "django.contrib.auth.context_processors.auth",
         "django.contrib.messages.context_processors.messages",
+        "cafeflow.assistant_views.assistant_context",
     ]},
 }]
 DATABASES = {"default": {

@@ -5,10 +5,13 @@ from django.conf import settings
 from django.contrib.auth import BACKEND_SESSION_KEY, SESSION_KEY, get_user_model
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponseForbidden, JsonResponse
+from django.core.exceptions import RequestDataTooBig
+from django.http import Http404, HttpResponseForbidden, JsonResponse
 from django.middleware.csrf import CsrfViewMiddleware
 from django.utils.decorators import decorator_from_middleware
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from .assistant_question_groups import QUESTION_GROUPS, get_question_group
@@ -50,8 +53,42 @@ def _json_object_without_duplicate_keys(pairs):
     return result
 
 
-def _assistant_api_enabled():
+def assistant_enabled():
     return settings.CAFEFLOW_ASSISTANT_ENABLED
+
+
+def assistant_context(request):
+    return {"assistant_enabled": assistant_enabled() and can_read_news(request.user)}
+
+
+def _api_answer(status, answer, *, as_of, data_status="not_requested",
+                answer_mode="none", reason_code=None, records=()):
+    warnings = sorted({row.freshness_status for row in records
+                       if row.freshness_status in ("stale", "threshold_unconfigured")})
+    if any(dict(row.attributes).get("fixture_only") == "true" for row in records):
+        warnings.append("fixture_only")
+    if any(dict(row.attributes).get("movement_status") == "previous_observation_missing" for row in records):
+        warnings.append("previous_observation_missing")
+    evidence = [
+        {"label": row.label, "value": row.value, "unit": row.unit, "source": row.source,
+         "source_url": row.source_url, "observed_at": row.observed_at, "retrieved_at": row.retrieved_at,
+         "is_stale": row.is_stale, "freshness_status": row.freshness_status, "record_id": row.record_id,
+         "attributes": dict(row.attributes)}
+        for row in records
+    ]
+    return JsonResponse({
+        "status": status, "data_status": data_status, "answer_mode": answer_mode,
+        "reason_code": reason_code, "warnings": warnings, "as_of": as_of,
+        "answer": answer, "evidence": evidence,
+    })
+
+
+def _answer_mode(response_result):
+    if response_result.llm_status == "used":
+        return "mock_ordered"
+    if response_result.llm_status.startswith("fallback_"):
+        return "fallback"
+    return "backend"
 
 
 def _session_belongs_to_inactive_user(request):
@@ -67,16 +104,21 @@ def _session_belongs_to_inactive_user(request):
     return user is not None and not user.is_active
 
 
+@never_cache
 @csrf_exempt
-@decorator_from_middleware(_AssistantCSRFMiddleware)
 def assistant_query_api(request):
     """Strict, session-authenticated, read-only JSON API for Assistant queries."""
     if request.method != "POST":
         response = _api_error("method_not_allowed", "Only POST is supported.", 405)
         response["Allow"] = "POST"
         return response
-    if not _assistant_api_enabled():
+    if not assistant_enabled():
         return _api_error("assistant_disabled", "Assistant is disabled.", 404)
+    return _enabled_query_api(request)
+
+
+@decorator_from_middleware(_AssistantCSRFMiddleware)
+def _enabled_query_api(request):
     if not request.user.is_authenticated:
         if _session_belongs_to_inactive_user(request):
             return _api_error(
@@ -90,15 +132,18 @@ def assistant_query_api(request):
     if media_type.lower() != "application/json":
         return _api_error("unsupported_media_type", "Content-Type must be application/json.", 415)
     try:
+        body = request.body
+        if len(body) > 16_384:
+            return _api_error("invalid_request", "Request body is too large.", 400)
         payload = json.loads(
-            request.body.decode("utf-8"), object_pairs_hook=_json_object_without_duplicate_keys,
+            body.decode("utf-8"), object_pairs_hook=_json_object_without_duplicate_keys,
         )
     except _DuplicateJSONKeyError as exc:
         return _api_error(
             "invalid_request", "Request contains a duplicate field.", 400,
             {exc.key: "Duplicate field."},
         )
-    except (UnicodeDecodeError, json.JSONDecodeError):
+    except (ValueError, RecursionError, RequestDataTooBig):
         return _api_error("invalid_request", "Request body must be valid JSON.", 400)
     if not isinstance(payload, dict):
         return _api_error("invalid_request", "Request body must be a JSON object.", 400)
@@ -116,16 +161,20 @@ def assistant_query_api(request):
         fields["question"] = "Must contain 1 to 500 characters."
         return _api_error("invalid_request", "Question is invalid.", 400, fields)
 
+    reference = timezone.now()
     try:
         routing_result = route_question(question)
         status = routing_result.status
         if status in ("empty", "invalid_input", "ambiguous"):
-            return JsonResponse({"status": "needs_clarification", "answer": routing_result.answer,
-                                 "evidence": []}, status=200)
+            return _api_answer("needs_clarification", routing_result.answer, as_of=reference,
+                               reason_code="ambiguous_question")
         if status == "unsupported":
-            return JsonResponse({"status": "unsupported", "answer": routing_result.answer,
-                                 "evidence": []}, status=200)
-        data_result = fetch_assistant_data(request.user, routing_result.group_id, question)
+            return _api_answer("unsupported", routing_result.answer, as_of=reference,
+                               reason_code="unsupported_question")
+        data_result = fetch_assistant_data(request.user, routing_result.group_id, question, as_of=reference)
+        if data_result.availability == "needs_clarification":
+            return _api_answer("needs_clarification", "Please specify a supported source, series, rate type or period.",
+                               as_of=reference, reason_code=data_result.reason_code)
         response_result = orchestrate_assistant_response(
             request.user, question, routing_result, data_result,
             llm_service=get_assistant_llm_service(), approved_for_local_mock=True,
@@ -133,28 +182,20 @@ def assistant_query_api(request):
         if response_result.status == "answered":
             summary, answer_lines = compose_data_answer(routing_result.group_id, response_result.records)
             answer = "\n".join((summary, *answer_lines))
-            evidence = [{"label": row.label, "value": row.value, "unit": row.unit,
-                         "source": row.source, "source_url": row.source_url,
-                         "observed_at": _timestamp_text(row.observed_at),
-                         "retrieved_at": _timestamp_text(row.retrieved_at),
-                         "is_stale": row.is_stale,
-                         "freshness_status": row.freshness_status,
-                         "record_id": row.record_id,
-                         "attributes": {
-                             key: value for key, value in dict(row.attributes).items()
-                             if key != "source_code"
-                         }} for row in response_result.records]
-            return JsonResponse({"status": "answered", "answer": answer, "evidence": evidence})
-        if response_result.status == "unavailable":
-            return JsonResponse({"status": "unavailable", "answer": "No usable data is available for this question.",
-                                 "evidence": []})
-        return JsonResponse({"status": response_result.status, "answer": routing_result.answer,
-                             "evidence": []})
+            mode = _answer_mode(response_result)
+            return _api_answer("answered", answer, as_of=reference,
+                               data_status="fixture" if routing_result.group_id == "market_news" else "available",
+                               answer_mode=mode, records=response_result.records,
+                               reason_code=response_result.llm_status if mode == "fallback" else None)
+        return _api_answer("unavailable", "No usable data is available for this question.",
+                           as_of=reference, data_status="unavailable" if data_result.availability == "available"
+                           else data_result.availability,
+                           reason_code=data_result.reason_code or "invalid_evidence")
     except AssistantAccessDenied:
         return _api_error("permission_denied", "You do not have permission to read this data.", 403)
     except AssistantInputError:
-        return JsonResponse({"status": "needs_clarification", "answer": "Please clarify your question.",
-                             "evidence": []})
+        return _api_answer("needs_clarification", "Please clarify your question.", as_of=reference,
+                           reason_code="invalid_selection")
     except AssistantDataServiceError:
         return _api_error("retrieval_unavailable", "Requested data is temporarily unavailable.", 503)
     except Exception:
@@ -259,7 +300,7 @@ def compose_data_answer(group_id, records):
     answer_lines = tuple(_record_answer_line(group_id, record) for record in records)
     if group_id == "coffee_prices":
         summary = (
-            f"Tìm thấy {len(records)} observation ICO Robustas hợp lệ. "
+            f"Tìm thấy {len(records)} quan sát giá hợp lệ. "
             "Không thay bằng chuỗi khác nếu thiếu dữ liệu mặc định."
         )
     elif group_id == "exchange_rates":
@@ -290,9 +331,16 @@ def get_assistant_llm_service():
     return _local_mock_service()
 
 
-@login_required(login_url="news-login")
+@never_cache
 @require_http_methods(["GET", "POST"])
 def assistant_page(request):
+    if not assistant_enabled():
+        raise Http404
+    return _enabled_page(request)
+
+
+@login_required(login_url="news-login")
+def _enabled_page(request):
     if not can_read_news(request.user):
         return HttpResponseForbidden("You do not have permission to use the Assistant.")
 
@@ -308,14 +356,14 @@ def assistant_page(request):
     if request.method == "POST":
         question = request.POST.get("question", "")
         try:
-            routing_result = route_question(question)
+            routing_result = route_question(question if len(question) <= 500 else None)
             status = routing_result.status
             answer = routing_result.answer
             if status == "routed":
                 group = get_question_group(routing_result.group_id)
                 try:
                     data_result = fetch_assistant_data(
-                        request.user, routing_result.group_id, question,
+                        request.user, routing_result.group_id, question, as_of=timezone.now(),
                     )
                 except AssistantAccessDenied:
                     return HttpResponseForbidden("You do not have permission to read this data.")
@@ -339,7 +387,8 @@ def assistant_page(request):
                         return HttpResponseForbidden("You do not have permission to read this data.")
                     assistant_records = response_result.records
                     if response_result.status == "answered":
-                        status = response_result.status
+                        status = ("needs_clarification" if data_result.availability == "needs_clarification"
+                                  else response_result.status)
                         if response_result.llm_status == "used":
                             assistant_answer_mode = "mock_ordered"
                         answer, answer_lines = compose_data_answer(
@@ -354,7 +403,8 @@ def assistant_page(request):
                                 "Market movement comparison is unavailable until its comparison policy is confirmed.",
                             "no_valid_observations":
                                 "No valid observations are available for this question.",
-                        }.get(data_result.reason_code, "The requested market data is unavailable.")
+                        }.get(data_result.reason_code, "Please specify a supported source, series, rate type or period."
+                              if status == "needs_clarification" else "The requested market data is unavailable.")
             elif status == "ambiguous":
                 status = "needs_clarification"
             elif status in ("empty", "invalid_input"):

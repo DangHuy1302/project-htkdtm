@@ -1,5 +1,7 @@
 # CF-012F — Assistant Response Orchestration
 
+> Hồ sơ tại mốc triển khai ban đầu. Với cấu hình, ví dụ và hành vi sau review tích hợp, xem [hợp đồng Assistant v1](cf-012a-assistant-api-contract-proposal.md). Kết quả lịch sử áp dụng cho snapshot nêu trong từng hồ sơ.
+
 **Status:** provider-neutral orchestration implemented for development. No provider/transport is configured, no API key is read, and external processing remains disabled in the Assistant view.
 
 ## Flow and permission boundary

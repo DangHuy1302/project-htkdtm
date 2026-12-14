@@ -27,7 +27,7 @@ class AssistantQueryAPITests(TestCase):
         self.client.force_login(self.user)
 
     def post_json(self, payload, **kwargs):
-        token = self.client.get(reverse("assistant-page")).cookies["csrftoken"].value
+        token = self.csrf_token_for(self.client)
         content_type = kwargs.pop("content_type", "application/json")
         return self.client.post(self.url, data=json.dumps(payload), content_type=content_type,
                                 HTTP_X_CSRFTOKEN=token, **kwargs)
@@ -55,7 +55,7 @@ class AssistantQueryAPITests(TestCase):
             response = self.post_json({"question": "coffee price"})
         self.assertEqual(response.status_code, 200)
         body = json.loads(response.content)
-        self.assertEqual(set(body), {"status", "answer", "evidence"})
+        self.assertEqual(set(body), {"status", "answer", "evidence", "data_status", "answer_mode", "reason_code", "warnings", "as_of"})
         self.assertEqual(body["status"], "answered")
         self.assertEqual(body["evidence"], [])
         router.assert_called_once_with("coffee price")
@@ -68,7 +68,7 @@ class AssistantQueryAPITests(TestCase):
         )) as router:
             response = self.post_json({"question": "x" * 500})
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(set(json.loads(response.content)), {"status", "answer", "evidence"})
+        self.assertEqual(set(json.loads(response.content)), {"status", "answer", "evidence", "data_status", "answer_mode", "reason_code", "warnings", "as_of"})
         router.assert_called_once_with("x" * 500)
 
     def test_invalid_question_values_and_unknown_fields_are_rejected(self):
@@ -94,14 +94,14 @@ class AssistantQueryAPITests(TestCase):
                 self.assert_error(self.post_json(payload), 400, "invalid_request", detail, fields)
 
     def test_malformed_json_returns_invalid_request_envelope(self):
-        token = self.client.get(reverse("assistant-page")).cookies["csrftoken"].value
+        token = self.csrf_token_for(self.client)
         response = self.client.post(
             self.url, data='{"question":', content_type="application/json", HTTP_X_CSRFTOKEN=token,
         )
         self.assert_error(response, 400, "invalid_request", "Request body must be valid JSON.")
 
     def test_duplicate_json_keys_are_rejected(self):
-        token = self.client.get(reverse("assistant-page")).cookies["csrftoken"].value
+        token = self.csrf_token_for(self.client)
         response = self.client.post(
             self.url,
             data='{"question":"coffee price","question":"market news"}',
@@ -157,7 +157,7 @@ class AssistantQueryAPITests(TestCase):
                         content_type="application/json", HTTP_X_CSRFTOKEN=token,
                     )
                 self.assertEqual(response.status_code, 200)
-                self.assertEqual(set(json.loads(response.content)), {"status", "answer", "evidence"})
+                self.assertEqual(set(json.loads(response.content)), {"status", "answer", "evidence", "data_status", "answer_mode", "reason_code", "warnings", "as_of"})
 
     def test_inactive_superuser_is_denied_by_endpoint(self):
         user = get_user_model().objects.create_user(
@@ -204,9 +204,10 @@ class AssistantQueryAPITests(TestCase):
         )):
             clarification = self.post_json({"question": "ambiguous topic"})
         self.assertEqual(clarification.status_code, 200)
-        self.assertEqual(json.loads(clarification.content), {
-            "status": "needs_clarification", "answer": "Please clarify.", "evidence": [],
-        })
+        self.assertEqual(clarification.json()["status"], "needs_clarification")
+        self.assertEqual(clarification.json()["reason_code"], "ambiguous_question")
+        self.assertEqual(clarification.json()["answer"], "Please clarify.")
+        self.assertEqual(clarification.json()["evidence"], [])
 
         with patch("cafeflow.assistant_views.route_question", return_value=RoutingResult(
             "routed", "coffee_prices", "route answer",
@@ -214,11 +215,10 @@ class AssistantQueryAPITests(TestCase):
                   AssistantDataResult("coffee_prices", "no_data")):
             no_data = self.post_json({"question": "coffee price"})
         self.assertEqual(no_data.status_code, 200)
-        self.assertEqual(json.loads(no_data.content), {
-            "status": "unavailable",
-            "answer": "No usable data is available for this question.",
-            "evidence": [],
-        })
+        self.assertEqual(no_data.json()["status"], "unavailable")
+        self.assertEqual(no_data.json()["data_status"], "no_data")
+        self.assertEqual(no_data.json()["answer"], "No usable data is available for this question.")
+        self.assertEqual(no_data.json()["evidence"], [])
 
     def test_retrieval_failure_returns_503_error_envelope(self):
         with patch("cafeflow.assistant_views.route_question", return_value=RoutingResult(
@@ -252,15 +252,18 @@ class AssistantQueryAPITests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         body = json.loads(response.content)
-        self.assertEqual(set(body), {"status", "answer", "evidence"})
+        self.assertEqual(set(body), {"status", "answer", "evidence", "data_status", "answer_mode", "reason_code", "warnings", "as_of"})
         self.assertEqual(body["status"], "answered")
         self.assertIn("152.5 usd_cent_per_lb", body["answer"])
         self.assertIn("không đại diện cho dữ liệu hiện tại", body["answer"])
         self.assertEqual(body["evidence"], [{
             "label": "Robustas", "value": "152.5", "unit": "usd_cent_per_lb",
             "source": "ICO", "source_url": "https://ico.org/documents/report.pdf",
-            "observed_at": "2026-12-12", "retrieved_at": "2026-12-13T08:00:00+00:00",
+            "observed_at": "2026-12-12", "retrieved_at": "2026-12-13T08:00:00Z",
             "is_stale": True, "freshness_status": "stale",
-            "record_id": 17, "attributes": {"series": "robustas"},
+            "record_id": 17, "attributes": {"series": "robustas", "source_code": "ico"},
         }])
+        self.assertEqual(body["answer_mode"], "fallback")
+        self.assertEqual(body["reason_code"], "fallback_llm_error")
+        self.assertEqual(body["warnings"], ["stale"])
         failing_transport.complete.assert_called_once()

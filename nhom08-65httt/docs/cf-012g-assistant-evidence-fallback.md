@@ -1,5 +1,7 @@
 # CF-012G — Assistant Evidence and Fallback
 
+> Hồ sơ tại mốc triển khai ban đầu. Với cấu hình, ví dụ và hành vi sau review tích hợp, xem [hợp đồng Assistant v1](cf-012a-assistant-api-contract-proposal.md). Kết quả lịch sử áp dụng cho snapshot nêu trong từng hồ sơ.
+
 ## Current evidence structure
 
 The repository does not define or approve an API evidence schema. The CF-012A document is explicitly a proposal and says evidence identifiers, URL policy, timestamp format, and freshness vocabulary still need team agreement. CF-012G therefore leaves it unchanged.

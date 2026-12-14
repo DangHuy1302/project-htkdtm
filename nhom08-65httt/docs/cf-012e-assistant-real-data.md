@@ -1,5 +1,7 @@
 # CF-012E — Deterministic Assistant data answers
 
+> Hồ sơ tại mốc triển khai ban đầu. Với cấu hình, ví dụ và hành vi sau review tích hợp, xem [hợp đồng Assistant v1](cf-012a-assistant-api-contract-proposal.md). Kết quả lịch sử áp dụng cho snapshot nêu trong từng hồ sơ.
+
 **Scope:** development page integration for `coffee_prices`, `exchange_rates`, and `data_freshness`. This is not an LLM integration and does not change the CF-012A API proposal.
 
 ## Request flow

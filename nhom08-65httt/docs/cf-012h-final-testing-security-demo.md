@@ -1,5 +1,7 @@
 # CF-012H — Final testing, security, and demo guide
 
+> Hồ sơ tại mốc triển khai ban đầu. Với cấu hình, ví dụ và hành vi sau review tích hợp, xem [hợp đồng Assistant v1](cf-012a-assistant-api-contract-proposal.md). Kết quả lịch sử áp dụng cho snapshot nêu trong từng hồ sơ.
+
 ## Scope and current state
 
 CF-012A–G provide a development-only Assistant page backed by persisted market data. This guide records the integration and test scope at CF-012H. It is not an acceptance of the unfinished provider, business, source-rights, or API-contract decisions listed below.

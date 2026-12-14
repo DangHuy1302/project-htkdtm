@@ -1,5 +1,7 @@
 # CF-012 Assistant — implementation report
 
+> Hồ sơ tại mốc triển khai ban đầu. Với cấu hình, ví dụ và hành vi sau review tích hợp, xem [hợp đồng Assistant v1](cf-012a-assistant-api-contract-proposal.md). Kết quả lịch sử áp dụng cho snapshot nêu trong từng hồ sơ.
+
 **Date:** 2026-12-13
 **Result:** Implementation updated; Django test execution remains blocked by PostgreSQL connectivity.
 

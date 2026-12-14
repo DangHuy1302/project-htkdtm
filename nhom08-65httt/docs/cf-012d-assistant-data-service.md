@@ -1,5 +1,7 @@
 # CF-012D Assistant Data Service
 
+> Hồ sơ tại mốc triển khai ban đầu. Với cấu hình, ví dụ và hành vi sau review tích hợp, xem [hợp đồng Assistant v1](cf-012a-assistant-api-contract-proposal.md). Kết quả lịch sử áp dụng cho snapshot nêu trong từng hồ sơ.
+
 **Status:** implemented in development for coffee prices, exchange rates, and collection/data freshness. Market movements and market news remain unavailable pending owner decisions. No API endpoint or serializer was added.
 
 ## Permission boundary
