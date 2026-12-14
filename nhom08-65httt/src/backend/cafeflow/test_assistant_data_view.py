@@ -139,6 +139,47 @@ class AssistantDataViewTests(TestCase):
         data_service.assert_called_once()
 
     @patch("cafeflow.assistant_views.can_read_news", return_value=True)
+    def test_stale_movement_results_are_explicitly_warned_and_never_called_current(self, _permission):
+        question = "How has the coffee price changed from the previous observation?"
+        current = AssistantDataRecord(
+            label="Robustas", value="145.35", unit="usd_cent_per_lb", source="ICO",
+            source_url=None, observed_at=date(2026, 12, 6),
+            retrieved_at=datetime(2026, 12, 8, 9, tzinfo=UTC), is_stale=True,
+            freshness_status="stale",
+            attributes=(
+                ("series", "robustas"), ("source_code", "ico"),
+                ("movement_status", "increase"), ("previous_record_id", "20"),
+                ("change_value", "0.74"), ("change_percent", "0.5121"),
+            ),
+            record_id=21,
+        )
+        previous = AssistantDataRecord(
+            label="Robustas (previous observation)", value="144.61", unit="usd_cent_per_lb",
+            source="ICO", source_url=None, observed_at=date(2026, 12, 5),
+            retrieved_at=datetime(2026, 12, 8, 9, tzinfo=UTC), is_stale=True,
+            freshness_status="stale",
+            attributes=(
+                ("series", "robustas"), ("source_code", "ico"),
+                ("movement_status", "previous_observation"),
+            ),
+            record_id=20,
+        )
+        request = self.request("post", question)
+        with patch("cafeflow.assistant_views.fetch_assistant_data", return_value=AssistantDataResult(
+            "market_movements", "available", (current, previous),
+        )) as data_service:
+            response = self.view(request)
+
+        content = response.content.decode("utf-8")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("market_movements", content)
+        self.assertIn("Cảnh báo: dữ liệu đã cũ", content)
+        self.assertIn("không đại diện cho dữ liệu hiện tại", content)
+        self.assertIn("145.35", content)
+        self.assertIn("144.61", content)
+        data_service.assert_called_once_with(request.user, "market_movements", question)
+
+    @patch("cafeflow.assistant_views.can_read_news", return_value=True)
     def test_three_live_data_groups_are_fetched_after_routing(self, _permission):
         cases = (
             ("What is the latest ICO Robusta price?", "coffee_prices", "Robustas", "ICO", "usd_cent_per_lb",

@@ -229,12 +229,12 @@ class AssistantQueryAPITests(TestCase):
         self.assert_error(response, 503, "retrieval_unavailable",
                           "Requested data is temporarily unavailable.")
 
-    def test_llm_fallback_returns_success_and_preserves_evidence(self):
+    def test_llm_fallback_returns_success_and_marks_stale_evidence(self):
         record = AssistantDataRecord(
             label="Robustas", value="152.5", unit="usd_cent_per_lb", source="ICO",
             source_url="https://ico.org/documents/report.pdf", observed_at=date(2026, 12, 12),
-            retrieved_at=datetime(2026, 12, 13, 8, tzinfo=UTC), is_stale=False,
-            freshness_status="within_threshold", record_id=17,
+            retrieved_at=datetime(2026, 12, 13, 8, tzinfo=UTC), is_stale=True,
+            freshness_status="stale", record_id=17,
             attributes=(("series", "robustas"), ("source_code", "ico")),
         )
         failing_transport = Mock(provider="mock")
@@ -255,10 +255,12 @@ class AssistantQueryAPITests(TestCase):
         self.assertEqual(set(body), {"status", "answer", "evidence"})
         self.assertEqual(body["status"], "answered")
         self.assertIn("152.5 usd_cent_per_lb", body["answer"])
+        self.assertIn("không đại diện cho dữ liệu hiện tại", body["answer"])
         self.assertEqual(body["evidence"], [{
             "label": "Robustas", "value": "152.5", "unit": "usd_cent_per_lb",
             "source": "ICO", "source_url": "https://ico.org/documents/report.pdf",
             "observed_at": "2026-12-12", "retrieved_at": "2026-12-13T08:00:00+00:00",
+            "is_stale": True, "freshness_status": "stale",
             "record_id": 17, "attributes": {"series": "robustas"},
         }])
         failing_transport.complete.assert_called_once()

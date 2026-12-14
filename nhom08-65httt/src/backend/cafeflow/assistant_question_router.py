@@ -30,6 +30,11 @@ _ROUTING_TERMS = {
         "market indicators changed", "market indicator changed", "market changed",
         "market changes", "coffee indicator price move", "biến động thị trường",
         "xu hướng thị trường", "thị trường biến động",
+        "changed from the previous observation", "changed from previous observation",
+        "compared with the previous observation", "compared with previous observation",
+        "price movement", "price movements", "so với lần ghi nhận trước",
+        "so với lần quan sát trước", "giá thay đổi so với lần ghi nhận trước",
+        "biến động so với lần quan sát trước",
     ),
     "market_news": (
         "market news", "news", "headlines", "headline", "article", "articles",
@@ -90,6 +95,12 @@ def route_question(question: object) -> RoutingResult:
     # coffee price or exchange rate provide its subject, not a second intent.
     if "data_freshness" in matched_groups:
         matched_groups = ("data_freshness",)
+    elif (
+        "market_movements" in matched_groups
+        and set(matched_groups).issubset({"coffee_prices", "market_movements"})
+    ):
+        # Comparison language is the intent; coffee price terms identify its subject.
+        matched_groups = ("market_movements",)
     if not matched_groups:
         return RoutingResult("unsupported", None, _UNSUPPORTED_ANSWER)
     if len(matched_groups) > 1:

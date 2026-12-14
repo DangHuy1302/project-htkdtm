@@ -165,7 +165,14 @@ def _price_observations(reference: datetime):
     query = current_prices().select_related(None).select_related(
         "series__source", "run",
     ).defer("run__error").filter(
-        series__commodity__iexact="coffee",
+        (
+            Q(series__commodity__iexact="coffee")
+            | Q(
+                series__source__code="ico",
+                series__code="robustas",
+                series__commodity__iexact="robusta",
+            )
+        ),
         effective_date__lte=vietnam_date(reference),
     ).filter(_known_at(reference))
     return valid_market_observations(query, "series__source_id").order_by(

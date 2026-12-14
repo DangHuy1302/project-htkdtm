@@ -5,9 +5,10 @@ from unittest import TestCase
 from unittest.mock import Mock, patch
 
 from django.db import DatabaseError
+from django.db.models import Q
 from django.utils import timezone
 
-from market.models import CollectionRun
+from market.models import CollectionRun, PriceObservation, PriceSeries, Source
 
 from .data_freshness import valid_market_observations, vietnam_date
 from .assistant_data_service import (
@@ -36,7 +37,7 @@ def price_row(*, series_code="robustas", value=Decimal("152.5000"), age_days=1, 
         pk=7 if series_code == "robustas" else 8,
         name=f"{series_code} price",
         code=series_code,
-        commodity="coffee",
+        commodity=("robusta" if source_code == "ico" and series_code == "robustas" else "coffee"),
         price_type="indicator",
         currency="USD",
         unit="usd_cent_per_lb",
@@ -75,9 +76,78 @@ class AssistantDataServiceTests(TestCase):
         self.assertEqual(query.select_related.call_args_list[0].args, (None,))
         self.assertEqual(query.select_related.call_args_list[1].args, ("series__source", "run"))
         query.defer.assert_called_once_with("run__error")
-        self.assertEqual(query.filter.call_args_list[0].kwargs["series__commodity__iexact"], "coffee")
-        self.assertEqual(query.filter.call_args_list[0].kwargs["effective_date__lte"], vietnam_date(reference))
+        commodity_args, commodity_kwargs = query.filter.call_args_list[0]
+        self.assertEqual(
+            commodity_args[0],
+            Q(series__commodity__iexact="coffee")
+            | Q(
+                series__source__code="ico",
+                series__code="robustas",
+                series__commodity__iexact="robusta",
+            ),
+        )
+        self.assertEqual(commodity_kwargs["effective_date__lte"], vietnam_date(reference))
         _valid.assert_called_once_with(query, "series__source_id")
+
+    @patch("cafeflow.assistant_data_service.can_read_news", return_value=True)
+    def test_ico_robustas_robusta_commodity_is_included_without_admitting_other_robusta_series(self, _permission):
+        ico = Source.objects.create(code="ico", name="ICO")
+        other = Source.objects.create(code="giacaphe", name="Giacaphe")
+        runs = {}
+        for source in (ico, other):
+            run = CollectionRun.objects.create(
+                source=source, source_url=f"https://{source.code}.org/data",
+                status=CollectionRun.Status.SUCCEEDED,
+            )
+            run.finished_at = timezone.now()
+            run.collected_at = run.finished_at
+            run.save(update_fields=("finished_at", "collected_at"))
+            runs[source.code] = run
+
+        robustas, _ = PriceSeries.objects.get_or_create(
+            source=ico, code="robustas",
+            defaults={
+                "name": "Robustas", "commodity": "robusta", "price_type": "indicator",
+                "market": "global", "currency": "USD", "unit": "usd_cent_per_lb",
+            },
+        )
+        broad_coffee, _ = PriceSeries.objects.get_or_create(
+            source=ico, code="i-cip",
+            defaults={
+                "name": "ICO Composite", "commodity": "coffee", "price_type": "indicator",
+                "market": "global", "currency": "USD", "unit": "usd_cent_per_lb",
+            },
+        )
+        unrelated_robusta, _ = PriceSeries.objects.get_or_create(
+            source=other, code="robustas",
+            defaults={
+                "name": "Other Robustas", "commodity": "robusta", "price_type": "indicator",
+                "market": "global", "currency": "USD", "unit": "usd_cent_per_lb",
+            },
+        )
+        reference = timezone.now() + timedelta(seconds=1)
+        effective_date = vietnam_date(reference) - timedelta(days=1)
+        target = PriceObservation.objects.create(
+            series=robustas, run=runs["ico"], effective_date=effective_date, value=Decimal("145.3500"),
+        )
+        broad = PriceObservation.objects.create(
+            series=broad_coffee, run=runs["ico"], effective_date=effective_date, value=Decimal("300.0000"),
+        )
+        unrelated = PriceObservation.objects.create(
+            series=unrelated_robusta, run=runs["giacaphe"], effective_date=effective_date,
+            value=Decimal("150.0000"),
+        )
+
+        selected_rows = list(_price_observations(reference))
+        self.assertEqual({row.pk for row in selected_rows}, {target.pk, broad.pk})
+        result = fetch_assistant_data(
+            allowed_user(), "coffee_prices", "What is the latest ICO Robusta price?", as_of=reference,
+        )
+        self.assertEqual(result.availability, "available")
+        self.assertEqual(len(result.records), 1)
+        self.assertEqual(result.records[0].record_id, target.pk)
+        self.assertEqual(result.records[0].value, "145.3500")
+        self.assertNotIn(unrelated.pk, {row.pk for row in selected_rows})
 
     @patch("cafeflow.assistant_data_service.valid_market_observations", side_effect=lambda query, _path: query)
     @patch("cafeflow.assistant_data_service.ExchangeRateObservation.objects")
@@ -156,6 +226,8 @@ class AssistantDataServiceTests(TestCase):
 
         observations.return_value = [price_row(age_days=4)]
         beyond_boundary = fetch_assistant_data(allowed_user(), "coffee_prices", "Show coffee prices")
+        self.assertEqual(beyond_boundary.availability, "available")
+        self.assertEqual(len(beyond_boundary.records), 1)
         record = beyond_boundary.records[0]
         self.assertTrue(record.is_stale)
         self.assertEqual(record.freshness_status, "stale")
@@ -335,6 +407,31 @@ class AssistantDataServiceTests(TestCase):
 
         self.assertEqual(dict(result.records[0].attributes)["movement_status"], "previous_observation_missing")
         self.assertNotIn("change_percent", dict(result.records[0].attributes))
+
+    @patch("cafeflow.assistant_data_service.can_read_news", return_value=True)
+    @patch("cafeflow.assistant_data_service._price_observations")
+    @patch("cafeflow.assistant_data_service.price_pair_as_of")
+    def test_stale_ico_observations_remain_eligible_for_comparison_and_are_marked(self, pair, observations, _permission):
+        now = timezone.now()
+        current = price_row(value=Decimal("145.35"), age_days=8)
+        current.pk = 21
+        current.effective_date = (now - timedelta(days=8)).date()
+        previous = price_row(value=Decimal("144.61"), age_days=9)
+        previous.pk = 20
+        previous.effective_date = (now - timedelta(days=9)).date()
+        observations.return_value = [current]
+        pair.return_value = (current, previous)
+
+        result = fetch_assistant_data(
+            allowed_user(), "market_movements", "Compare recent observations", as_of=now,
+        )
+
+        self.assertEqual(result.availability, "available")
+        self.assertEqual(len(result.records), 2)
+        self.assertTrue(all(record.is_stale for record in result.records))
+        self.assertTrue(all(record.freshness_status == "stale" for record in result.records))
+        self.assertEqual(dict(result.records[0].attributes)["previous_record_id"], "20")
+        self.assertEqual(dict(result.records[1].attributes)["movement_status"], "previous_observation")
 
     @patch("cafeflow.assistant_data_service.can_read_news", return_value=True)
     @patch("cafeflow.assistant_data_service.current_prices")

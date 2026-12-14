@@ -137,6 +137,8 @@ def assistant_query_api(request):
                          "source": row.source, "source_url": row.source_url,
                          "observed_at": _timestamp_text(row.observed_at),
                          "retrieved_at": _timestamp_text(row.retrieved_at),
+                         "is_stale": row.is_stale,
+                         "freshness_status": row.freshness_status,
                          "record_id": row.record_id,
                          "attributes": {
                              key: value for key, value in dict(row.attributes).items()
@@ -181,6 +183,12 @@ def _timestamp_text(value):
     return value.isoformat() if value is not None else "chưa ghi nhận"
 
 
+def _stale_warning(record):
+    if record.is_stale:
+        return " Cảnh báo: dữ liệu đã cũ, không đại diện cho dữ liệu hiện tại."
+    return ""
+
+
 def _record_answer_line(group_id, record):
     attributes = dict(record.attributes)
     if group_id == "coffee_prices":
@@ -191,6 +199,7 @@ def _record_answer_line(group_id, record):
             f"{series}: {value}{unit}; nguồn {record.source}; "
             f"hiệu lực {_timestamp_text(record.observed_at)}; "
             f"thu thập {_timestamp_text(record.retrieved_at)}."
+            f"{_stale_warning(record)}"
         )
     if group_id == "exchange_rates":
         currency = attributes.get("currency_code", "currency chưa ghi nhận")
@@ -212,15 +221,18 @@ def _record_answer_line(group_id, record):
                 f"{attributes['change_value']} {record.unit} ({attributes['change_percent']}%); "
                 f"nguồn {record.source}; hiệu lực {_timestamp_text(record.observed_at)}; "
                 f"record ID {record.record_id}."
+                f"{_stale_warning(record)}"
             )
         if attributes.get("movement_status") == "previous_observation":
             return (
                 f"Quan sát trước {attributes.get('series', record.label)}: {value}{unit}; "
                 f"hiệu lực {_timestamp_text(record.observed_at)}; record ID {record.record_id}."
+                f"{_stale_warning(record)}"
             )
         return (
             f"{attributes.get('series', record.label)}: {value}{unit}; thiếu quan sát trước nên "
             f"không tính phần trăm; nguồn {record.source}; record ID {record.record_id}."
+            f"{_stale_warning(record)}"
         )
 
     if group_id == "market_news":
