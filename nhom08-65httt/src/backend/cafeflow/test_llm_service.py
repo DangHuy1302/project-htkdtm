@@ -1,10 +1,22 @@
 from dataclasses import replace
+from decimal import Decimal
 from unittest import TestCase
 from unittest.mock import Mock, call
 
 from requests import Response, exceptions as http
 
-from .llm_service import LLMConfig, LLMError, LLMErrorCode, LLMMessage, LLMService
+from .ai_eval_runner import BudgetExceededError, BudgetTracker, EvalBudgetPolicy, run_evaluation_cases
+from .ai_evaluation import PROTOCOL, score_evaluation
+from .llm_service import (
+    GeminiTransport,
+    InvalidJSONResponse,
+    LLMConfig,
+    LLMError,
+    LLMErrorCode,
+    LLMMessage,
+    LLMService,
+    create_llm_transport,
+)
 
 
 def http_error(status: int) -> http.HTTPError:
@@ -94,3 +106,126 @@ class LLMServiceTests(TestCase):
                     service.complete_json(self.messages)
                 self.assertEqual(raised.exception.code, LLMErrorCode.INVALID_RESPONSE)
                 self.transport.complete.assert_called_once()
+
+
+class GeminiTransportTests(TestCase):
+    def setUp(self):
+        self.secret = "AIzaMockKeyForUnitTestsOnly"
+        self.config = LLMConfig.from_env({
+            "CAFEFLOW_LLM_PROVIDER": "gemini",
+            "CAFEFLOW_LLM_MODEL": "gemini-model-under-test",
+            "CAFEFLOW_LLM_API_KEY": self.secret,
+            "CAFEFLOW_LLM_TIMEOUT_SECONDS": "7.5",
+            "CAFEFLOW_LLM_MAX_RETRIES": "1",
+        })
+        self.messages = (LLMMessage("system", "policy"), LLMMessage("user", "payload"))
+
+    def test_gemini_transport_uses_header_auth_and_records_budget(self):
+        tracker = BudgetTracker(EvalBudgetPolicy(max_cases=1, max_requests=2))
+        resp = Mock()
+        resp.raise_for_status.return_value = None
+        resp.json.return_value = {"candidates": [{"content": {"parts": [{"text": '{"ok":true}'}]}}]}
+        session = Mock()
+        session.post.return_value = resp
+
+        transport = GeminiTransport(session=session, budget_tracker=tracker)
+        result = LLMService(self.config, transport, sleep=lambda _s: None).complete_json(self.messages)
+
+        self.assertEqual(result, {"ok": True})
+        self.assertEqual(tracker.requests_used, 1)
+        self.assertTrue(tracker.unknown_cost_seen)
+        called_url = session.post.call_args.args[0]
+        called_kwargs = session.post.call_args.kwargs
+        self.assertEqual(called_url, "https://generativelanguage.googleapis.com/v1beta/models/gemini-model-under-test:generateContent")
+        self.assertNotIn(self.secret, called_url)
+        self.assertEqual(called_kwargs["headers"]["x-goog-api-key"], self.secret)
+        self.assertEqual(called_kwargs["timeout"], 7.5)
+        self.assertEqual(called_kwargs["json"]["systemInstruction"], {"parts": [{"text": "policy"}]})
+        self.assertEqual(called_kwargs["json"]["generationConfig"], {"responseMimeType": "application/json"})
+
+    def test_gemini_transport_budget_blocks_retry_and_unknown_cost(self):
+        tracker = BudgetTracker(EvalBudgetPolicy(max_cases=1, max_requests=1))
+        session = Mock()
+        session.post.side_effect = http.Timeout("timed out")
+        transport = GeminiTransport(session=session, budget_tracker=tracker)
+        with self.assertRaises(BudgetExceededError) as exc:
+            LLMService(self.config, transport, sleep=lambda _s: None).complete_json(self.messages)
+        self.assertEqual(exc.exception.reason, "max_requests_exceeded")
+        self.assertEqual(session.post.call_count, 1)
+
+    def test_gemini_transport_error_mapping_and_validation(self):
+        with self.assertRaises(LLMError) as bad_url:
+            GeminiTransport(base_url="http://generativelanguage.googleapis.com/v1beta")
+        self.assertEqual(bad_url.exception.code, LLMErrorCode.CONFIGURATION)
+
+        bad_model_cfg = LLMConfig("gemini", "../evil", self.secret)
+        with self.assertRaises(LLMError) as bad_model:
+            GeminiTransport(session=Mock()).complete(bad_model_cfg, self.messages)
+        self.assertEqual(bad_model.exception.code, LLMErrorCode.CONFIGURATION)
+
+        for status_code, expected_code in ((401, LLMErrorCode.AUTHENTICATION), (429, LLMErrorCode.RATE_LIMIT)):
+            response = Mock(status_code=status_code)
+            err = http.HTTPError(f"upstream {self.secret}", response=response)
+            resp_obj = Mock()
+            resp_obj.raise_for_status.side_effect = err
+            session = Mock()
+            session.post.return_value = resp_obj
+            cfg = LLMConfig("gemini", "gemini-model-under-test", self.secret, max_retries=0)
+            with self.assertRaises(LLMError) as raised:
+                LLMService(cfg, GeminiTransport(session=session), sleep=lambda _s: None).complete_json(self.messages)
+            self.assertEqual(raised.exception.code, expected_code)
+            self.assertNotIn(self.secret, str(raised.exception))
+
+        bad_json_resp = Mock()
+        bad_json_resp.raise_for_status.return_value = None
+        bad_json_resp.json.return_value = {"candidates": []}
+        session = Mock()
+        session.post.return_value = bad_json_resp
+        with self.assertRaises(InvalidJSONResponse):
+            LLMService(self.config, GeminiTransport(session=session), sleep=lambda _s: None).complete_json(self.messages)
+
+    def test_create_llm_transport_wires_into_eval_runner_and_blocks_unknown_cost(self):
+        with self.assertRaises(LLMError) as bad_provider:
+            create_llm_transport(LLMConfig("other", "m1", self.secret))
+        self.assertEqual(bad_provider.exception.code, LLMErrorCode.CONFIGURATION)
+
+        manifest = {
+            "protocol": PROTOCOL,
+            "suite": "news",
+            "split": "development",
+            "dataset_id": "synthetic-gemini-wiring",
+            "cases": [
+                {"id": "n1", "event_group": "g1", "relevant": True, "topics": ["exports"]},
+                {"id": "n2", "event_group": "g2", "relevant": False, "topics": []},
+            ],
+        }
+        resp = Mock()
+        resp.raise_for_status.return_value = None
+        resp.json.return_value = {"candidates": [{"content": {"parts": [{"text": '{"relevant":true,"topics":["exports"]}'}]}}]}
+        session = Mock()
+        session.post.return_value = resp
+
+        def exec_case(_case, tracker):
+            transport = create_llm_transport(self.config, session=session, budget_tracker=tracker)
+            out = LLMService(self.config, transport, sleep=lambda _s: None).complete_json(self.messages)
+            return {"status": "ok", "relevant": out["relevant"], "topics": out["topics"]}
+
+        run = run_evaluation_cases(
+            manifest,
+            executor=exec_case,
+            budget=EvalBudgetPolicy(max_cases=2, max_requests=5, max_cost_amount=Decimal("1.00"), allow_unknown_cost=False),
+            mode="mock",
+            run_id="gemini-wiring-1",
+            git_sha="a" * 40,
+            provider="gemini",
+            model=self.config.model,
+            prompt_version="news-event-v1",
+            prompt_hash="b" * 64,
+            schema_version="1.0.0",
+            rubric_version="draft-v1",
+        )
+        self.assertEqual(session.post.call_count, 1)
+        self.assertEqual([r["status"] for r in run["results"]], ["ok", "policy_blocked"])
+        self.assertEqual(run["results"][1]["error_code"], "unknown_cost_blocked")
+        report = score_evaluation(manifest, run)
+        self.assertEqual(report["reported_cost"], {})

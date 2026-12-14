@@ -8,8 +8,10 @@ import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol
+from urllib.parse import urlsplit
 
+import requests
 from requests import exceptions as http
 
 
@@ -185,3 +187,93 @@ class LLMService:
             self._sleep(0.5 * 2**attempt)
 
         raise AssertionError("Unreachable with a validated retry count")
+
+
+_GEMINI_MODEL_RE = re.compile(r"[A-Za-z0-9._-]{1,100}")
+_DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
+
+
+class GeminiTransport:
+    """Gemini REST generateContent transport with optional per-request BudgetTracker."""
+
+    provider = "gemini"
+
+    def __init__(
+        self,
+        *,
+        session: Any | None = None,
+        base_url: str = _DEFAULT_GEMINI_BASE_URL,
+        budget_tracker: Any | None = None,
+    ) -> None:
+        cleaned = (base_url or "").strip().rstrip("/")
+        parsed = urlsplit(cleaned)
+        if (
+            parsed.scheme != "https"
+            or not parsed.netloc
+            or parsed.username is not None
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise LLMError(LLMErrorCode.CONFIGURATION)
+        self._base_url = cleaned
+        self._session = session if session is not None else requests.Session()
+        self._budget_tracker = budget_tracker
+
+    def complete(self, config: LLMConfig, messages: tuple[LLMMessage, ...]) -> str:
+        if config.provider != self.provider or not _GEMINI_MODEL_RE.fullmatch(config.model):
+            raise LLMError(LLMErrorCode.CONFIGURATION)
+
+        system_parts = [{"text": msg.content} for msg in messages if msg.role == "system"]
+        user_contents = [
+            {"role": "user", "parts": [{"text": msg.content}]}
+            for msg in messages
+            if msg.role != "system"
+        ]
+        if not user_contents:
+            raise LLMError(LLMErrorCode.CONFIGURATION)
+
+        payload: dict[str, Any] = {
+            "contents": user_contents,
+            "generationConfig": {"responseMimeType": "application/json"},
+        }
+        if system_parts:
+            payload["systemInstruction"] = {"parts": system_parts}
+
+        url = f"{self._base_url}/models/{config.model}:generateContent"
+        headers = {
+            "Content-Type": "application/json",
+            "x-goog-api-key": config.api_key,
+        }
+
+        if self._budget_tracker is not None:
+            self._budget_tracker.before_request()
+
+        dispatched = False
+        try:
+            dispatched = True
+            resp = self._session.post(url, headers=headers, json=payload, timeout=config.timeout_seconds)
+        finally:
+            if dispatched and self._budget_tracker is not None:
+                self._budget_tracker.after_request(None)
+
+        resp.raise_for_status()
+        try:
+            body = resp.json()
+            text = body["candidates"][0]["content"]["parts"][0]["text"]
+        except (ValueError, KeyError, IndexError, TypeError):
+            raise InvalidJSONResponse("invalid_gemini_response") from None
+        if not isinstance(text, str) or not text.strip():
+            raise InvalidJSONResponse("invalid_gemini_response")
+        return text
+
+
+def create_llm_transport(
+    config: LLMConfig,
+    *,
+    session: Any | None = None,
+    budget_tracker: Any | None = None,
+) -> LLMTransport:
+    """Build a configured transport for the requested provider without hardcoding a model."""
+    if config.provider == GeminiTransport.provider:
+        return GeminiTransport(session=session, budget_tracker=budget_tracker)
+    raise LLMError(LLMErrorCode.CONFIGURATION)
