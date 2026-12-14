@@ -1,0 +1,241 @@
+dashboard_title: CafeFlow - Thi truong ca phe
+description: null
+css: null
+slug: cafeflow-thi-truong
+certified_by: null
+certification_details: null
+published: true
+uuid: 6b0d5a79-7e18-4045-a330-6c40e1cf6d8b
+position:
+  DASHBOARD_VERSION_KEY: v2
+  ROOT_ID:
+    type: ROOT
+    id: ROOT_ID
+    children:
+    - GRID_ID
+  GRID_ID:
+    type: GRID
+    id: GRID_ID
+    children:
+    - ROW-M1
+    - ROW-M2
+    - ROW-M3
+    parents:
+    - ROOT_ID
+  HEADER_ID:
+    type: HEADER
+    id: HEADER_ID
+    meta:
+      text: CafeFlow - Thi truong ca phe
+  CHART-5-0:
+    type: CHART
+    id: CHART-5-0
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-M1
+    meta:
+      width: 4
+      height: 20
+      chartId: 5
+      sliceName: TT01 - Gia ICO Robustas moi nhat (US cents/lb)
+  CHART-6-1:
+    type: CHART
+    id: CHART-6-1
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-M1
+    meta:
+      width: 4
+      height: 20
+      chartId: 6
+      sliceName: TT02 - Bien dong gia Robustas (%)
+  CHART-7-2:
+    type: CHART
+    id: CHART-7-2
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-M1
+    meta:
+      width: 4
+      height: 20
+      chartId: 7
+      sliceName: TT01b - Tuoi du lieu ICO (ngay)
+  ROW-M1:
+    type: ROW
+    id: ROW-M1
+    children:
+    - CHART-5-0
+    - CHART-6-1
+    - CHART-7-2
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-8-0:
+    type: CHART
+    id: CHART-8-0
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-M2
+    meta:
+      width: 8
+      height: 50
+      chartId: 8
+      sliceName: TT03 - Dien bien gia ICO theo ngay (usd_cent_per_lb)
+  CHART-9-1:
+    type: CHART
+    id: CHART-9-1
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-M2
+    meta:
+      width: 4
+      height: 50
+      chartId: 9
+      sliceName: TT04 - Phan bo chu de tin thi truong
+  ROW-M2:
+    type: ROW
+    id: ROW-M2
+    children:
+    - CHART-8-0
+    - CHART-9-1
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-10-0:
+    type: CHART
+    id: CHART-10-0
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-M3
+    meta:
+      width: 8
+      height: 50
+      chartId: 10
+      sliceName: TT01c - Bang gia hien hanh va nguon du lieu
+  CHART-11-1:
+    type: CHART
+    id: CHART-11-1
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-M3
+    meta:
+      width: 4
+      height: 50
+      chartId: 11
+      sliceName: TT05 - Ty gia USD/VND moi nhat (Vietcombank)
+  ROW-M3:
+    type: ROW
+    id: ROW-M3
+    children:
+    - CHART-10-0
+    - CHART-11-1
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+metadata:
+  native_filter_configuration:
+  - id: NATIVE_FILTER-source_code
+    name: Nguon du lieu
+    filterType: filter_select
+    targets:
+    - column:
+        name: source_code
+      datasetUuid: 4357357b-1466-40b6-935f-c1eff69b5c24
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+    controlValues:
+      enableEmptyFilter: false
+      multiSelect: true
+      defaultToFirstItem: false
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    type: NATIVE_FILTER
+  - id: NATIVE_FILTER-series_name
+    name: Chuoi gia
+    filterType: filter_select
+    targets:
+    - column:
+        name: series_name
+      datasetUuid: 4357357b-1466-40b6-935f-c1eff69b5c24
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+    controlValues:
+      enableEmptyFilter: false
+      multiSelect: true
+      defaultToFirstItem: false
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    type: NATIVE_FILTER
+  - id: NATIVE_FILTER-price_type
+    name: Loai gia
+    filterType: filter_select
+    targets:
+    - column:
+        name: price_type
+      datasetUuid: 4357357b-1466-40b6-935f-c1eff69b5c24
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+    controlValues:
+      enableEmptyFilter: false
+      multiSelect: true
+      defaultToFirstItem: false
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    type: NATIVE_FILTER
+  - id: NATIVE_FILTER-effective_date
+    name: Khoang ngay hieu luc
+    filterType: filter_time
+    targets:
+    - datasetUuid: 4357357b-1466-40b6-935f-c1eff69b5c24
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+    controlValues: {}
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    type: NATIVE_FILTER
+  color_scheme: ''
+  refresh_frequency: 0
+  shared_label_colors: {}
+  cross_filters_enabled: true
+theme_uuid: null
+version: 1.0.0

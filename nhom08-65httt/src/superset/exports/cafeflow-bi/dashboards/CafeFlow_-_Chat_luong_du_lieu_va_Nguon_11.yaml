@@ -1,0 +1,185 @@
+dashboard_title: CafeFlow - Chat luong du lieu va Nguon
+description: null
+css: null
+slug: cafeflow-chat-luong-du-lieu
+certified_by: null
+certification_details: null
+published: true
+uuid: 92235f62-6a98-4a45-bd25-2ed9274520fd
+position:
+  DASHBOARD_VERSION_KEY: v2
+  ROOT_ID:
+    type: ROOT
+    id: ROOT_ID
+    children:
+    - GRID_ID
+  GRID_ID:
+    type: GRID
+    id: GRID_ID
+    children:
+    - ROW-Q1
+    - ROW-Q2
+    - ROW-Q3
+    parents:
+    - ROOT_ID
+  HEADER_ID:
+    type: HEADER
+    id: HEADER_ID
+    meta:
+      text: CafeFlow - Chat luong du lieu va Nguon
+  CHART-12-0:
+    type: CHART
+    id: CHART-12-0
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-Q1
+    meta:
+      width: 6
+      height: 40
+      chartId: 12
+      sliceName: CL01 - Trang thai lan thu thap moi nhat theo nguon
+  CHART-13-1:
+    type: CHART
+    id: CHART-13-1
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-Q1
+    meta:
+      width: 6
+      height: 40
+      chartId: 13
+      sliceName: CL01b - Tom tat chuoi gia hien hanh theo don vi
+  ROW-Q1:
+    type: ROW
+    id: ROW-Q1
+    children:
+    - CHART-12-0
+    - CHART-13-1
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-14-0:
+    type: CHART
+    id: CHART-14-0
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-Q2
+    meta:
+      width: 6
+      height: 45
+      chartId: 14
+      sliceName: CL02 - So dong hop le va bi loai theo lan chay
+  CHART-16-1:
+    type: CHART
+    id: CHART-16-1
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-Q2
+    meta:
+      width: 6
+      height: 45
+      chartId: 16
+      sliceName: CL04 - Chat luong tin thi truong theo nguon
+  ROW-Q2:
+    type: ROW
+    id: ROW-Q2
+    children:
+    - CHART-14-0
+    - CHART-16-1
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+  CHART-15-0:
+    type: CHART
+    id: CHART-15-0
+    children: []
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-Q3
+    meta:
+      width: 12
+      height: 50
+      chartId: 15
+      sliceName: CL03 - Lich su chay collector chi tiet
+  ROW-Q3:
+    type: ROW
+    id: ROW-Q3
+    children:
+    - CHART-15-0
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    meta:
+      background: BACKGROUND_TRANSPARENT
+metadata:
+  native_filter_configuration:
+  - id: NATIVE_FILTER-dq_source
+    name: Nguon du lieu
+    filterType: filter_select
+    targets:
+    - column:
+        name: source_code
+      datasetUuid: f1d6f8a6-4401-4b13-8b80-3ee6288daa0b
+    - column:
+        name: source_code
+      datasetUuid: 3fba3c3e-9857-4020-adbc-2cf58334ae20
+    - column:
+        name: source_code
+      datasetUuid: 2db0ddce-18e1-4937-b2b7-57525e685b37
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+    controlValues:
+      enableEmptyFilter: false
+      multiSelect: true
+      defaultToFirstItem: false
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    type: NATIVE_FILTER
+  - id: NATIVE_FILTER-dq_status
+    name: Trang thai chay
+    filterType: filter_select
+    targets:
+    - column:
+        name: status
+      datasetUuid: f1d6f8a6-4401-4b13-8b80-3ee6288daa0b
+    - column:
+        name: status
+      datasetUuid: 3fba3c3e-9857-4020-adbc-2cf58334ae20
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+    controlValues:
+      enableEmptyFilter: false
+      multiSelect: true
+      defaultToFirstItem: false
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    type: NATIVE_FILTER
+  color_scheme: ''
+  refresh_frequency: 0
+  shared_label_colors: {}
+  cross_filters_enabled: true
+theme_uuid: null
+version: 1.0.0
