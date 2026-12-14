@@ -99,7 +99,7 @@ docker compose exec -T web python manage.py test accounts procurement cafeflow.t
 
 Cả `0001_initial` và `0002_snapshot_immutable` cần hiện `[X]`. Django chạy test trên cơ sở dữ liệu kiểm thử riêng. Nếu máy mới chưa có tài khoản, tạo một tài khoản thử bằng `docker compose exec web python manage.py createsuperuser`. Đăng nhập tại `/procurement/login/` rồi mở `/procurement/plans/` hoặc gọi `/api/v1/plans/` trên cổng `DJANGO_PORT` (mặc định `8000`). API trả HTTP 200, với danh sách rỗng khi tài khoản chưa có kế hoạch. Nếu cần thử lưu snapshot với dữ liệu thật, nạp ICO/VCB như hướng dẫn trên và dùng ID quan sát trong chính môi trường đó theo [mẫu request thu mua](docs/hop-dong-api-thu-mua.md#lưu-kịch-bản).
 
-Sau khi cập nhật backend, xem [bàn giao reporting view Thu mua KH01–KH03](docs/ban-giao-reporting-thu-mua.md) để áp dụng migration và cấu hình dataset Superset với quyền đọc riêng.
+Sau khi cập nhật backend, xem [bàn giao reporting view Thu mua KH01–KH03](docs/ban-giao-reporting-thu-mua.md) để áp dụng migration và cấu hình dataset Superset với quyền đọc riêng. Trên môi trường mới/preview, cần chạy `python manage.py init_groups` sau `migrate` để nhóm `Admin`/`Analyst` có đủ quyền `market.view_*` cho Assistant CF-012. Trạng thái bàn giao 3 dashboard Superset (`63cd621`) xem tại [bàn giao Superset](docs/ban-giao-superset.md).
 
 ### Cập nhật API tin thị trường (CF-003G)
 

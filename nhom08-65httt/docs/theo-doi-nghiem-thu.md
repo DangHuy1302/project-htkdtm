@@ -11,7 +11,7 @@ Các cột **Đầu ra**, **Điều kiện hoàn thành và minh chứng** và *
 
 Mốc CF cung cấp minh chứng cho một phần đầu ra. R12 chuyển từ CXN sang ĐL sau khi có bản tin ngày/tuần, snapshot và kiểm thử fixture. **17 ĐL, 0 CXN, 0 CKT và 0 ĐNT.** Kế thừa 400/400 test backend tại `b729290`. Kết quả HTTP, SQL, test tự động và báo cáo QA riêng được ghi theo môi trường. R10, R12 và R17 còn chờ minh chứng thực tế theo mục 16.2.
 
-Bổ sung ngày 14/12/2026. [PR #40](https://github.com/DangHuy1302/project-htkdtm/pull/40) tích hợp Assistant tại `6d338f9`. Cây mã merge trùng bản đạt 85/85 Assistant/API và 485/485 backend trên PostgreSQL cô lập. Tin dùng fixture có nhãn, chưa chạy LLM thật hoặc kiểm tra trực quan desktop/mobile. Bảng R01–R17 giữ 17 ĐL và 0 ĐNT.
+Bổ sung ngày 14/12/2026. [PR #40](https://github.com/DangHuy1302/project-htkdtm/pull/40) tích hợp Assistant tại `6d338f9` (`85/85` Assistant/API, `485/485` backend tại `6d338f9`), sau đó `03bc018` bổ sung tiếng Việt không dấu và đạt `102/102` Assistant + Procurement trên PostgreSQL cô lập. [PR #41](https://github.com/DangHuy1302/project-htkdtm/pull/41) (`85800ec`), [PR #42](https://github.com/DangHuy1302/project-htkdtm/pull/42) (`317ea37`, lịch n8n `14:30` ICT), [PR #44](https://github.com/DangHuy1302/project-htkdtm/pull/44) (`7f74ecb`/`7e79d1d`, 2 reporting view Thu mua), `fb8fb3e` (sửa 2 lỗi KPI) và `63cd621` (hoàn thành 3 dashboard Superset / `24` chart `HTTP 200`, `TRANG DASHBOARD IMPLEMENTATION HANDOVER READY`) đã được tích hợp. Chưa đánh dấu hoàn thành `R14` khi chưa đủ 7 ngày log thật, chưa xác nhận `CF-013G–H` Analytics Lab, và chưa kiểm chứng DB nghiệp vụ thật + Superset RLS Thu mua cho `Analyst`. Bảng R01–R17 giữ nguyên **17 ĐL và 0 ĐNT**.
 
 ## Bảng R01–R17
 
