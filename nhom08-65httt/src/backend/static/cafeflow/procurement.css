@@ -1,12 +1,21 @@
 .procurement .procurement-heading {
-  background: var(--sidebar);
-  color: var(--sidebar-text);
-  border-radius: var(--radius);
-  padding: clamp(1rem, 3vw, 2rem);
+  background: radial-gradient(ellipse at top right, #23493B, var(--sidebar) 72%);
+  color: #FFFFFF;
+  border-radius: var(--radius-lg);
+  padding: clamp(1.25rem, 3vw, 2rem);
 }
 
-.procurement .procurement-heading p { color: var(--sidebar-muted); }
-.procurement .procurement-heading a { color: var(--sidebar-text); }
+.procurement .page-heading.procurement-heading h1,
+.procurement .procurement-heading h1,
+.procurement .procurement-heading h2 { color: #FFFFFF; }
+.procurement .procurement-heading p { color: #DCE6DE; }
+.procurement .procurement-heading a:not(.button) {
+  color: #FFFFFF;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+.procurement .procurement-heading a:not(.button):hover { color: #E8F3EE; }
 .procurement .procurement-columns { display: grid; gap: 1rem; align-items: start; }
 .procurement .procurement-card { min-width: 0; padding: clamp(.875rem, 2vw, 1.5rem); }
 .procurement .procurement-access { max-width: 32rem; }
