@@ -37,3 +37,21 @@
 ## 4. Ma trận `CF-010E` (20 kịch bản độc lập ngoại tuyến)
 
 Triển khai tại [test_cf010e_brief_matrix.py](file:///d:/Các%20môn%20học/Năm%204%20kỳ%201/Hệ%20thống%20kinh%20doanh%20thông%20minh/TH4_cuoi_ky/project-htkdtm/nhom08-65httt/src/backend/cafeflow/test_cf010e_brief_matrix.py) gồm đủ 20 ca: bản tin ngày/tuần đủ dữ liệu, thiếu giá, thiếu FX, thiếu tin, ICO quá hạn `>7` ngày, FX quá hạn `>24` giờ, chặn gọi AI ngoài khi chưa duyệt quyền, bỏ qua attempt ID không hợp lệ, ranh giới kỳ ngày/tuần, fallback khi timeout / rate limit 429 / JSON lỗi / bịa evidence, tách metric đa chuỗi, khóa ngân sách `BudgetTracker`, khóa unknown cost, chế độ backend-only và RBAC `/briefs/` (guest `302`, outsider `403`, Analyst `200`). *(Toàn bộ 20 ca dùng fixture & mock transport, không tính là kết quả đánh giá Gemini thật.)*
+
+
+## 5. Kết quả thực thi thu thập dữ liệu thật (Phase E2)
+
+- **World Bank Pink Sheet (`CMO-Historical-Data-Monthly.xlsx`, `PR-WB-PINK-01`, `CC BY 4.0 IGO`):**
+  - Tải từ `https://thedocs.worldbank.org/en/doc/74e8be41ceb20fa0da750cda2f6b9e4e-0050012026/related/CMO-Historical-Data-Monthly.xlsx` (`588.632` bytes, SHA-256 `d7a0549513bec7dc4e3d86973f9ff723082cfd045b2c4a3283b6a4088ecc4e14`, cập nhật `2026-12-02`).
+  - Parser `market.open_data_import.parse_worldbank_pink_sheet()` trích xuất `1.606` quan sát bình quân tháng danh nghĩa (`$/kg`): `803` `wb_coffee_arabica_monthly` (`1960M01` -> `2026M11`: `7.05 $/kg`) và `803` `wb_coffee_robusta_monthly` (`1960M01` -> `2026M11`: `3.32 $/kg`).
+  - **Ranh giới schema:** Vì `dw_price_series` / `dw_price_observation` và `reporting.v_current_prices` phục vụ chuỗi giá ngày (`105` ICO thật), **không** trộn dữ liệu bình quân tháng vào bảng ngày hiện có. Đề xuất bổ sung hợp đồng `monthly_benchmark` (`PriceSeries.PriceType.MONTHLY_BENCHMARK` hoặc bảng `dw_monthly_benchmark_observation` có `effective_month`, `attribution`) ở phase sau nếu cần hiển thị đối chứng tháng.
+- **Tỷ giá USD/VND thật:**
+  - `Vietcombank XML`: giữ **BLOCKED** (thiếu điều khoản crawl/lưu raw dài hạn/BI/AI).
+  - `open.er-api.com` (`ExchangeRate-API` Open Access): điều khoản cấm tái phân phối (`not allowed to re-distribute`) và là tỷ giá thị trường tham khảo, không thay thế tỷ giá bán VCB.
+  - `World Bank WDI (PA.NUS.FCRF)`: chỉ có bình quân năm lịch sử (`CC BY 4.0`), không có dữ liệu ngày hiện hành 2025–2026.
+  - Kết luận: **`0` quan sát FX ngày thật** được nạp thêm; giữ nguyên công thức Thu mua yêu cầu tỷ giá bán VCB.
+- **Corpus 60 tài liệu tin mở (`20 dev + 40 holdout`, `0` trùng lặp `event_group_id`):**
+  - `30` bài viết **NOAA Climate.gov ENSO Blog** (`PR-NOAA-ENSO-01`, `17 U.S.C. § 105` Public Domain, chỉ lưu text, loại ảnh bên thứ ba).
+  - `30` ấn phẩm/bản ghi **World Bank Open Knowledge Repository** (`PR-WB-OKR-01`, `CC BY 3.0 IGO`, loại bỏ mọi mục `CC BY-NC`).
+  - `USDA FAS` và `FAO Newsroom`: trả `HTTP 403 Forbidden` với truy vấn tự động nên bỏ qua theo quy tắc không vượt rào cản truy cập.
+  - Đã nạp idempotent `60` bản ghi thật (không trộn fixture) vào `cafeflow_unified` qua `manage.py import_open_news` (`pass 1: created=30+30`, `pass 2: unchanged=30+30`); giữ nguyên `105` ICO thật. Nhãn vàng `gold_label` để trống, chờ chấm đôi độc lập.
