@@ -185,6 +185,18 @@ Mốc 04/12 đã quy 23.190 dòng vật lý cho tác giả bằng `git blame`, v
 | **Lưu Tuấn Minh** | 11 | 3 | +9.107 / -119 | 1 / 0 / +184 / -8 | Hoàn thành triển khai chính `CF-006` và `CF-012` (`ffa3988`, `95e4f70`); không giao thêm nhiệm vụ mặc định. |
 | **Toàn nhóm** | **156** | **22** | **+45.989 / -3.155** | **19 / 6 / +8.693 / -1.427** | Giữ nguyên **33/42** mốc Huy và **17 ĐL, 0 ĐNT**. |
 
+## Cập nhật ngày 15–16/12/2026 (tới SHA kỹ thuật `b8c51b1`)
+
+- **UI Freeze (`0baa9e6`):** Hoàn thiện Shared Layout, `/login/` tập trung, `/bi/` 3 card, `/sources/`, Việt hóa Cảnh báo & Assistant (`88/88` test PASS).
+- **Database thống nhất (`cafeflow_unified`) & `105` ICO thật:** Replay idempotent `105` quan sát ICO tháng 11/2026, đồng bộ ngưỡng độ mới `7` ngày ICO / `24` giờ VCB (`127/127` test PASS), kết nối Superset Thị trường & Chất lượng dữ liệu (`17/17` chart `HTTP 200`).
+- **Analytics Lab (`CF-013G–H`, `c5e5b3c`) & RLS Thu mua (`06c2635`):** `9/9` test Analytics Lab + đối chiếu SQL 5 chuỗi ICO; migration `0005_procurement_alerts_rls_owner`, `86/86` test backend, `3` E2E Thu mua DEMO (`E2E-01`..`E2E-03`) và `16/16` ca kiểm thử Superset RLS sandbox (chưa bật RLS lên role `CafeFlow BI Analyst` chính thức).
+- **Thu thập dữ liệu mở (`03201eb`, `b8c51b1`):**
+  - `60/60` tài liệu tin mở đủ quyền (`30` NOAA Climate.gov `17 U.S.C. § 105` + `30` World Bank OKR `CC BY 3.0 IGO`, `20 dev / 40 holdout`, `0` trùng `event_group_id`) đã nạp idempotent vào `cafeflow_unified` (không trộn fixture; `gold_label` chờ chấm đôi).
+  - **World Bank Pink Sheet (`PR-WB-PINK-01`, `CC BY 4.0 IGO`):** Đã tải & trích xuất `1.606` quan sát bình quân tháng `$/kg` (`803` Arabica, `803` Robusta) qua `parse_worldbank_pink_sheet()`; giữ tách khỏi chuỗi ngày `dw_price_observation`.
+  - **Ma trận `CF-010E`:** `20/20` kịch bản ngoại tuyến (`34/34` test kết hợp PASS); chưa đánh giá model AI thật.
+  - **Thống kê Git tại `b8c51b1` (`nhom08-65httt/`):** **192** commit (`170` trực tiếp, `22` merge), `+49.383 / -4.108` dòng, **348** tệp tracked (`345` văn bản, `44.630` dòng vật lý). Riêng `15/12`: `4` trực tiếp (`+52/-24`); `16/12 00:00–01:45 ICT`: `10` trực tiếp (`+2.721/-308`).
+  - **Blocker còn mở:** FX bán VCB ngày thật (`0` quan sát do thiếu quyền nguồn), chạy Gemini thật + chấm đôi (`CF-009G`/`CF-010E`/`CF-011C`), áp dụng RLS `CafeFlow BI Analyst` chính thức (`CF-002C.3`/`CF-011A`), log 7 ngày n8n (`R14`, Hiếu) và biên bản `R17`. Giữ **33/42** (đề xuất đóng `CF-002C.2` lên `34/42` sau khi Huy kiểm tra trực quan `/news/` + `/alerts/`) và **17 ĐL, 0 ĐNT**.
+
 ## Phụ thuộc còn mở
 
 - **AI và tin** — Hiệp/Huy xác nhận quyền lưu, hiển thị, gửi nội dung; Huy chốt provider/model/transport, chi phí và mốc khóa rubric, rồi thử tập phát triển trước khi mở 40 tin holdout. Bản tin cần tối thiểu 20 tình huống độc lập, evidence và phân tích lỗi thực đo. CF-002C.2 còn cần tin thật được phép và kiểm tra UI. [Quy trình đánh giá](quy-trinh-danh-gia-ai.md)
