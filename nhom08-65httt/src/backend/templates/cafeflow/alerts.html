@@ -5,8 +5,8 @@
 {% block section_title %}Cảnh báo{% endblock %}
 
 {% block extra_head %}
-  <link rel="stylesheet" href="{% static 'cafeflow/alerts.css' %}?v=20261215-5">
-  <script src="{% static 'cafeflow/alerts.js' %}?v=20261215-5" defer></script>
+  <link rel="stylesheet" href="{% static 'cafeflow/alerts.css' %}?v=20261215-6">
+  <script src="{% static 'cafeflow/alerts.js' %}?v=20261215-6" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -57,7 +57,7 @@
           </select>
         </div>
         <div class="field">
-          <label for="alert-filter-assignee">ID người phụ trách</label>
+          <label for="alert-filter-assignee">Người phụ trách</label>
           <input id="alert-filter-assignee" name="assignee" type="number" min="1" step="1" inputmode="numeric">
         </div>
       </div>
@@ -90,8 +90,8 @@
     </section>
 
     <div class="alert-results-content" data-alert-results-content hidden>
-      <p class="table-hint">Cuộn ngang để xem đầy đủ bảng.</p>
-      <div class="card table-scroll alert-table-scroll" tabindex="0" role="region" aria-label="Bảng danh sách cảnh báo">
+      <p class="table-hint" data-alert-scroll-hint hidden>Cuộn ngang để xem đầy đủ bảng.</p>
+      <div class="card table-scroll alert-table-scroll" tabindex="0" role="region" aria-label="Bảng danh sách cảnh báo" data-alert-scroll>
         <table class="data-table">
           <caption class="alert-visually-hidden">Danh sách cảnh báo; dữ liệu tải từ API</caption>
           <thead>

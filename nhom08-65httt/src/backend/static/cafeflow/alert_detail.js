@@ -180,6 +180,21 @@
     high: "Cao",
   };
 
+  const reasonLabels = {
+    budget_exceeded: "Chi phí vượt ngân sách",
+    under_budget: "Trong ngân sách",
+    condition_met: "Đạt điều kiện cảnh báo",
+    condition_not_met: "Chưa đạt điều kiện",
+    threshold_crossed: "Vượt ngưỡng cảnh báo",
+    already_met: "Đã vượt ngưỡng trước đó",
+    condition_exited: "Thoát khỏi ngưỡng",
+    stale_data: "Dữ liệu quá hạn",
+    data_stale: "Dữ liệu quá hạn",
+    missing_data: "Thiếu dữ liệu",
+    no_observation: "Thiếu dữ liệu",
+    no_valid_observation: "Thiếu dữ liệu",
+  };
+
   const actionLabels = {
     transition: "Chuyển trạng thái",
     assignment: "Thay đổi người phụ trách",
@@ -194,6 +209,7 @@
     if (key === "status" || key === "from_status" || key === "to_status") return statusLabels[value] || String(value);
     if (key === "alert_type") return alertTypeLabels[value] || String(value);
     if (key === "priority") return priorityLabels[value] || String(value);
+    if (key === "reason" || key === "reason_code") return reasonLabels[value] || String(value);
     if (key === "is_actionable") return value ? "Có" : "Không";
     if (key === "assignee") return value && value.username ? value.username : "Chưa được giao";
     if (typeof value === "object") return JSON.stringify(value);

@@ -83,3 +83,20 @@ class SharedLayoutAndCentralizedAuthTests(TestCase):
         self.assertContains(fake_home, "Chưa phân quyền")
         self.assertNotContains(fake_home, "role-badge--admin")
         self.assertEqual(fake_client.get("/news/").status_code, 403)
+
+    def test_authenticated_users_redirect_from_login_without_loop(self):
+        guest = self.client.get(reverse("login"))
+        self.assertEqual(guest.status_code, 200)
+
+        for user in (self.admin, self.analyst, self.outsider):
+            client = self.client_class()
+            client.force_login(user)
+            res = client.get(reverse("login"))
+            self.assertRedirects(res, reverse("overview"), fetch_redirect_response=False)
+            res_next = client.get(f'{reverse("login")}?next=/sources/')
+            self.assertRedirects(res_next, "/sources/", fetch_redirect_response=False)
+
+        outsider_client = self.client_class()
+        outsider_client.force_login(self.outsider)
+        bi_login_res = outsider_client.get(reverse("bi-login"), follow=True)
+        self.assertEqual(bi_login_res.status_code, 403)

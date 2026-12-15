@@ -78,6 +78,20 @@
     resolved: "Đã xử lý",
     dismissed: "Đã bỏ qua",
   };
+  const REASON_LABELS = {
+    budget_exceeded: "Chi phí vượt ngân sách",
+    under_budget: "Trong ngân sách",
+    condition_met: "Đạt điều kiện cảnh báo",
+    condition_not_met: "Chưa đạt điều kiện",
+    threshold_crossed: "Vượt ngưỡng cảnh báo",
+    already_met: "Đã vượt ngưỡng trước đó",
+    condition_exited: "Thoát khỏi ngưỡng",
+    stale_data: "Dữ liệu quá hạn",
+    data_stale: "Dữ liệu quá hạn",
+    missing_data: "Thiếu dữ liệu",
+    no_observation: "Thiếu dữ liệu",
+    no_valid_observation: "Thiếu dữ liệu",
+  };
 
   function labelFrom(map, value, fallback = "Không xác định") {
     if (typeof value !== "string" || !value) return fallback;
@@ -144,7 +158,7 @@
         idCell,
         makeCell(labelFrom(ALERT_TYPE_LABELS, item.alert_type)),
         makeCell(labelFrom(PRIORITY_LABELS, item.priority)),
-        makeCell(typeof item.reason === "string" ? item.reason : "Không xác định"),
+        makeCell(labelFrom(REASON_LABELS, item.reason)),
       );
 
       const statusCell = document.createElement("td");
@@ -291,7 +305,9 @@
       });
       if (!response.ok) return;
       const payload = await response.json();
-      const items = Array.isArray(payload) ? payload : (Array.isArray(payload?.items) ? payload.items : []);
+      const items = Array.isArray(payload)
+        ? payload
+        : (Array.isArray(payload?.results) ? payload.results : (Array.isArray(payload?.items) ? payload.items : []));
       if (!items.length) return;
       const select = document.createElement("select");
       select.id = field.id;
@@ -316,6 +332,15 @@
     }
   }
 
+  function updateScrollHint() {
+    const scrollHint = root.querySelector("[data-alert-scroll-hint]");
+    const scrollBox = root.querySelector("[data-alert-scroll]");
+    if (!scrollHint || !scrollBox) return;
+    scrollHint.hidden = !(scrollBox.scrollWidth > scrollBox.clientWidth + 2);
+  }
+
+  window.addEventListener("resize", updateScrollHint);
+
   retryButton.addEventListener("click", loadAlerts);
   const initialParams = new URLSearchParams(window.location.search);
   for (const name of ["status", "priority", "alert_type", "assignee"]) {
@@ -326,5 +351,5 @@
   const initialPage = Number(initialParams.get("page"));
   if (Number.isInteger(initialPage) && initialPage > 0) state.page = initialPage;
   enhanceAssigneeFilter(initialParams.get("assignee") || "");
-  loadAlerts();
+  Promise.resolve(loadAlerts()).finally(() => window.requestAnimationFrame(updateScrollHint));
 })();

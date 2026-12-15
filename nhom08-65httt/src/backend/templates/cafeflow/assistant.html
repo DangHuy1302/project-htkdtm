@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}AI Market Assistant | CafeFlow Market BI{% endblock %}
-{% block section_title %}AI Market Assistant · Read-only development{% endblock %}
+{% block title %}Trợ lý phân tích thị trường | CafeFlow Market BI{% endblock %}
+{% block section_title %}Trợ lý phân tích thị trường{% endblock %}
 
 {% block extra_head %}
   <link rel="stylesheet" href="{% static 'cafeflow/assistant.css' %}">
@@ -13,11 +13,11 @@
 <div class="assistant-page">
   <header class="page-heading assistant-heading">
     <div>
-      <p class="assistant-eyebrow">CF-012 · AI MARKET ASSISTANT</p>
+      <p class="assistant-eyebrow">TRỢ LÝ PHÂN TÍCH DỮ LIỆU</p>
       <h1>Trợ lý phân tích thị trường</h1>
       <p>Đặt câu hỏi bằng tiếng Việt (có dấu hoặc không dấu) hoặc tiếng Anh về giá cà phê, tỷ giá, biến động, tin tức hoặc độ mới dữ liệu.</p>
     </div>
-    <span class="assistant-mode-badge">Read-only mode</span>
+    <span class="assistant-mode-badge">Chế độ chỉ đọc</span>
   </header>
 
   <aside class="assistant-notice" role="note">
@@ -31,7 +31,7 @@
       {% csrf_token %}
       <label for="assistant-question">Câu hỏi</label>
       <textarea id="assistant-question" name="question" rows="3" maxlength="1000" required
-                placeholder="Ví dụ: What is the latest ICO Robusta indicator price?"
+                placeholder="Ví dụ: Giá chỉ báo ICO Robusta mới nhất là bao nhiêu?"
                 data-assistant-input>{{ question }}</textarea>
       <div class="assistant-form-footer">
         <span class="assistant-hint">Tối đa 1.000 ký tự · Có thể hỏi bằng tiếng Việt hoặc tiếng Anh</span>
@@ -51,10 +51,9 @@
              aria-live="polite">
       <div class="assistant-result-header">
         <div>
-          <p class="assistant-eyebrow">KẾT QUẢ ROUTER</p>
+          <p class="assistant-eyebrow">KẾT QUẢ PHÂN TÍCH</p>
           <h2 id="assistant-result-heading">{{ status_label }}</h2>
         </div>
-        {% if routed_group %}<span class="assistant-group-id">{{ routed_group.id }}</span>{% endif %}
       </div>
       {% if routed_group %}
         <p class="assistant-group-name">{{ routed_group.display_name }}</p>
@@ -124,7 +123,7 @@
   <section class="assistant-groups" aria-labelledby="assistant-groups-heading">
     <div class="assistant-section-heading">
       <div>
-        <p class="assistant-eyebrow">DỮ LIỆU BACKEND</p>
+        <p class="assistant-eyebrow">NHÓM DỮ LIỆU ĐÃ KẾT NỐI</p>
         <h2 id="assistant-groups-heading">{{ connected_question_groups|length }} nhóm đã kết nối</h2>
       </div>
       <p>Giá cà phê, tỷ giá và độ mới dữ liệu được đọc từ hệ thống đã lưu.</p>
@@ -132,7 +131,6 @@
     <div class="assistant-group-grid">
       {% for group in connected_question_groups %}
         <article class="assistant-group-card">
-          <span class="assistant-group-id">{{ group.id }}</span>
           <span class="assistant-group-status">Đã kết nối</span>
           <h3>{{ group.display_name }}</h3>
           <p>{{ group.description }}</p>
