@@ -11,7 +11,7 @@ from cafeflow.brief_views import BriefDetailAPI, BriefListAPI, brief_detail, bri
 from cafeflow.news_api import NewsDetail, NewsList
 from cafeflow.procurement_views import procurement_page
 from cafeflow.preview_views import alerts_page, alert_detail_page, alert_history_page
-from cafeflow.views import news_detail, news_list, overview
+from cafeflow.views import news_detail, news_list, overview, sources_page
 from market.collection_run_api import CollectionRunDetail, CollectionRunList
 from market.internal_views import (
     InternalCollectionAlertsView,
@@ -25,21 +25,24 @@ from market.views import ExchangeRateList, PriceList, exchange_rate_page, price_
 
 urlpatterns = [
     path("", overview, name="overview"),
+    path("sources/", sources_page, name="sources-page"),
+    path("login/", LoginView.as_view(template_name="cafeflow/login.html"), name="login"),
+    path("logout/", LogoutView.as_view(next_page=reverse_lazy("overview")), name="logout"),
     path("bi/", bi_home, name="bi-home"),
     path(
         "bi/login/",
-        LoginView.as_view(template_name="cafeflow/bi_home.html", next_page=reverse_lazy("bi-home")),
+        LoginView.as_view(template_name="cafeflow/login.html", next_page=reverse_lazy("bi-home")),
         name="bi-login",
     ),
     path("news/", news_list, name="news-list"),
     path(
         "news/login/",
-        LoginView.as_view(template_name="cafeflow/news_access.html", next_page=reverse_lazy("news-list")),
+        LoginView.as_view(template_name="cafeflow/login.html", next_page=reverse_lazy("news-list")),
         name="news-login",
     ),
     path("news/<int:news_id>/", news_detail, name="news-detail"),
     path("briefs/", brief_list, name="brief-list"),
-    path("briefs/login/", LoginView.as_view(template_name="cafeflow/brief_access.html",
+    path("briefs/login/", LoginView.as_view(template_name="cafeflow/login.html",
                                             next_page=reverse_lazy("brief-list")), name="brief-login"),
     path("briefs/<int:pk>/", brief_detail, name="brief-detail"),
     path("alerts/", alerts_page, name="alerts-page"),
@@ -57,7 +60,7 @@ urlpatterns = [
          name="procurement-snapshot-detail"),
     path(
         "procurement/login/",
-        LoginView.as_view(template_name="cafeflow/procurement_access.html", next_page=reverse_lazy("procurement-page")),
+        LoginView.as_view(template_name="cafeflow/login.html", next_page=reverse_lazy("procurement-page")),
         name="procurement-login",
     ),
     path("market/", price_page, name="price-page"),

@@ -21,13 +21,8 @@ from market.views import current_prices
 logger = logging.getLogger(__name__)
 
 
-def overview(request):
-    selected_range = request.GET.get("range", "30")
-
-    if selected_range not in HISTORY_RANGES:
-        selected_range = "30"
-
-    ico_query = (
+def _ico_price_queryset():
+    return (
         current_prices()
         .filter(
             series__source__code="ico",
@@ -48,6 +43,15 @@ def overview(request):
             collected_at=F("run__collected_at"),
         )
     )
+
+
+def overview(request):
+    selected_range = request.GET.get("range", "30")
+
+    if selected_range not in HISTORY_RANGES:
+        selected_range = "30"
+
+    ico_query = _ico_price_queryset()
 
     if selected_range == "all":
         ico_query = ico_query.annotate(
@@ -73,6 +77,15 @@ def overview(request):
         "history_chart": history_chart(ico_prices, selected_range),
         "history_ranges": HISTORY_RANGES.items(),
         "history_range": selected_range,
+        "source_statuses": source_statuses(latest, reference),
+        "source_status_reference": reference,
+    })
+
+
+def sources_page(request):
+    latest = _ico_price_queryset().first()
+    reference = timezone.now()
+    return render(request, "cafeflow/sources.html", {
         "source_statuses": source_statuses(latest, reference),
         "source_status_reference": reference,
     })

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Nguồn dữ liệu | CafeFlow Market BI{% endblock %}
+{% block section_title %}Tình trạng nguồn dữ liệu{% endblock %}
+
+{% block content %}
+  <header class="page-heading">
+    <div>
+      <h1>Tình trạng nguồn dữ liệu</h1>
+      <p>Theo dõi lần thu thập gần nhất, ngày hiệu lực, thời điểm thu thập và tuổi dữ liệu của các nguồn ICO, Vietcombank, Giacaphe và Tin thị trường.</p>
+    </div>
+    <a class="button button--outline button--sm" href="{% url 'overview' %}">Về Tổng quan</a>
+  </header>
+
+  {% include "cafeflow/source_status.html" %}
+{% endblock %}
