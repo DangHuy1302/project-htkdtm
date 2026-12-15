@@ -36,9 +36,9 @@ class BIDestinationTests(SimpleTestCase):
             self.assertEqual(len(items), 3)
             self.assertEqual(items[0]["url"], "https://bi.example.org/superset/dashboard/cafeflow-thi-truong/")
             self.assertEqual(items[1]["url"], "https://bi.example.org/superset/dashboard/cafeflow-chat-luong-du-lieu/")
-            self.assertFalse(items[2]["ready"])
-            self.assertIsNone(items[2]["url"])
-            self.assertEqual(items[2]["status_label"], "Đang chờ dataset")
+            self.assertTrue(items[2]["ready"])
+            self.assertEqual(items[2]["url"], "https://bi.example.org/superset/dashboard/cafeflow-thu-mua/")
+            self.assertEqual(items[2]["status_label"], "DEMO · Chờ RLS Analyst")
 
         for unsafe in ("http://bi.example.org", "https://user:pass@bi.example.org", "https://bi.example.org/?a=1"):
             with self.subTest(unsafe=unsafe), override_settings(CAFEFLOW_BI_BASE_URL=unsafe, CAFEFLOW_BI_DASHBOARD_URL=""):
@@ -72,10 +72,14 @@ class BINavigationTests(TestCase):
     @override_settings(CAFEFLOW_BI_BASE_URL="", CAFEFLOW_BI_DASHBOARD_URL="")
     def test_missing_destination_and_public_source_navigation(self):
         overview = reverse("overview")
+        sources_url = reverse("sources-page")
         response = self.client.get(overview)
-        self.assertContains(response, f'href="{overview}#source-status"')
+        self.assertContains(response, f'href="{sources_url}"')
         self.assertContains(response, 'id="source-status"')
         self.assertContains(response, "Chưa có dữ liệu hợp lệ")
+        sources_response = self.client.get(sources_url)
+        self.assertContains(sources_response, "Tình trạng nguồn dữ liệu")
+        self.assertContains(sources_response, f'href="{sources_url}" aria-current="page"')
         self._login(ANALYST_GROUP)
         self.assertContains(self.client.get(reverse("bi-home")), "Chưa có liên kết dashboard")
 
@@ -89,4 +93,5 @@ class BINavigationTests(TestCase):
             response = self.client.get(path)
             self.assertContains(response, "https://bi.example.org/superset/dashboard/cafeflow-thi-truong/")
             self.assertContains(response, "https://bi.example.org/superset/dashboard/cafeflow-chat-luong-du-lieu/")
-            self.assertContains(response, "Đang chờ dataset")
+            self.assertContains(response, "https://bi.example.org/superset/dashboard/cafeflow-thu-mua/")
+            self.assertContains(response, "DEMO · Chờ RLS Analyst")
