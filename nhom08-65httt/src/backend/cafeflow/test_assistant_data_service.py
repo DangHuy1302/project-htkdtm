@@ -30,8 +30,8 @@ def allowed_user():
     return user
 
 
-def price_row(*, series_code="robustas", value=Decimal("152.5000"), age_days=1, source_code="ico"):
-    now = timezone.now()
+def price_row(*, series_code="robustas", value=Decimal("152.5000"), age_days=1, source_code="ico", now=None):
+    now = now or timezone.now()
     collected = now - timedelta(hours=1)
     source = SimpleNamespace(code=source_code, name=source_code.upper())
     series = SimpleNamespace(
@@ -55,7 +55,7 @@ def price_row(*, series_code="robustas", value=Decimal("152.5000"), age_days=1, 
         value=value,
         series=series,
         run=run,
-        effective_date=(now - timedelta(days=age_days)).date(),
+        effective_date=(vietnam_date(now) - timedelta(days=age_days)),
         revision=2,
     )
 
@@ -220,13 +220,14 @@ class AssistantDataServiceTests(TestCase):
     @patch("cafeflow.assistant_data_service._price_observations")
     @override_settings(CAFEFLOW_ASSISTANT_ICO_MAX_AGE_DAYS=3)
     def test_ico_robustas_freshness_uses_three_calendar_day_boundary(self, observations, _permission):
-        observations.return_value = [price_row(age_days=3)]
-        at_boundary = fetch_assistant_data(allowed_user(), "coffee_prices", "Show coffee prices")
+        reference = timezone.now()
+        observations.return_value = [price_row(age_days=3, now=reference)]
+        at_boundary = fetch_assistant_data(allowed_user(), "coffee_prices", "Show coffee prices", as_of=reference)
         self.assertFalse(at_boundary.records[0].is_stale)
         self.assertEqual(at_boundary.records[0].freshness_status, "within_threshold")
 
-        observations.return_value = [price_row(age_days=4)]
-        beyond_boundary = fetch_assistant_data(allowed_user(), "coffee_prices", "Show coffee prices")
+        observations.return_value = [price_row(age_days=4, now=reference)]
+        beyond_boundary = fetch_assistant_data(allowed_user(), "coffee_prices", "Show coffee prices", as_of=reference)
         self.assertEqual(beyond_boundary.availability, "available")
         self.assertEqual(len(beyond_boundary.records), 1)
         record = beyond_boundary.records[0]

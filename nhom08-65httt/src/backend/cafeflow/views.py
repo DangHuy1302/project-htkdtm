@@ -12,8 +12,9 @@ from django.views.decorators.http import require_safe
 
 from cafeflow.news_api import NewsFilters
 from cafeflow.news_read import can_read_news, filter_news, news_source_url, readable_news
+from cafeflow.data_freshness import calendar_age, freshness_label, freshness_status
 from cafeflow.price_history import HISTORY_LIMIT, HISTORY_RANGES, history_chart, price_change as _price_change
-from cafeflow.source_status import source_statuses
+from cafeflow.source_status import source_freshness_policy, source_statuses
 from market.models import PriceSeries
 from market.views import current_prices
 
@@ -67,6 +68,9 @@ def overview(request):
     previous = ico_prices[1] if len(ico_prices) > 1 else None
 
     reference = timezone.now()
+    policy = source_freshness_policy()
+    ico_age = calendar_age(reference, latest["effective_date"]) if latest else None
+    ico_f_status = freshness_status(ico_age, policy["ico_max_age_days"]) if ico_age is not None else None
 
     return render(request, "cafeflow/overview.html", {
         "ico_price": latest,
@@ -74,11 +78,15 @@ def overview(request):
         "ico_change": _price_change(
             latest["value"], previous["value"]
         ) if previous else None,
+        "ico_age_days": ico_age,
+        "ico_freshness_status": ico_f_status,
+        "ico_freshness_label": freshness_label(ico_f_status) if ico_f_status else None,
         "history_chart": history_chart(ico_prices, selected_range),
         "history_ranges": HISTORY_RANGES.items(),
         "history_range": selected_range,
         "source_statuses": source_statuses(latest, reference),
         "source_status_reference": reference,
+        "source_freshness_policy": policy,
     })
 
 
@@ -88,6 +96,7 @@ def sources_page(request):
     return render(request, "cafeflow/sources.html", {
         "source_statuses": source_statuses(latest, reference),
         "source_status_reference": reference,
+        "source_freshness_policy": source_freshness_policy(),
     })
 
 

@@ -6,7 +6,14 @@
     <p class="overview-state">
       Tính tuổi dữ liệu tại
       <time datetime="{{ source_status_reference|date:'c' }}">{{ source_status_reference|date:"d/m/Y H:i:s" }}</time>
-      (UTC+7). Chưa cấu hình ngưỡng quá hạn.
+      (UTC+7).
+      {% if source_freshness_policy.configured %}
+        Ngưỡng môi trường tích hợp:
+        {% if source_freshness_policy.ico_max_age_days is not None %}ICO {{ source_freshness_policy.ico_max_age_days }} ngày{% endif %}{% if source_freshness_policy.ico_max_age_days is not None and source_freshness_policy.vcb_max_age_hours is not None %}, {% endif %}{% if source_freshness_policy.vcb_max_age_hours is not None %}VCB {{ source_freshness_policy.vcb_max_age_hours }} giờ{% endif %}
+        (không phải cam kết lịch công bố của nguồn).
+      {% else %}
+        Chưa cấu hình ngưỡng quá hạn.
+      {% endif %}
     </p>
     <div class="overview-grid source-grid">
       {% for source in source_statuses %}
@@ -51,6 +58,14 @@
                           {{ observation.age|floatformat:"2" }} giờ
                         {% endif %}
                       </dd>
+                      {% if observation.freshness_label %}
+                        <dt>Độ mới</dt>
+                        <dd>
+                          <span class="badge {% if observation.freshness_status == 'stale' %}badge--warning{% elif observation.freshness_status == 'within_threshold' %}badge--success{% else %}badge--neutral{% endif %}">
+                            {{ observation.freshness_label }}
+                          </span>
+                        </dd>
+                      {% endif %}
                     </dl>
                   {% else %}
                     <p class="overview-state">Chưa có dữ liệu hợp lệ.</p>

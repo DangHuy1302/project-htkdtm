@@ -1,9 +1,10 @@
 """Time and observation rules shared by procurement, overview and alerts."""
 
-from datetime import UTC
+from datetime import UTC, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
+from django.conf import settings
 from django.db.models import F
 
 from market.models import CollectionRun
@@ -24,10 +25,25 @@ def elapsed_age(reference, effective_at):
     return reference.astimezone(UTC) - effective_at.astimezone(UTC)
 
 
+def freshness_limit(setting_name):
+    value = getattr(settings, setting_name, None)
+    if isinstance(value, str) and value.isascii() and value.isdecimal() and len(value) <= 9:
+        value = int(value)
+    return value if type(value) is int and 0 <= value <= timedelta.max.days else None
+
+
 def freshness_status(age, threshold):
     if threshold is None:
         return "threshold_unconfigured"
     return "stale" if age > threshold else "within_threshold"
+
+
+def freshness_label(status):
+    return {
+        "within_threshold": "Trong ngưỡng",
+        "stale": "Quá hạn",
+        "threshold_unconfigured": "Chưa cấu hình ngưỡng",
+    }.get(status, "Chưa cấu hình ngưỡng")
 
 
 def valid_market_observations(query, source_path):

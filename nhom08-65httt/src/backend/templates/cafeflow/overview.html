@@ -27,6 +27,14 @@
             <dd><time datetime="{{ ico_price.effective_date|date:'Y-m-d' }}">{{ ico_price.effective_date|date:"d/m/Y" }}</time></dd>
             <dt>Nguồn</dt>
             <dd><a href="{{ ico_price.source_url }}">{{ ico_price.source_name }}</a></dd>
+            {% if ico_freshness_label %}
+              <dt>Độ mới ({{ ico_age_days }} ngày)</dt>
+              <dd>
+                <span class="badge {% if ico_freshness_status == 'stale' %}badge--warning{% elif ico_freshness_status == 'within_threshold' %}badge--success{% else %}badge--neutral{% endif %}">
+                  {{ ico_freshness_label }}
+                </span>
+              </dd>
+            {% endif %}
           </dl>
         {% else %}
           <p class="overview-state">Chưa có dữ liệu</p>

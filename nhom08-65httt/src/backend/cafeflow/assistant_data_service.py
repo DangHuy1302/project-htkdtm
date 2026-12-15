@@ -25,6 +25,7 @@ from .data_freshness import (
     VIETNAM_TIME_ZONE,
     calendar_age,
     elapsed_age,
+    freshness_limit as _freshness_limit,
     freshness_status,
     valid_market_observations,
     vietnam_date,
@@ -104,13 +105,6 @@ _SOURCE_DOMAINS = {
 }
 _HTTPS_URL = URLValidator(schemes=["https"])
 MAX_ASSISTANT_OBSERVATIONS = 24
-
-
-def _freshness_limit(setting):
-    value = getattr(settings, setting, None)
-    if isinstance(value, str) and value.isascii() and value.isdecimal() and len(value) <= 9:
-        value = int(value)
-    return value if type(value) is int and 0 <= value <= timedelta.max.days else None
 
 
 def assert_assistant_data_access(user, group_id: str) -> None:
