@@ -9,12 +9,12 @@
       <h1>Giá cà phê</h1>
       <p>Giá nội địa, giá kỳ hạn được Giacaphe.com công bố lại và giá chỉ báo được lưu thành các nhóm riêng.</p>
     </div>
-    <a class="button" href="{% url 'price-list' %}?format=json">Xem dữ liệu JSON</a>
+    <a class="button button--outline button--sm" href="{% url 'price-list' %}?format=json">Xem dữ liệu JSON</a>
   </header>
 
   {% for group in price_groups %}
     <section class="price-section" aria-labelledby="price-group-{{ forloop.counter }}">
-      <header class="page-heading">
+      <header class="section-heading">
         <div>
           <h2 id="price-group-{{ forloop.counter }}">{{ group.title }}</h2>
           <p>{{ group.description }}</p>
@@ -56,9 +56,9 @@
           </table>
         </div>
       {% else %}
-        <section class="card empty-state">
-          <p>Chưa có dữ liệu trong nhóm giá này.</p>
-        </section>
+        <div class="card empty-state empty-state--compact">
+          <p>Chưa có dữ liệu trong nhóm <strong>{{ group.title|lower }}</strong>.</p>
+        </div>
       {% endif %}
     </section>
   {% endfor %}

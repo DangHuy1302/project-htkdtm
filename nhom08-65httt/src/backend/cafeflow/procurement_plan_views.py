@@ -70,18 +70,26 @@ def plan_access(view):
     return wrapped
 
 
+def _attach_plan_displays(plan):
+    plan.quantity_display = _format_amount(plan.quantity_kg, 3, trim=True)
+    plan.budget_display = _format_amount(plan.budget_vnd)
+    return plan
+
+
 @plan_access
 @require_safe
 def plan_list(request, *, plans):
     rows = plans.select_related("owner", "civicrm_organization").annotate(snapshot_count=Count("scenarios")).order_by("-pk")
     page = Paginator(rows, _PAGE_SIZE).get_page(request.GET.get("page"))
+    for item in page:
+        _attach_plan_displays(item)
     return render(request, "cafeflow/procurement_plan_list.html", {"page": page})
 
 
 @plan_access
 @require_safe
 def plan_detail(request, pk, *, plans):
-    plan = get_object_or_404(plans.select_related("owner", "civicrm_organization"), pk=pk)
+    plan = _attach_plan_displays(get_object_or_404(plans.select_related("owner", "civicrm_organization"), pk=pk))
     page = Paginator(plan.scenarios.all(), _PAGE_SIZE).get_page(request.GET.get("page"))
     return render(request, "cafeflow/procurement_plan_detail.html", {"plan": plan, "page": page})
 

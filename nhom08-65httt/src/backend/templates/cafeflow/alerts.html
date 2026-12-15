@@ -5,8 +5,8 @@
 {% block section_title %}Cảnh báo{% endblock %}
 
 {% block extra_head %}
-  <link rel="stylesheet" href="{% static 'cafeflow/alerts.css' %}">
-  <script src="{% static 'cafeflow/alerts.js' %}" defer></script>
+  <link rel="stylesheet" href="{% static 'cafeflow/alerts.css' %}?v=20261215-5">
+  <script src="{% static 'cafeflow/alerts.js' %}?v=20261215-5" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -29,31 +29,31 @@
           <label for="alert-filter-status">Trạng thái</label>
           <select id="alert-filter-status" name="status">
             <option value="">Tất cả trạng thái</option>
-            <option value="open">open</option>
-            <option value="in_progress">in_progress</option>
-            <option value="resolved">resolved</option>
-            <option value="dismissed">dismissed</option>
+            <option value="open">Chờ xử lý</option>
+            <option value="in_progress">Đang xử lý</option>
+            <option value="resolved">Đã xử lý</option>
+            <option value="dismissed">Đã bỏ qua</option>
           </select>
         </div>
         <div class="field">
           <label for="alert-filter-priority">Mức ưu tiên</label>
           <select id="alert-filter-priority" name="priority">
             <option value="">Tất cả mức ưu tiên</option>
-            <option value="low">low</option>
-            <option value="medium">medium</option>
-            <option value="high">high</option>
+            <option value="low">Thấp</option>
+            <option value="medium">Trung bình</option>
+            <option value="high">Cao</option>
           </select>
         </div>
         <div class="field">
           <label for="alert-filter-type">Loại cảnh báo</label>
           <select id="alert-filter-type" name="alert_type">
             <option value="">Tất cả loại</option>
-            <option value="market_price_threshold">market_price_threshold</option>
-            <option value="market_price_threshold_crossing">market_price_threshold_crossing</option>
-            <option value="market_price_change">market_price_change</option>
-            <option value="procurement_budget_exceeded">procurement_budget_exceeded</option>
-            <option value="data_quality_stale">data_quality_stale</option>
-            <option value="data_quality_missing">data_quality_missing</option>
+            <option value="market_price_threshold">Ngưỡng giá thị trường</option>
+            <option value="market_price_threshold_crossing">Vượt ngưỡng giá</option>
+            <option value="market_price_change">Biến động giá</option>
+            <option value="procurement_budget_exceeded">Vượt ngân sách thu mua</option>
+            <option value="data_quality_stale">Dữ liệu quá hạn</option>
+            <option value="data_quality_missing">Thiếu dữ liệu</option>
           </select>
         </div>
         <div class="field">

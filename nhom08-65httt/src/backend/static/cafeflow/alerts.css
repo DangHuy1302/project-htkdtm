@@ -364,3 +364,8 @@
   .alert-reset-button { width: fit-content; }
   .alert-action-option legend .status { display: table; margin: .35rem 0 0; }
 }
+
+.status[data-status="open"] { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+.status[data-status="in_progress"] { background: #e0f2fe; color: #075985; border-color: #bae6fd; }
+.status[data-status="resolved"] { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+.status[data-status="dismissed"] { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }

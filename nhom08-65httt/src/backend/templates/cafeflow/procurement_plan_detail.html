@@ -14,8 +14,8 @@
       <dt>Hàng hóa</dt><dd>{{ plan.commodity }}</dd>
       <dt>Người sở hữu</dt><dd>{{ plan.owner.get_username }}</dd>
       <dt>Ngày dự kiến</dt><dd>{{ plan.planned_for|date:"d/m/Y" }}</dd>
-      <dt>Khối lượng</dt><dd>{{ plan.quantity_kg }} kg</dd>
-      <dt>Ngân sách</dt><dd>{{ plan.budget_vnd }} VND</dd>
+      <dt>Khối lượng</dt><dd>{{ plan.quantity_display }} kg</dd>
+      <dt>Ngân sách</dt><dd>{{ plan.budget_display }} VND</dd>
       {% if plan.civicrm_organization %}
         <dt>Nhà cung cấp</dt>
         <dd>

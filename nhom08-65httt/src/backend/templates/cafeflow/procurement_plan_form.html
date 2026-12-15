@@ -3,7 +3,7 @@
 {% block procurement_content %}
 <header class="page-heading">
   <div>
-    {% if plan %}<a href="{% url 'procurement-plan-detail' plan.pk %}">Quay lại kế hoạch</a>{% else %}<a href="{% url 'procurement-plan-list' %}">Quay lại danh sách</a>{% endif %}
+    {% if plan %}<a class="back-link" href="{% url 'procurement-plan-detail' plan.pk %}">&larr; Quay lại kế hoạch</a>{% else %}<a class="back-link" href="{% url 'procurement-plan-list' %}">&larr; Quay lại danh sách</a>{% endif %}
     <h1>{% if plan %}Chỉnh sửa kế hoạch{% else %}Tạo kế hoạch{% endif %}</h1>
   </div>
 </header>
@@ -31,6 +31,11 @@
     {% for field in form.visible_fields %}
       {% include "cafeflow/procurement_field.html" with field=field only %}
     {% endfor %}
+    {% if form.commodity_choices %}
+      <datalist id="commodity-options">
+        {% for item in form.commodity_choices %}<option value="{{ item }}">{% endfor %}
+      </datalist>
+    {% endif %}
     <button class="button" type="submit">Lưu kế hoạch</button>
   </form>
 </section>

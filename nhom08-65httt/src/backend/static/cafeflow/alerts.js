@@ -56,10 +56,41 @@
     return cell;
   }
 
-  function makeBadge(value) {
+  const ALERT_TYPE_LABELS = {
+    market_price_threshold: "Ngưỡng giá thị trường",
+    market_price_threshold_crossing: "Vượt ngưỡng giá",
+    market_price_change: "Biến động giá",
+    procurement_budget_exceeded: "Vượt ngân sách thu mua",
+    price_threshold: "Ngưỡng giá thị trường",
+    price_change: "Biến động giá",
+    procurement_budget_overrun: "Vượt ngân sách thu mua",
+    data_quality_stale: "Dữ liệu quá hạn",
+    data_quality_missing: "Thiếu dữ liệu",
+  };
+  const PRIORITY_LABELS = {
+    low: "Thấp",
+    medium: "Trung bình",
+    high: "Cao",
+  };
+  const STATUS_LABELS = {
+    open: "Chờ xử lý",
+    in_progress: "Đang xử lý",
+    resolved: "Đã xử lý",
+    dismissed: "Đã bỏ qua",
+  };
+
+  function labelFrom(map, value, fallback = "Không xác định") {
+    if (typeof value !== "string" || !value) return fallback;
+    return map[value] || value;
+  }
+
+  function makeBadge(value, labels = STATUS_LABELS) {
     const badge = document.createElement("span");
     badge.className = "status";
-    badge.textContent = value;
+    if (typeof value === "string" && value) {
+      badge.dataset.status = value;
+    }
+    badge.textContent = labelFrom(labels, value);
     return badge;
   }
 
@@ -111,13 +142,13 @@
       }
       row.append(
         idCell,
-        makeCell(typeof item.alert_type === "string" ? item.alert_type : "Không xác định"),
-        makeCell(typeof item.priority === "string" ? item.priority : "Không xác định"),
+        makeCell(labelFrom(ALERT_TYPE_LABELS, item.alert_type)),
+        makeCell(labelFrom(PRIORITY_LABELS, item.priority)),
         makeCell(typeof item.reason === "string" ? item.reason : "Không xác định"),
       );
 
       const statusCell = document.createElement("td");
-      if (typeof item.status === "string") statusCell.append(makeBadge(item.status));
+      if (typeof item.status === "string") statusCell.append(makeBadge(item.status, STATUS_LABELS));
       else statusCell.textContent = "Không xác định";
       row.append(statusCell, makeCell(assigneeLabel(item.assignee)));
       row.append(makeDateCell(item.created_at), makeDateCell(item.updated_at));
@@ -250,6 +281,41 @@
     }
   });
 
+  async function enhanceAssigneeFilter(initialAssignee) {
+    const field = form.elements.namedItem("assignee");
+    if (!field || field.tagName !== "INPUT") return;
+    try {
+      const response = await fetch("/api/v1/alerts/assignees/", {
+        headers: { Accept: "application/json" },
+        credentials: "same-origin",
+      });
+      if (!response.ok) return;
+      const payload = await response.json();
+      const items = Array.isArray(payload) ? payload : (Array.isArray(payload?.items) ? payload.items : []);
+      if (!items.length) return;
+      const select = document.createElement("select");
+      select.id = field.id;
+      select.name = field.name;
+      const allOption = document.createElement("option");
+      allOption.value = "";
+      allOption.textContent = "Tất cả người phụ trách";
+      select.append(allOption);
+      for (const user of items) {
+        if (!user || user.id === undefined || !user.username) continue;
+        const opt = document.createElement("option");
+        opt.value = String(user.id);
+        opt.textContent = user.username;
+        select.append(opt);
+      }
+      if (initialAssignee) select.value = initialAssignee;
+      const label = form.querySelector(`label[for="${field.id}"]`);
+      if (label) label.textContent = "Người phụ trách";
+      field.replaceWith(select);
+    } catch (_err) {
+      // Giữ nguyên ô nhập ID nếu không tải được danh sách theo quyền hiện tại.
+    }
+  }
+
   retryButton.addEventListener("click", loadAlerts);
   const initialParams = new URLSearchParams(window.location.search);
   for (const name of ["status", "priority", "alert_type", "assignee"]) {
@@ -259,5 +325,6 @@
   }
   const initialPage = Number(initialParams.get("page"));
   if (Number.isInteger(initialPage) && initialPage > 0) state.page = initialPage;
+  enhanceAssigneeFilter(initialParams.get("assignee") || "");
   loadAlerts();
 })();

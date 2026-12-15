@@ -159,10 +159,25 @@
   };
 
   const statusLabels = {
-    open: "Mở",
+    open: "Chờ xử lý",
     in_progress: "Đang xử lý",
-    resolved: "Đã hoàn thành",
+    resolved: "Đã xử lý",
     dismissed: "Đã bỏ qua",
+  };
+
+  const alertTypeLabels = {
+    market_price_threshold: "Ngưỡng giá thị trường",
+    market_price_threshold_crossing: "Vượt ngưỡng giá",
+    market_price_change: "Biến động giá",
+    procurement_budget_exceeded: "Vượt ngân sách thu mua",
+    data_quality_stale: "Dữ liệu quá hạn",
+    data_quality_missing: "Thiếu dữ liệu",
+  };
+
+  const priorityLabels = {
+    low: "Thấp",
+    medium: "Trung bình",
+    high: "Cao",
   };
 
   const actionLabels = {
@@ -177,6 +192,8 @@
   function displayValue(value, key = "") {
     if (value === null || value === undefined || value === "") return "Không có dữ liệu";
     if (key === "status" || key === "from_status" || key === "to_status") return statusLabels[value] || String(value);
+    if (key === "alert_type") return alertTypeLabels[value] || String(value);
+    if (key === "priority") return priorityLabels[value] || String(value);
     if (key === "is_actionable") return value ? "Có" : "Không";
     if (key === "assignee") return value && value.username ? value.username : "Chưa được giao";
     if (typeof value === "object") return JSON.stringify(value);

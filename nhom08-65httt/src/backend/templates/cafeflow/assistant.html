@@ -13,9 +13,9 @@
 <div class="assistant-page">
   <header class="page-heading assistant-heading">
     <div>
-      <p class="assistant-eyebrow">CF-012 · DEVELOPMENT PREVIEW</p>
-      <h1>AI Market Assistant</h1>
-      <p>Đặt câu hỏi về giá cà phê, tỷ giá, biến động, tin tức hoặc độ mới dữ liệu.</p>
+      <p class="assistant-eyebrow">CF-012 · AI MARKET ASSISTANT</p>
+      <h1>Trợ lý phân tích thị trường</h1>
+      <p>Đặt câu hỏi bằng tiếng Việt (có dấu hoặc không dấu) hoặc tiếng Anh về giá cà phê, tỷ giá, biến động, tin tức hoặc độ mới dữ liệu.</p>
     </div>
     <span class="assistant-mode-badge">Read-only mode</span>
   </header>
@@ -127,7 +127,7 @@
         <p class="assistant-eyebrow">DỮ LIỆU BACKEND</p>
         <h2 id="assistant-groups-heading">{{ connected_question_groups|length }} nhóm đã kết nối</h2>
       </div>
-      <p>Giá cà phê, tỷ giá và trạng thái freshness được đọc từ dữ liệu đã lưu.</p>
+      <p>Giá cà phê, tỷ giá và độ mới dữ liệu được đọc từ hệ thống đã lưu.</p>
     </div>
     <div class="assistant-group-grid">
       {% for group in connected_question_groups %}
@@ -146,6 +146,7 @@
     </div>
   </section>
 
+  {% if unavailable_question_groups %}
   <section class="assistant-groups assistant-groups--unavailable" aria-labelledby="assistant-unavailable-heading">
     <div class="assistant-section-heading">
       <div>
@@ -175,5 +176,6 @@
       {% endfor %}
     </div>
   </section>
+  {% endif %}
 </div>
 {% endblock %}

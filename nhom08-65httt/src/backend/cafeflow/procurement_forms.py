@@ -146,11 +146,22 @@ class PurchasePlanForm(forms.ModelForm):
         model = PurchasePlan
         fields = ("name", "commodity", "planned_for", "quantity_kg", "budget_vnd")
         labels = {"name": "Tên kế hoạch", "commodity": "Mã hàng hóa", "planned_for": "Ngày dự kiến"}
-        widgets = {"planned_for": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})}
-        help_texts = {"commodity": "Dùng mã hàng hóa của chuỗi giá, ví dụ robusta."}
+        widgets = {
+            "name": forms.TextInput(attrs={"placeholder": "Ví dụ: Thu mua Robusta quý I/2027"}),
+            "commodity": forms.TextInput(attrs={"list": "commodity-options", "placeholder": "Ví dụ: robustas"}),
+            "planned_for": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+        }
+        help_texts = {
+            "commodity": "Chọn hoặc nhập mã hàng hóa khớp chuỗi giá hiện có (ví dụ: robustas).",
+            "quantity_kg": "Nhập khối lượng tính bằng kg (ví dụ: 1000).",
+            "budget_vnd": "Nhập ngân sách tối đa bằng VND (ví dụ: 80000000).",
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.commodity_choices = tuple(
+            PriceSeries.objects.order_by("commodity").values_list("commodity", flat=True).distinct()
+        )
         self.civicrm_enabled = integration_enabled()
         self.civicrm_selected_name = ""
         if self.civicrm_enabled:
