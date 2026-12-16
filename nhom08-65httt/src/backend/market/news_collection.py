@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import connection, transaction
 from django.utils import timezone
 import requests
@@ -12,7 +13,7 @@ NEWS_LOCK_KEY = 813004
 
 
 def collect_giacaphe_news():
-    """Collect Giacaphe RSS metadata without persisting publisher excerpts."""
+    """Collect Giacaphe RSS metadata and optionally retain its short description."""
     source, _ = Source.objects.get_or_create(
         code=giacaphe_news.SOURCE_CODE,
         defaults={"name": "Giacaphe.com"},
@@ -26,7 +27,9 @@ def collect_giacaphe_news():
             run = CollectionRun.objects.create(source=source, source_url=giacaphe_news.FEED_URL)
             try:
                 payload = download_feed(run)
-                items, issues = giacaphe_news.parse_feed(payload)
+                items, issues = giacaphe_news.parse_feed(
+                    payload, include_description=settings.CAFEFLOW_GIACAPHE_RSS_DESCRIPTION_ENABLED,
+                )
                 run.rows_received = len(items) + len(issues)
                 run.rejected_count = len(issues)
                 QualityIssue.objects.bulk_create(
@@ -98,15 +101,17 @@ def publish_news(run, items):
                 quality_status=item.quality_status,
                 topic=item.topic,
                 content_excerpt="",
+                rss_description=item.content_excerpt,
             )
             run.created_count += 1
             continue
 
         if article.content_hash == item.content_hash:
             article.collected_at = now
-            if article.content_excerpt:
+            if article.content_excerpt or article.rss_description != item.content_excerpt:
                 article.content_excerpt = ""
-                article.save(update_fields=["collected_at", "content_excerpt"])
+                article.rss_description = item.content_excerpt
+                article.save(update_fields=["collected_at", "content_excerpt", "rss_description"])
                 run.revised_count += 1
             else:
                 article.save(update_fields=["collected_at"])
@@ -120,9 +125,12 @@ def publish_news(run, items):
         article.quality_status = item.quality_status
         article.topic = item.topic
         article.content_excerpt = ""
+        article.rss_description = item.content_excerpt
+        article.article_highlights = ""
+        article.highlights_checked_hash = ""
         article.save(update_fields=[
             "title", "published_at", "collected_at", "content_hash", "quality_status",
-            "topic", "content_excerpt",
+            "topic", "content_excerpt", "rss_description", "article_highlights", "highlights_checked_hash",
         ])
         run.revised_count += 1
 

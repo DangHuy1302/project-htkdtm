@@ -33,6 +33,23 @@ class GiacapheNewsParserTests(SimpleTestCase):
         self.assertNotIn("Full article body", repr(item))
         self.assertEqual(len(item.content_hash), 64)
 
+    def test_summary_keeps_facts_and_excludes_repeated_title_and_footer(self):
+        feed = """<rss><channel><item>
+          <title>Market update</title><link>https://giacaphe.com/market-update/</link>
+          <description><![CDATA[
+            <p>Market update</p>
+            <p>Shipments rose 15% in November.</p>
+            <p>Supply is expected to tighten in January.</p>
+            <p>The post <a href="#">Market update</a> appeared first on Giacaphe.</p>
+          ]]></description>
+        </item></channel></rss>"""
+        items, issues = parse_feed(feed.encode(), include_description=True)
+        self.assertFalse(issues)
+        self.assertEqual(
+            items[0].content_excerpt,
+            "Shipments rose 15% in November.\n\nSupply is expected to tighten in January.",
+        )
+
     def test_missing_publication_date_is_partial_not_valid(self):
         feed = b"""<rss><channel><item>
           <title>Coffee update</title>

@@ -1,5 +1,6 @@
 from urllib.parse import urlsplit
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 from django.db.models import F, Q
@@ -21,6 +22,12 @@ def readable_news():
     return NewsArticle.objects.filter(
         quality_status__in=NewsArticle.QualityStatus.values,
     ).exclude(source__code__iexact="TEST").select_related("source")
+
+
+def news_rss_description(article):
+    if settings.CAFEFLOW_GIACAPHE_RSS_DESCRIPTION_ENABLED and article.source.code == SOURCE_CODE:
+        return article.rss_description
+    return ""
 
 
 def filter_news(articles, values):

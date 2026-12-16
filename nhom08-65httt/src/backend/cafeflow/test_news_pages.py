@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.db import DatabaseError, connection
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from accounts.roles import ADMIN_GROUP, ANALYST_GROUP
@@ -50,6 +50,29 @@ class NewsPagesTests(TestCase):
         self.assertNotContains(detail, "Tóm tắt")
         self.assertContains(detail, "27/11/2026 01:00")
         self.assertContains(detail, "27/11/2026 08:00")
+
+    def test_rss_description_appears_only_on_detail_when_enabled(self):
+        article = self.article("https://giacaphe.com/summary/", rss_description="Publisher brief")
+        other = self.article("https://partner.example/story/", source=self.other_source,
+                             rss_description="Other provider description")
+        with self.settings(CAFEFLOW_GIACAPHE_RSS_DESCRIPTION_ENABLED=False):
+            self.assertNotContains(self.client.get(reverse("news-list")), "Publisher brief")
+            self.assertNotContains(self.detail(article), "Publisher brief")
+
+        with self.settings(CAFEFLOW_GIACAPHE_RSS_DESCRIPTION_ENABLED=True):
+            listing = self.client.get(reverse("news-list"))
+            self.assertNotContains(listing, "Publisher brief")
+            self.assertNotContains(listing, "Other provider description")
+            self.assertContains(self.detail(article), "Publisher brief")
+            self.assertNotContains(self.detail(other), "Other provider description")
+
+    @override_settings(CAFEFLOW_GIACAPHE_RSS_DESCRIPTION_ENABLED=True)
+    def test_detail_prefers_reviewed_highlights_to_rss_description(self):
+        article = self.article("https://giacaphe.com/highlights/",
+                               rss_description="Publisher feed", article_highlights="Reviewed facts")
+        self.assertContains(self.detail(article), "Reviewed facts")
+        self.assertNotContains(self.detail(article), "Publisher feed")
+        self.assertNotContains(self.client.get(reverse("news-list")), "Reviewed facts")
 
     def test_news_list_mobile_card_labels_keep_detail_link_and_long_title(self):
         title = "Giá cà phê và triển vọng thị trường " * 8

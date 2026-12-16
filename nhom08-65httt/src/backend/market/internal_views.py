@@ -4,6 +4,7 @@ import re
 from datetime import date
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import DatabaseError
 from django.utils import timezone
 from rest_framework import status
@@ -13,9 +14,10 @@ from rest_framework.views import APIView
 from alerts.collection_workflow import collection_stream, evaluate_collection_alerts
 from market import collection, ico
 from market.giacaphe_collection import collect_giacaphe
-from market.giacaphe_news import FEED_URL
+from market.giacaphe_news import FEED_URL, SOURCE_CODE
 from market.models import CollectionRun
 from market.news_collection import collect_giacaphe_news
+from market.news_highlights import build_run_highlights
 from market.vcb_collection import DEFAULT_XML_URL, collect_vcb
 
 MONTH_PATTERN = re.compile(r"^[0-9]{4}-[0-9]{2}$")
@@ -340,3 +342,30 @@ class InternalCollectionAlertsView(APIView):
             "status": "failed" if failed else "evaluated" if results else "skipped",
             "results": results,
         }, status=502 if failed else 200)
+
+
+class InternalGiacapheNewsHighlightsView(APIView):
+    authentication_classes = []
+    permission_classes = []
+
+    def post(self, request, pk):
+        denied = _internal_token_error(request)
+        if denied is not None:
+            return denied
+        if request.data not in (None, {}):
+            return _error_response(400, "invalid_payload", "Request body must be an empty JSON object.")
+        run = CollectionRun.objects.select_related("source").filter(pk=pk).first()
+        if run is None:
+            return _error_response(404, "run_not_found", "Collection run was not found.")
+        if (
+            run.status != CollectionRun.Status.SUCCEEDED
+            or run.finished_at is None
+            or run.collected_at is None
+            or run.source.code != SOURCE_CODE
+            or run.source_url != FEED_URL
+        ):
+            return _error_response(409, "run_not_eligible", "A successful Giacaphe news collection run is required.")
+        if not settings.CAFEFLOW_GIACAPHE_ARTICLE_HIGHLIGHTS_ENABLED:
+            return Response({"run_id": run.pk, "status": "disabled"})
+        counts = build_run_highlights(run)
+        return Response({"run_id": run.pk, "status": "checked", **counts})

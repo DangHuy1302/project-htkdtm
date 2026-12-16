@@ -116,7 +116,34 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ 'http://web:8000/api/v1/internal/collection-runs/' + $json.body.run_id + '/alerts/' }}",
+        "url": "={{ 'http://web:8000/api/v1/internal/collection-runs/' + $json.body.run_id + '/news-highlights/' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}",
+        "options": {
+          "response": {"response": {"fullResponse": true, "neverError": true}},
+          "timeout": 45000
+        }
+      },
+      "id": "build-giacaphe-news-highlights",
+      "name": "Build Article Highlights",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [980, 220],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "cafeflow-internal-token",
+          "name": "CafeFlow Internal Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'http://web:8000/api/v1/internal/collection-runs/' + $('Trigger Giacaphe News Collector').first().json.body.run_id + '/alerts/' }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
@@ -252,9 +279,14 @@
         [{"node": "Check Collector Result", "type": "main", "index": 0}]
       ]
     },
+    "Build Article Highlights": {
+      "main": [
+        [{"node": "Evaluate Collection Alerts", "type": "main", "index": 0}]
+      ]
+    },
     "Check Collector Result": {
       "main": [
-        [{"node": "Evaluate Collection Alerts", "type": "main", "index": 0}],
+        [{"node": "Build Article Highlights", "type": "main", "index": 0}],
         [{"node": "Fail With Collector Error", "type": "main", "index": 0}]
       ]
     }
@@ -268,7 +300,7 @@
     "saveDataErrorExecution": "all",
     "saveDataSuccessExecution": "all"
   },
-  "versionId": "cafeflow-giacaphe-news-daily-v2",
+  "versionId": "cafeflow-giacaphe-news-daily-v3",
   "meta": {
     "templateCredsSetupCompleted": false
   },

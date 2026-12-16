@@ -1,7 +1,7 @@
 from unittest.mock import MagicMock, patch
 
 import requests
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from market.models import CollectionRun, NewsArticle, QualityIssue
 from market.news_collection import collect_giacaphe_news
@@ -58,6 +58,26 @@ class GiacapheNewsCollectionTests(TestCase):
 
         article.refresh_from_db()
         self.assertEqual(article.content_excerpt, "")
+
+    def test_rss_description_opt_in_sanitizes_updates_and_clears_on_disable(self):
+        feed = VALID_FEED.replace(
+            b"Publisher summary",
+            b"<![CDATA[<p>Publisher summary</p><script>hidden</script> " + b"x" * 1400 + b"]]>",
+        )
+        with patch("market.news_collection.download_feed", return_value=feed):
+            with override_settings(CAFEFLOW_GIACAPHE_RSS_DESCRIPTION_ENABLED=True):
+                collect_giacaphe_news()
+                article = NewsArticle.objects.get()
+                self.assertTrue(article.rss_description.startswith("Publisher summary\n\n"))
+                self.assertEqual(len(article.rss_description), 1200)
+                self.assertNotIn("hidden", article.rss_description)
+                self.assertEqual(article.content_excerpt, "")
+                self.assertEqual(collect_giacaphe_news().unchanged_count, 1)
+            with override_settings(CAFEFLOW_GIACAPHE_RSS_DESCRIPTION_ENABLED=False):
+                self.assertEqual(collect_giacaphe_news().revised_count, 1)
+
+        article.refresh_from_db()
+        self.assertEqual(article.rss_description, "")
 
     def test_missing_publication_date_is_persisted_as_partial(self):
         partial_feed = b"""<rss><channel><item>
