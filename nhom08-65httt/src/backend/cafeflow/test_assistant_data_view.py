@@ -26,7 +26,11 @@ class FakeGroups:
         self.names = set(names)
 
     def filter(self, *, name__in):
-        return SimpleNamespace(exists=lambda: bool(self.names.intersection(name__in)))
+        matched = self.names.intersection(name__in)
+        return SimpleNamespace(
+            exists=lambda: bool(matched),
+            values_list=lambda _field, *, flat: list(matched),
+        )
 
 
 class AssistantDataViewTests(TestCase):
@@ -102,7 +106,7 @@ class AssistantDataViewTests(TestCase):
         content = response.content.decode("utf-8")
 
         self.assertIn("5 nhóm đã kết nối", content)
-        self.assertIn("0 nhóm hiện unavailable", content)
+        self.assertNotIn('id="assistant-unavailable-heading"', content)
         self.assertEqual(content.count("Đã kết nối"), 5)
         self.assertEqual(content.count("Chưa khả dụng"), 0)
         self.assertNotIn("Development fixture", content)
@@ -173,7 +177,7 @@ class AssistantDataViewTests(TestCase):
 
         content = response.content.decode("utf-8")
         self.assertEqual(response.status_code, 200)
-        self.assertIn("market_movements", content)
+        self.assertIn('<p class="assistant-group-name">Biến động thị trường</p>', content)
         self.assertIn("Cảnh báo: dữ liệu đã cũ", content)
         self.assertIn("không đại diện cho dữ liệu hiện tại", content)
         self.assertIn("145.35", content)
