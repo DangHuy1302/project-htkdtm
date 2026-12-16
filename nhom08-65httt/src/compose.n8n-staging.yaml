@@ -45,7 +45,7 @@ services:
       - staging-automation
 
   n8n:
-    image: n8nio/n8n:1.106.3
+    image: n8nio/n8n:1.123.110
     environment:
       TZ: Asia/Ho_Chi_Minh
       GENERIC_TIMEZONE: Asia/Ho_Chi_Minh
