@@ -77,6 +77,15 @@ DATABASES = {"default": {
     "HOST": os.environ.get("POSTGRES_HOST", "127.0.0.1"),
     "PORT": os.environ.get("POSTGRES_PORT", "5432"),
 }}
+# The real and demo previews share a loopback hostname but use different databases.
+_preview_cookie_scope = {
+    "cafeflow_unified": "real",
+    "cafeflow_procurement_demo": "demo",
+}.get(DATABASES["default"]["NAME"])
+if _preview_cookie_scope:
+    SESSION_COOKIE_NAME = f"cafeflow_{_preview_cookie_scope}_sessionid"
+    CSRF_COOKIE_NAME = f"cafeflow_{_preview_cookie_scope}_csrftoken"
+
 LANGUAGE_CODE = "vi"
 TIME_ZONE = "Asia/Ho_Chi_Minh"
 USE_TZ = True
