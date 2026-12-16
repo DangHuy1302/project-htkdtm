@@ -226,7 +226,7 @@
                 </div>
               </div>
             {% else %}
-              <a class="button button--sm" href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">Đăng nhập</a>
+              <a class="button button--sm" href="{% url 'login' %}?next={% if request.resolver_match.url_name == 'overview' %}{{ request.path|urlencode }}{% else %}{{ request.get_full_path|urlencode }}{% endif %}">Đăng nhập</a>
             {% endif %}
           </div>
         </div>

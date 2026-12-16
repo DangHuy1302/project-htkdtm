@@ -2,11 +2,17 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.db import connection
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils.html import escape
 
+from accounts.roles import ADMIN_GROUP, ANALYST_GROUP
+from alerts.models import AlertEvent, AlertRule
+from procurement.models import PurchasePlan
+from procurement.tests import PLAN
 from market.models import CollectionRun, ExchangeRateObservation, PriceObservation, PriceSeries, Source
 
 
@@ -161,3 +167,33 @@ class OverviewIntegrationTests(TestCase):
                 self.assertNotContains(response, "private-collector-trace")
                 if period == "all":
                     self.assertContains(response, "chỉ hiển thị 500 quan sát mới nhất trong 517 quan sát.")
+
+    def test_overview_uses_feature_statuses_without_disclosing_private_totals(self):
+        users = get_user_model().objects
+        analyst_role, _ = Group.objects.get_or_create(name=ANALYST_GROUP)
+        admin_role, _ = Group.objects.get_or_create(name=ADMIN_GROUP)
+        a = users.create_user(username="overview-analyst-a")
+        b = users.create_user(username="overview-analyst-b")
+        outsider = users.create_user(username="overview-outsider")
+        admin = users.create_user(username="overview-admin")
+        for analyst in (a, b):
+            analyst.groups.add(analyst_role)
+        admin.groups.add(admin_role)
+        PurchasePlan.objects.create(owner=a, **PLAN)
+        PurchasePlan.objects.create(owner=b, **PLAN)
+        rule = AlertRule.objects.create(code="overview-alert", rule_version="1", alert_type="market_price_threshold")
+        AlertEvent.objects.create(
+            rule=rule, rule_version="1", alert_type=rule.alert_type, priority="high",
+            reason="fixture", evidence={}, dedup_key="c" * 64, status="open",
+        )
+        for actor in (None, outsider, a, b, admin):
+            with self.subTest(actor=actor):
+                browser = Client()
+                if actor is not None:
+                    browser.force_login(actor)
+                page = browser.get(reverse("overview"))
+                self.assertEqual(page.status_code, 200)
+                self.assertEqual(page.context["module_statuses"]["procurement"][0], "Sẵn sàng")
+                self.assertEqual(page.context["module_statuses"]["alerts"][0], "Sẵn sàng")
+                self.assertNotContains(page, "2 kế hoạch")
+                self.assertNotContains(page, "1 đang mở")

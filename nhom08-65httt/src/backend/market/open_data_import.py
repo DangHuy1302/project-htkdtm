@@ -16,6 +16,7 @@ from django.db import transaction
 from django.utils import timezone as dj_timezone
 
 from market.models import CollectionRun, NewsArticle, RawDocument, Source
+from market.news_permissions import excerpt_permission_digest
 
 ALLOWED_OPEN_RIGHTS = ("ALLOWED",)
 PINK_SHEET_PERIOD_RE = re.compile(r"^(\d{4})M(0[1-9]|1[0-2])$")
@@ -111,8 +112,12 @@ def _validate_open_record(rec: dict) -> None:
     for field in required_rights:
         if rec.get(field) not in ALLOWED_OPEN_RIGHTS:
             raise ValueError(f"Record {rec.get('case_id')} blocked on {field}={rec.get(field)!r}")
-    if not rec.get("permission_ref"):
-        raise ValueError(f"Record {rec.get('case_id')} missing permission_ref")
+    permission_ref = rec.get("permission_ref")
+    if not isinstance(permission_ref, str) or not permission_ref.strip() or len(permission_ref.strip()) > 200:
+        raise ValueError(f"Record {rec.get('case_id')} has invalid permission_ref")
+    raw_sha256 = rec.get("raw_sha256")
+    if not isinstance(raw_sha256, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", raw_sha256):
+        raise ValueError(f"Record {rec.get('case_id')} has invalid raw_sha256")
     for field in ("source_id", "original_url", "title", "raw_sha256", "content_excerpt"):
         if not str(rec.get(field) or "").strip():
             raise ValueError(f"Record {rec.get('case_id')} missing {field}")
@@ -140,8 +145,13 @@ def import_verified_news_corpus(records: list[dict]) -> dict[str, CollectionRun]
                     "case_id": r.get("case_id"),
                     "split": r.get("split"),
                     "original_url": r["original_url"],
-                    "permission_ref": r["permission_ref"],
-                    "raw_sha256": r["raw_sha256"],
+                    "permission_ref": r["permission_ref"].strip(),
+                    "display_right": r["display_right"],
+                    "raw_sha256": r["raw_sha256"].lower(),
+                    "excerpt_digest": excerpt_permission_digest(
+                        source_code, r["original_url"], r["raw_sha256"].lower(),
+                        str(r["content_excerpt"])[:1200],
+                    ),
                 }
                 for r in items
             ],
@@ -170,7 +180,9 @@ def import_verified_news_corpus(records: list[dict]) -> dict[str, CollectionRun]
             q_status = NewsArticle.QualityStatus.VALID if pub_dt else NewsArticle.QualityStatus.PARTIAL
             topic = str(rec.get("topic_hint") or "other")[:100]
             excerpt = str(rec["content_excerpt"])[:1200]
-            content_hash = str(rec["raw_sha256"])[:64]
+            content_hash = rec["raw_sha256"].lower()
+            permission_ref = rec["permission_ref"].strip()
+            permission_digest = excerpt_permission_digest(source_code, rec["original_url"], content_hash, excerpt)
 
             article = NewsArticle.objects.select_for_update().filter(
                 source=source,
@@ -187,11 +199,18 @@ def import_verified_news_corpus(records: list[dict]) -> dict[str, CollectionRun]
                     quality_status=q_status,
                     topic=topic,
                     content_excerpt=excerpt,
+                    excerpt_permission_ref=permission_ref,
+                    excerpt_permission_digest=permission_digest,
                 )
                 run.created_count += 1
             elif article.content_hash == content_hash and article.content_excerpt == excerpt:
                 article.collected_at = now
-                article.save(update_fields=["collected_at"])
+                if article.excerpt_permission_revoked:
+                    article.save(update_fields=["collected_at"])
+                else:
+                    article.excerpt_permission_ref = permission_ref
+                    article.excerpt_permission_digest = permission_digest
+                    article.save(update_fields=["collected_at", "excerpt_permission_ref", "excerpt_permission_digest"])
                 run.unchanged_count += 1
             else:
                 article.title = rec["title"][:500]
@@ -201,6 +220,8 @@ def import_verified_news_corpus(records: list[dict]) -> dict[str, CollectionRun]
                 article.quality_status = q_status
                 article.topic = topic
                 article.content_excerpt = excerpt
+                article.excerpt_permission_ref = permission_ref
+                article.excerpt_permission_digest = permission_digest
                 article.save(
                     update_fields=[
                         "title",
@@ -210,6 +231,8 @@ def import_verified_news_corpus(records: list[dict]) -> dict[str, CollectionRun]
                         "quality_status",
                         "topic",
                         "content_excerpt",
+                        "excerpt_permission_ref",
+                        "excerpt_permission_digest",
                     ]
                 )
                 run.revised_count += 1

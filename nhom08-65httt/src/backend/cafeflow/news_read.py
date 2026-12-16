@@ -10,8 +10,9 @@ from accounts.roles import ADMIN_GROUP, ANALYST_GROUP
 from cafeflow.data_freshness import VIETNAM_TIME_ZONE
 from market.giacaphe_news import ALLOWED_ARTICLE_HOST, SOURCE_CODE
 from market.models import NewsArticle
+from market.news_permissions import permitted_excerpt
 
-OPEN_EXCERPT_SOURCES = ("noaa_climate_gov", "world_bank_okr")
+OPEN_EXCERPT_SOURCES = {"noaa_climate_gov", "world_bank_okr"}
 
 
 def can_read_news(user):
@@ -33,8 +34,12 @@ def news_rss_description(article):
 
 
 def news_source_excerpt(article):
-    if article.source.code in OPEN_EXCERPT_SOURCES:
-        return article.content_excerpt
+    return permitted_excerpt(article) if article.source.code in OPEN_EXCERPT_SOURCES else ""
+
+
+def news_article_highlights(article):
+    if settings.CAFEFLOW_GIACAPHE_ARTICLE_HIGHLIGHTS_ENABLED and article.source.code == SOURCE_CODE:
+        return article.article_highlights
     return ""
 
 

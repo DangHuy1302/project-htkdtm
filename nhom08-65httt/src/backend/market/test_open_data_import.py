@@ -11,6 +11,7 @@ import openpyxl
 from django.test import TestCase
 
 from market.models import CollectionRun, NewsArticle, PriceObservation, RawDocument, Source
+from market.news_permissions import permitted_excerpt
 from market.open_data_import import import_verified_news_corpus, parse_worldbank_pink_sheet
 
 
@@ -101,3 +102,32 @@ class OpenDataImportTests(TestCase):
         self.assertEqual(rows[3].series_code, "wb_coffee_robusta_monthly")
         self.assertEqual(rows[3].effective_month, date(2026, 11, 1))
         self.assertEqual(rows[3].value_usd_per_kg, Decimal("3.32"))
+
+    def test_display_grant_tracks_exact_revision_and_respects_revocation_on_reimport(self):
+        record = self._sample_records()[0]
+        import_verified_news_corpus([record])
+        article = NewsArticle.objects.get(original_url=record["original_url"])
+        self.assertEqual(permitted_excerpt(article), record["content_excerpt"])
+
+        article.content_excerpt = "Unreviewed replacement"
+        article.save(update_fields=["content_excerpt"])
+        self.assertEqual(permitted_excerpt(article), "")
+
+        revised = dict(record, raw_sha256="d" * 64, content_excerpt="New reviewed text")
+        import_verified_news_corpus([revised])
+        article.refresh_from_db()
+        self.assertEqual(permitted_excerpt(article), revised["content_excerpt"])
+
+        article.excerpt_permission_revoked = True
+        article.save(update_fields=["excerpt_permission_revoked"])
+        import_verified_news_corpus([revised])
+        article.refresh_from_db()
+        self.assertEqual(permitted_excerpt(article), "")
+        self.assertTrue(article.excerpt_permission_revoked)
+
+    def test_import_rejects_missing_or_malformed_grant_evidence(self):
+        record = self._sample_records()[0]
+        for invalid in ({"permission_ref": " "}, {"raw_sha256": "invalid"}, {"display_right": "PENDING"}):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                import_verified_news_corpus([record | invalid])
+        self.assertFalse(NewsArticle.objects.exists())

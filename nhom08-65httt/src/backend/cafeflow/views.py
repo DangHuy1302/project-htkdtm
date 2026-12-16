@@ -14,6 +14,7 @@ from cafeflow.news_api import NewsFilters
 from cafeflow.news_read import (
     can_read_news,
     filter_news,
+    news_article_highlights,
     news_rss_description,
     news_source_excerpt,
     news_source_url,
@@ -23,10 +24,8 @@ from cafeflow.bi_navigation import bi_dashboards
 from cafeflow.data_freshness import calendar_age, freshness_label, freshness_status
 from cafeflow.price_history import HISTORY_LIMIT, HISTORY_RANGES, history_chart, price_change as _price_change
 from cafeflow.source_status import source_freshness_policy, source_statuses
-from alerts.models import AlertEvent
-from market.models import MarketBrief, NewsAnalysisAttempt, NewsArticle, PriceSeries
+from market.models import PriceSeries
 from market.views import current_prices
-from procurement.models import PurchasePlan
 
 
 logger = logging.getLogger(__name__)
@@ -104,38 +103,16 @@ def overview(request):
 
 
 def _overview_module_statuses():
-    """Build real-time operational badges for the Overview module cards."""
+    """Show feature status without querying private records on the public Overview."""
     bi_ready = bool(bi_dashboards())
-    statuses = {
-        "procurement": ("Chưa có kế hoạch", "badge--info"),
-        "news": ("Chưa có dữ liệu", "badge--warning"),
+    return {
+        "procurement": ("Sẵn sàng", "badge--success"),
+        "news": ("Theo quyền nguồn", "badge--info"),
         "alerts": ("Sẵn sàng", "badge--success"),
-        "briefs": ("Chưa có bản tin", "badge--warning"),
+        "briefs": ("Fallback sẵn", "badge--info"),
         "bi": ("3 Dashboard · 1 DEMO" if bi_ready else "Chưa cấu hình", "badge--gold" if bi_ready else "badge--warning"),
         "assistant": ("Chỉ đọc", "badge--success"),
     }
-    try:
-        plan_count = PurchasePlan.objects.count()
-        if plan_count > 0:
-            statuses["procurement"] = (f"{plan_count} kế hoạch", "badge--success")
-
-        news_count = readable_news().count()
-        ai_count = NewsAnalysisAttempt.objects.filter(status=NewsAnalysisAttempt.Status.SUCCEEDED).count()
-        if news_count > 0 and ai_count > 0:
-            statuses["news"] = (f"{news_count} tin thật", "badge--success")
-        elif news_count > 0:
-            statuses["news"] = (f"{news_count} tin · Chưa AI", "badge--info")
-
-        active_alerts = AlertEvent.objects.filter(status__in=["open", "in_progress"]).count()
-        if active_alerts > 0:
-            statuses["alerts"] = (f"{active_alerts} đang mở", "badge--warning")
-
-        brief_count = MarketBrief.objects.count()
-        if brief_count > 0:
-            statuses["briefs"] = (f"{brief_count} bản tin (Fallback)", "badge--info")
-    except DatabaseError:
-        logger.warning("Could not load dynamic overview module statuses")
-    return statuses
 
 
 def sources_page(request):
@@ -211,7 +188,13 @@ def news_detail(request, news_id):
         return render(request, "cafeflow/news_access.html", status=403)
 
     try:
-        article = get_object_or_404(_news_metadata("rss_description", "article_highlights", "content_excerpt"), pk=news_id)
+        article = get_object_or_404(
+            _news_metadata(
+                "rss_description", "article_highlights", "content_excerpt", "content_hash",
+                "excerpt_permission_ref", "excerpt_permission_digest", "excerpt_permission_revoked",
+            ),
+            pk=news_id,
+        )
     except DatabaseError:
         return _news_unavailable(request, "cafeflow/news_detail.html")
 
@@ -219,6 +202,6 @@ def news_detail(request, news_id):
         "news": article,
         "source_url": news_source_url(article),
         "rss_description": news_rss_description(article),
-        "article_highlights": article.article_highlights,
+        "article_highlights": news_article_highlights(article),
         "content_excerpt": news_source_excerpt(article),
     })

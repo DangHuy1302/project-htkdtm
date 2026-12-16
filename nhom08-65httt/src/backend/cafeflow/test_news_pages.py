@@ -8,6 +8,7 @@ from django.urls import reverse
 
 from accounts.roles import ADMIN_GROUP, ANALYST_GROUP
 from market.models import NewsArticle, Source
+from market.open_data_import import import_verified_news_corpus
 
 
 class NewsPagesTests(TestCase):
@@ -66,7 +67,10 @@ class NewsPagesTests(TestCase):
             self.assertContains(self.detail(article), "Publisher brief")
             self.assertNotContains(self.detail(other), "Other provider description")
 
-    @override_settings(CAFEFLOW_GIACAPHE_RSS_DESCRIPTION_ENABLED=True)
+    @override_settings(
+        CAFEFLOW_GIACAPHE_RSS_DESCRIPTION_ENABLED=True,
+        CAFEFLOW_GIACAPHE_ARTICLE_HIGHLIGHTS_ENABLED=True,
+    )
     def test_detail_prefers_reviewed_highlights_to_rss_description(self):
         article = self.article("https://giacaphe.com/highlights/",
                                rss_description="Publisher feed", article_highlights="Reviewed facts")
@@ -239,17 +243,24 @@ class NewsPagesTests(TestCase):
             self.assertNotIn("internal detail", "\n".join(logs.output))
 
     def test_open_source_excerpt_is_shown_and_escaped_while_giacaphe_remains_hidden(self):
-        wb_source = Source.objects.create(code="world_bank_okr", name="World Bank OKR")
-        wb_article = self.article(
-            "https://openknowledge.worldbank.org/handle/10986/45735",
-            source=wb_source,
-            title="Commodity Markets Outlook",
-            content_excerpt="Coffee supply <script>alert('xss')</script> outlook.",
-        )
-        g_article = self.article(
-            "https://giacaphe.com/no-open-excerpt/",
-            content_excerpt="Hidden restricted excerpt",
-        )
+        record = {
+            "source_id": "world_bank_okr",
+            "original_url": "https://openknowledge.worldbank.org/handle/10986/45735",
+            "title": "Commodity Markets Outlook",
+            "content_excerpt": "Coffee supply <script>alert('xss')</script> outlook.",
+            "raw_sha256": "c" * 64,
+            "permission_ref": "test-reviewed-document",
+            **dict.fromkeys(("collect_right", "store_right", "display_right", "ai_right"), "ALLOWED"),
+        }
+        import_verified_news_corpus([record])
+        wb_article = NewsArticle.objects.get(original_url=record["original_url"])
+        restricted = record | {
+            "source_id": "giacaphe",
+            "original_url": "https://giacaphe.com/no-open-excerpt/",
+            "content_excerpt": "Hidden restricted excerpt",
+        }
+        import_verified_news_corpus([restricted])
+        g_article = NewsArticle.objects.get(original_url=restricted["original_url"])
         r_wb = self.detail(wb_article)
         self.assertContains(r_wb, "Trích đoạn nguồn đủ quyền")
         self.assertContains(r_wb, "&lt;script&gt;alert(&#x27;xss&#x27;)&lt;/script&gt;")
@@ -257,3 +268,21 @@ class NewsPagesTests(TestCase):
         r_g = self.detail(g_article)
         self.assertNotContains(r_g, "Trích đoạn nguồn đủ quyền")
         self.assertNotContains(r_g, "Hidden restricted excerpt")
+
+    def test_legacy_open_source_article_requires_document_grant(self):
+        source = Source.objects.create(code="world_bank_okr", name="World Bank OKR")
+        article = self.article("https://openknowledge.worldbank.org/handle/10986/12345", source=source)
+        self.assertNotContains(self.detail(article), article.content_excerpt)
+
+    @override_settings(
+        CAFEFLOW_GIACAPHE_RSS_DESCRIPTION_ENABLED=False,
+        CAFEFLOW_GIACAPHE_ARTICLE_HIGHLIGHTS_ENABLED=False,
+    )
+    def test_disabled_giacaphe_flags_hide_previously_saved_text(self):
+        article = self.article(
+            "https://giacaphe.com/retained-fields/",
+            rss_description="Retained RSS text", article_highlights="Retained highlights",
+        )
+        response = self.detail(article)
+        self.assertNotContains(response, "Retained RSS text")
+        self.assertNotContains(response, "Retained highlights")
