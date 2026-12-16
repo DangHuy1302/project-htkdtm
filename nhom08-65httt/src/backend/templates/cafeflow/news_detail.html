@@ -56,6 +56,11 @@
             <h2 id="news-summary-heading">Tóm tắt từ RSS</h2>
             {{ rss_description|linebreaks }}
         </section>
+        {% elif content_excerpt %}
+        <section aria-labelledby="news-summary-heading">
+            <h2 id="news-summary-heading">Trích đoạn nguồn đủ quyền</h2>
+            {{ content_excerpt|linebreaks }}
+        </section>
         {% endif %}
 
         <div class="news-detail-dates">

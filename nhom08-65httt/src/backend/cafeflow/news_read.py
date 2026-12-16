@@ -11,6 +11,8 @@ from cafeflow.data_freshness import VIETNAM_TIME_ZONE
 from market.giacaphe_news import ALLOWED_ARTICLE_HOST, SOURCE_CODE
 from market.models import NewsArticle
 
+OPEN_EXCERPT_SOURCES = ("noaa_climate_gov", "world_bank_okr")
+
 
 def can_read_news(user):
     return user.is_authenticated and user.is_active and (
@@ -27,6 +29,12 @@ def readable_news():
 def news_rss_description(article):
     if settings.CAFEFLOW_GIACAPHE_RSS_DESCRIPTION_ENABLED and article.source.code == SOURCE_CODE:
         return article.rss_description
+    return ""
+
+
+def news_source_excerpt(article):
+    if article.source.code in OPEN_EXCERPT_SOURCES:
+        return article.content_excerpt
     return ""
 
 

@@ -88,38 +88,38 @@
     <ul class="shortcut-grid">
       <li>
         <a class="shortcut-card" href="{% url 'procurement-plan-list' %}">
-          <span class="shortcut-card-top"><span class="shortcut-card-title">Kế hoạch thu mua</span><span class="badge badge--success">Sẵn sàng</span></span>
+          <span class="shortcut-card-top"><span class="shortcut-card-title">Kế hoạch thu mua</span><span class="badge {{ module_statuses.procurement.1|default:'badge--info' }}">{{ module_statuses.procurement.0|default:'Chưa có kế hoạch' }}</span></span>
           <span class="shortcut-card-desc">Lập kế hoạch, lưu snapshot bất biến và tính chênh lệch ngân sách.</span>
         </a>
       </li>
       <li>
         <a class="shortcut-card" href="{% url 'news-list' %}">
-          <span class="shortcut-card-top"><span class="shortcut-card-title">Tin thị trường</span><span class="badge badge--warning">Chờ nguồn thật</span></span>
+          <span class="shortcut-card-top"><span class="shortcut-card-title">Tin thị trường</span><span class="badge {{ module_statuses.news.1|default:'badge--warning' }}">{{ module_statuses.news.0|default:'Chưa có dữ liệu' }}</span></span>
           <span class="shortcut-card-desc">Theo dõi danh sách tin, bộ lọc và phân tích AI theo quyền nguồn.</span>
         </a>
       </li>
       <li>
         <a class="shortcut-card" href="{% url 'alerts-page' %}">
-          <span class="shortcut-card-top"><span class="shortcut-card-title">Cảnh báo</span><span class="badge badge--success">Sẵn sàng</span></span>
+          <span class="shortcut-card-top"><span class="shortcut-card-title">Cảnh báo</span><span class="badge {{ module_statuses.alerts.1|default:'badge--success' }}">{{ module_statuses.alerts.0|default:'Sẵn sàng' }}</span></span>
           <span class="shortcut-card-desc">6 loại cảnh báo, chống trùng khóa và nhật ký phân công/xử lý.</span>
         </a>
       </li>
       <li>
         <a class="shortcut-card" href="{% url 'brief-list' %}">
-          <span class="shortcut-card-top"><span class="shortcut-card-title">Bản tin thị trường</span><span class="badge badge--info">Fallback sẵn</span></span>
+          <span class="shortcut-card-top"><span class="shortcut-card-title">Bản tin thị trường</span><span class="badge {{ module_statuses.briefs.1|default:'badge--warning' }}">{{ module_statuses.briefs.0|default:'Chưa có bản tin' }}</span></span>
           <span class="shortcut-card-desc">Tổng hợp bản tin ngày/tuần kèm dẫn chứng và fallback backend.</span>
         </a>
       </li>
       <li>
         <a class="shortcut-card" href="{% url 'bi-home' %}">
-          <span class="shortcut-card-top"><span class="shortcut-card-title">Dashboard BI</span><span class="badge badge--gold">3 Dashboard</span></span>
+          <span class="shortcut-card-top"><span class="shortcut-card-title">Dashboard BI</span><span class="badge {{ module_statuses.bi.1|default:'badge--gold' }}">{{ module_statuses.bi.0|default:'3 Dashboard' }}</span></span>
           <span class="shortcut-card-desc">Mở Superset theo slug: Thị trường, Chất lượng và Thu mua DEMO.</span>
         </a>
       </li>
       {% if assistant_enabled %}
       <li>
         <a class="shortcut-card" href="{% url 'assistant-page' %}">
-          <span class="shortcut-card-top"><span class="shortcut-card-title">Assistant</span><span class="badge badge--success">Chỉ đọc</span></span>
+          <span class="shortcut-card-top"><span class="shortcut-card-title">Assistant</span><span class="badge {{ module_statuses.assistant.1|default:'badge--success' }}">{{ module_statuses.assistant.0|default:'Chỉ đọc' }}</span></span>
           <span class="shortcut-card-desc">Hỏi đáp số liệu giá, tỷ giá và độ mới theo phân quyền.</span>
         </a>
       </li>

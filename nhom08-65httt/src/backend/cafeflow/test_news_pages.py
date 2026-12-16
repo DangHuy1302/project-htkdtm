@@ -237,3 +237,23 @@ class NewsPagesTests(TestCase):
             self.assertContains(response, "Chưa tải được dữ liệu tin thị trường. Vui lòng thử lại sau.", status_code=503)
             self.assertNotContains(response, "internal detail", status_code=503)
             self.assertNotIn("internal detail", "\n".join(logs.output))
+
+    def test_open_source_excerpt_is_shown_and_escaped_while_giacaphe_remains_hidden(self):
+        wb_source = Source.objects.create(code="world_bank_okr", name="World Bank OKR")
+        wb_article = self.article(
+            "https://openknowledge.worldbank.org/handle/10986/45735",
+            source=wb_source,
+            title="Commodity Markets Outlook",
+            content_excerpt="Coffee supply <script>alert('xss')</script> outlook.",
+        )
+        g_article = self.article(
+            "https://giacaphe.com/no-open-excerpt/",
+            content_excerpt="Hidden restricted excerpt",
+        )
+        r_wb = self.detail(wb_article)
+        self.assertContains(r_wb, "Trích đoạn nguồn đủ quyền")
+        self.assertContains(r_wb, "&lt;script&gt;alert(&#x27;xss&#x27;)&lt;/script&gt;")
+        self.assertNotContains(r_wb, "<script>alert('xss')</script>")
+        r_g = self.detail(g_article)
+        self.assertNotContains(r_g, "Trích đoạn nguồn đủ quyền")
+        self.assertNotContains(r_g, "Hidden restricted excerpt")
