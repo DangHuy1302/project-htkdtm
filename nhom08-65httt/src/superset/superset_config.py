@@ -16,5 +16,6 @@ SQLALCHEMY_DATABASE_URI = (
 # Keep HTTP session cookies usable on localhost or private team LAN without TLS.
 TALISMAN_ENABLED = False
 WTF_CSRF_ENABLED = True
+FEATURE_FLAGS = {"ENABLE_TEMPLATE_PROCESSING": True}
 SESSION_COOKIE_SECURE = False
 ENABLE_PROXY_FIX = True
