@@ -46,6 +46,18 @@
             {{ news.title }}
         </h1>
 
+        {% if article_highlights %}
+        <section aria-labelledby="news-summary-heading">
+            <h2 id="news-summary-heading">Ý chính từ bài gốc</h2>
+            {{ article_highlights|linebreaks }}
+        </section>
+        {% elif rss_description %}
+        <section aria-labelledby="news-summary-heading">
+            <h2 id="news-summary-heading">Tóm tắt từ RSS</h2>
+            {{ rss_description|linebreaks }}
+        </section>
+        {% endif %}
+
         <div class="news-detail-dates">
             <span>
                 Ngày đăng:

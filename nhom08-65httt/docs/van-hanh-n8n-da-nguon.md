@@ -22,6 +22,18 @@ File export đều ở trạng thái inactive. Khi import hoặc cập nhật wo
 - Với **Giacaphe News Freshness Monitor**, lấy thêm node `Wait for RSS Collection` từ bản export cập nhật và nối `Schedule Trigger → Wait for RSS Collection → Check Collector Freshness`. Giữ đường Manual Trigger gọi kiểm tra trực tiếp.
 - Nếu chạy theo khung giờ để thu R14, khởi động cùng project Compose khoảng **14:15 ICT**, đợi DB, web và n8n healthy, rồi để n8n tự kích hoạt 14:30. Sau khi tất cả lần chạy đã kết thúc, kể cả monitor nếu bật, lưu execution ID và kết quả rồi chạy lệnh Compose `stop` với cùng bộ file và env đã dùng lúc khởi động. Giữ volume giữa các ngày. Ghi lại kỳ bỏ lỡ hoặc lỗi và lưu các lượt chạy tay riêng.
 
+## Hiển thị mô tả RSS Giacaphe trên trang Tin thị trường
+
+Khi phạm vi hiển thị mô tả RSS của nguồn đã được xác nhận, đặt `CAFEFLOW_GIACAPHE_RSS_DESCRIPTION_ENABLED=1` trong `src/.env` rồi chạy `docker compose up -d --build web`. Staging dùng `STAGING_GIACAPHE_RSS_DESCRIPTION_ENABLED`. Lượt thu RSS kế tiếp sẽ cập nhật phần `description` hoặc `summary` của các bài còn trong feed, tối đa 1.200 ký tự mỗi bài. Mở bài từ danh sách để xem phần **Tóm tắt từ RSS** trong trang chi tiết. Collector bỏ phần lặp tiêu đề và dòng chân bài của feed, giữ các đoạn mô tả có nội dung. Độ dài tùy phần nguồn cung cấp. Collector chỉ đọc feed, mô tả lưu riêng với đầu vào AI và API excerpt. Khi để cờ ở `0`, web ẩn mô tả và collector xóa mô tả của những bài được đồng bộ lại.
+
+### Ý chính từ bài gốc
+
+Node `Build Article Highlights` chạy sau khi thu RSS thành công, kể cả khi chạy tay. Node xét tối đa 3 bài trong feed mỗi lượt, ưu tiên bài mới nhất chưa có ý chính hoặc có phiên bản RSS vừa thay đổi. Nội dung đã biên tập được giữ khi phiên bản RSS giữ nguyên. Backend chọn tối đa ba đoạn văn nguyên vẹn từ bài gốc, ưu tiên đoạn có dữ kiện và giữ thứ tự xuất hiện trong bài. Các bản trích tự động còn bị cắt giữa câu được ưu tiên làm mới khi bài vẫn còn trong feed. Trang danh sách giữ cách hiển thị hiện tại. Khi không có trích đoạn phù hợp hoặc nguồn lỗi, web dùng mô tả RSS nếu có. Bước đánh giá cảnh báo vẫn tiếp tục nếu node này lỗi. Các số `checked`, `saved` và `fetch_failed` xem trong output của node.
+
+Cờ mặc định tắt ở môi trường mới. Khi đã xác nhận quyền hiển thị nguyên đoạn và muốn bật, đặt `CAFEFLOW_GIACAPHE_ARTICLE_HIGHLIGHTS_ENABLED=1` trong `src/.env` và giữ cờ mô tả RSS ở `1` để có phương án dự phòng. Staging/R14 dùng `STAGING_GIACAPHE_ARTICLE_HIGHLIGHTS_ENABLED=1`. Từ `src/`, chạy `docker compose up -d --build web` rồi `docker compose exec -T web python manage.py migrate --check`. Bước này lưu các trích đoạn và mã phiên bản RSS, không lưu HTML hay đưa nội dung vào pipeline AI.
+
+Cập nhật `giacaphe-news-daily-collection.json` trong n8n, giữ workflow ID `cafeflow-giacaphe-news-daily-collection` và gán credential **CafeFlow Internal Token** cho node mới. Với workflow đang hoạt động, có thể mở bản JSON mới trong workflow tạm để sao chép node vào canvas hiện có, nối nhánh true của `Check Collector Result` qua node mới đến `Evaluate Collection Alerts`, rồi cập nhật URL của node cảnh báo theo file JSON. Xóa bản tạm sau khi kiểm tra, bật lại workflow hiện có và giữ lịch 14:30 ICT. Chạy thử `Manual Trigger`, mở output node mới và vào chi tiết một bài để đối chiếu.
+
 ## Bàn giao trước khi bật lịch thật
 
 | Người | Phần đã có trên nhánh | Thông tin cần ghi lại |

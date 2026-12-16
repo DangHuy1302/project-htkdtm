@@ -15,6 +15,7 @@ FEED_URL = "https://feeds.feedburner.com/giacaphe"
 SOURCE_CODE = "giacaphe"
 MAX_FEED_BYTES = 5 * 1024 * 1024
 MAX_TITLE_CHARS = 500
+MAX_RSS_DESCRIPTION_CHARS = 1200
 MAX_URL_CHARS = 500
 ALLOWED_ARTICLE_HOST = "giacaphe.com"
 
@@ -31,8 +32,9 @@ class ParsedNewsItem:
 
 
 class _PlainText(HTMLParser):
-    def __init__(self):
+    def __init__(self, block_separator=" "):
         super().__init__(convert_charrefs=True)
+        self.block_separator = block_separator
         self.parts = []
         self.skip_depth = 0
 
@@ -40,24 +42,24 @@ class _PlainText(HTMLParser):
         if tag in {"script", "style", "noscript"}:
             self.skip_depth += 1
         elif not self.skip_depth and tag in {"br", "p", "div", "li"}:
-            self.parts.append(" ")
+            self.parts.append(self.block_separator)
 
     def handle_endtag(self, tag):
         if tag in {"script", "style", "noscript"} and self.skip_depth:
             self.skip_depth -= 1
         elif not self.skip_depth and tag in {"p", "div", "li"}:
-            self.parts.append(" ")
+            self.parts.append(self.block_separator)
 
     def handle_data(self, data):
         if not self.skip_depth:
             self.parts.append(data)
 
 
-def parse_feed(payload):
+def parse_feed(payload, *, include_description=False):
     """Return normalized items and rejected-row issues from an RSS/Atom feed.
 
-    Only title, canonical article URL, publication time, and category are
-    processed. Descriptions, summaries, and article bodies are ignored.
+    Read metadata and optionally the publisher-provided description or summary.
+    Article bodies are ignored.
     """
     if len(payload) > MAX_FEED_BYTES:
         raise ValueError("Giacaphe RSS feed exceeds the collection size limit")
@@ -106,7 +108,10 @@ def parse_feed(payload):
             title=clipped_title,
             published_at=published_at,
             topic=topic,
-            content_excerpt="",
+            content_excerpt=(
+                _rss_description(entry, title)
+                if include_description else ""
+            ),
             content_hash=sha256(identity).hexdigest(),
             quality_status=quality_status,
         ))
@@ -123,6 +128,33 @@ def _child_text(element, names):
             continue
         value = " ".join(child.itertext())
         return _plain_text(value)
+    return ""
+
+
+def _rss_description(entry, title):
+    footer = r"(?:^|\s)the post\b.+?\bappeared first on\b"
+    title_prefix = rf"^{re.escape(title)}(?:$|\s*[:.!?–—-]\s*|\s+)"
+    seen = set()
+    for field in ("description", "summary"):
+        for child in entry:
+            if _local_name(child.tag) != field:
+                continue
+            parser = _PlainText(block_separator="\n")
+            parser.feed(" ".join(child.itertext()))
+            parser.close()
+            text = re.split(footer, " ".join(parser.parts), maxsplit=1, flags=re.I | re.S)[0]
+            paragraphs = []
+            for block in text.splitlines():
+                paragraph = " ".join(block.split())
+                paragraph = re.sub(title_prefix, "", paragraph, count=1, flags=re.I).strip()
+                if paragraph and paragraph.casefold() not in seen:
+                    seen.add(paragraph.casefold())
+                    paragraphs.append(paragraph)
+            description = "\n\n".join(paragraphs)
+            if description:
+                if len(description) > MAX_RSS_DESCRIPTION_CHARS:
+                    return description[:MAX_RSS_DESCRIPTION_CHARS].rstrip()
+                return description
     return ""
 
 

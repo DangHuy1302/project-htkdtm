@@ -11,7 +11,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
 from cafeflow.news_api import NewsFilters
-from cafeflow.news_read import can_read_news, filter_news, news_source_url, readable_news
+from cafeflow.news_read import can_read_news, filter_news, news_rss_description, news_source_url, readable_news
 from cafeflow.data_freshness import calendar_age, freshness_label, freshness_status
 from cafeflow.price_history import HISTORY_LIMIT, HISTORY_RANGES, history_chart, price_change as _price_change
 from cafeflow.source_status import source_freshness_policy, source_statuses
@@ -108,10 +108,10 @@ def _news_unavailable(request, template, **context):
     }, status=503)
 
 
-def _news_metadata():
+def _news_metadata(*extra_fields):
     return readable_news().only(
         "title", "topic", "published_at", "collected_at", "quality_status",
-        "original_url", "source__code", "source__name",
+        "original_url", "source__code", "source__name", *extra_fields,
     )
 
 
@@ -163,11 +163,13 @@ def news_detail(request, news_id):
         return render(request, "cafeflow/news_access.html", status=403)
 
     try:
-        article = get_object_or_404(_news_metadata(), pk=news_id)
+        article = get_object_or_404(_news_metadata("rss_description", "article_highlights"), pk=news_id)
     except DatabaseError:
         return _news_unavailable(request, "cafeflow/news_detail.html")
 
     return render(request, "cafeflow/news_detail.html", {
         "news": article,
         "source_url": news_source_url(article),
+        "rss_description": news_rss_description(article),
+        "article_highlights": article.article_highlights,
     })
