@@ -16,6 +16,14 @@ Trước khi nạp, CSDL Compose cục bộ có 22 ngày của tháng 10 và 19 
 
 Lượt nạp tạo run 6–8 và cả ba nhận HTTP 200. Run tháng 9 thêm 110 giá; tháng 10 giữ nguyên 110; tháng 11 giữ nguyên 95. CSDL hiện có ba PDF raw ICO tương ứng tháng 9–11. Kiểm tra này dùng CSDL Compose cục bộ `cafeflow-nhom08`; các preview demo dùng CSDL khác và không bị thay đổi.
 
+## Rà soát lại bộ ba tháng và mẫu đối chiếu — 16/12/2026
+
+Đối chiếu lại PDF archive ICO hiện có cho thấy bộ số **315** trong lượt 29/11 là đúng với snapshot lúc đó, nhưng đã cũ so với nguồn hiện tại. PDF tháng 11 nay có thêm ngày 27 và 30/11. Đếm ngày có đủ năm chuỗi trong PDF chính thức: tháng 9 **22 ngày**, tháng 10 **22 ngày**, tháng 11 **21 ngày**; tổng hiện tại là **65 ngày / 325 giá**. Phần tăng so với 315 là 10 giá của hai ngày 27 và 30/11, không phải thiếu một chuỗi trong 63 ngày cũ. [PDF tháng 9](https://ico.org/documents/prices/I-CIP_09.2026.pdf) · [PDF tháng 10](https://ico.org/documents/prices/I-CIP_10.2026.pdf) · [PDF tháng 11](https://ico.org/documents/prices/I-CIP_11.2026.pdf)
+
+Đối chiếu nguồn cho 17 mẫu ICO S01–S17 trong bảng 20 mẫu: S01–S15 khớp các giá ngày 26, 27 và 30/11 trong PDF tháng 11; S16–S17 khớp giá ngày 10/12 trong PDF hiện hành. Đây chỉ xác nhận mẫu với tài liệu nguồn. Lượt này không xác nhận đủ 325 giá trong PostgreSQL vì Docker Engine không chạy được; chưa chạy lại collector hoặc thay đổi dữ liệu CSDL.
+
+Ba mẫu VCB S18–S20 vẫn chỉ có provenance gián tiếp từ biên bản ngày 28/11, thiếu raw XML và chưa xác nhận row/run/raw trong CSDL. Rà soát quyền nguồn ngày 16/12 tiếp tục đánh dấu VCB là `BLOCKED` đối với nạp/lưu lịch sử; giá nội địa Giacaphe cũng `BLOCKED` do chưa có căn cứ crawl/lưu/tái công bố. Vì vậy bảng hiện có **0 mẫu giá nội địa** và không thể bổ sung năm mẫu thiếu từ hai nguồn này bằng số lấy lại hôm nay hoặc dữ liệu giả. [Provenance VCB](provenance-vcb-mau-cu.md) · [Rà soát quyền nguồn](khao-sat-nguon-du-lieu-va-quyen-ai.md)
+
 ## Kiểm tra URL archive tháng 11 — 29/11/2026
 
 GET trực tiếp xác nhận `https://ico.org/documents/prices/I-CIP_11.2026.pdf` trả **404** (`text/html`), còn `https://ico.org/documents/I-CIP.pdf` trả **200** (`application/pdf`) và có tiêu đề “ICO Indicator Prices - November 2026”. Đối chứng archive tháng 10 `I-CIP_10.2026.pdf` trả 200. Trang [Public Market Information của ICO](https://ico.org/resources/public-market-information/) cũng tách “Current Month of I-CIP” khỏi danh sách “Previous Months of I-CIP”, bắt đầu bằng October 2026. Vì vậy 404 xảy ra do tháng 11 là tháng hiện tại và chưa có PDF archive riêng, không phải lỗi parser.
