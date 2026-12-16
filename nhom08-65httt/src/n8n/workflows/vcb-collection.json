@@ -3,6 +3,28 @@
   "name": "CafeFlow - Vietcombank FX Collection",
   "nodes": [
     {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 14,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger-vcb",
+      "name": "Daily 14:30 ICT",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        220
+      ]
+    },
+    {
       "parameters": {},
       "id": "manual-trigger-vcb",
       "name": "Manual Trigger",
@@ -210,6 +232,17 @@
   ],
   "pinData": {},
   "connections": {
+    "Daily 14:30 ICT": {
+      "main": [
+        [
+          {
+            "node": "Trigger Vietcombank FX Collector",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Manual Trigger": {
       "main": [
         [
@@ -289,7 +322,7 @@
     "saveDataErrorExecution": "all",
     "saveDataSuccessExecution": "all"
   },
-  "versionId": "cafeflow-vcb-collection-v1",
+  "versionId": "cafeflow-vcb-collection-v2",
   "meta": {
     "templateCredsSetupCompleted": false
   },

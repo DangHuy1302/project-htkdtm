@@ -5,8 +5,8 @@
 | Nguồn | Workflow | Lịch trong bản xuất |
 | --- | --- | --- |
 | ICO | `ico-daily-collection.json` | 14:30 ICT mỗi ngày. |
-| VCB | `vcb-collection.json` | Manual Trigger. Chốt lịch VCB trước khi thêm Schedule Trigger. |
-| Giá Giacaphe | `giacaphe-price-collection.json` | Manual Trigger. Lấy trang mới nhất có giá nội địa và kỳ hạn công bố lại; chạy vùng/archive là luồng riêng. |
+| VCB | `vcb-collection.json` | 14:30 ICT mỗi ngày. |
+| Giá Giacaphe | `giacaphe-price-collection.json` | 14:30 ICT mỗi ngày. Lấy trang mới nhất có giá nội địa và kỳ hạn công bố lại; chạy vùng/archive là luồng riêng. |
 | RSS Giacaphe | `giacaphe-news-daily-collection.json` | 14:30 ICT mỗi ngày. Xác nhận quyền nguồn và lịch công bố trước khi bật. |
 | Theo dõi độ mới RSS | `giacaphe-news-freshness-monitor.json` | 14:30 ICT mỗi ngày. Chờ 2 phút trước khi kiểm tra RSS để collector có thời gian ghi kết quả. |
 
@@ -18,7 +18,8 @@ File export đều ở trạng thái inactive. Khi import hoặc cập nhật wo
 
 - Máy mới nhập workflow từ `src/n8n/workflows/` và gắn Header Auth. Các bản xuất để inactive. Bật riêng workflow đã đủ điều kiện.
 - Máy đã import workflow cần cập nhật trong n8n vì Docker Compose không tự đồng bộ JSON vào volume. Trên workflow hiện có, ghi lại trạng thái Active, tắt tạm nếu đang bật, đặt Schedule Trigger hằng ngày lúc 14:30 với timezone `Asia/Ho_Chi_Minh`, rồi lưu và bật lại đúng workflow trước đó đã bật. Giữ workflow ID, credential và volume để log cũ vẫn tra được. Kiểm tra chỉ có một bản mỗi workflow đang bật.
-- Với **Giacaphe News Freshness Monitor**, lấy thêm node `Wait for RSS Collection` từ bản export cập nhật và nối `Schedule Trigger → Wait for RSS Collection → Check Collector Freshness`. Giữ đường Manual Trigger gọi kiểm tra trực tiếp. VCB và giá Giacaphe hiện chỉ có Manual Trigger.
+- Với **Vietcombank FX Collection** và **Giacaphe Price Collection** đã import từ bản cũ, thêm node `Schedule Trigger` song song với `Manual Trigger`. Chọn `Days`, mỗi 1 ngày lúc 14:30, timezone workflow `Asia/Ho_Chi_Minh`. Nối lịch trực tiếp vào `Trigger Vietcombank FX Collector` hoặc `Trigger Giacaphe Price Collector` tương ứng. Lưu, kiểm tra credential và bật **Active** trên môi trường chạy lịch. Trong **Executions**, mở lượt chạy từ `Daily 14:30 ICT` và lấy `run_id` từ node collector để đối chiếu lịch sử.
+- Với **Giacaphe News Freshness Monitor**, lấy thêm node `Wait for RSS Collection` từ bản export cập nhật và nối `Schedule Trigger → Wait for RSS Collection → Check Collector Freshness`. Giữ đường Manual Trigger gọi kiểm tra trực tiếp.
 - Nếu chạy theo khung giờ để thu R14, khởi động cùng project Compose khoảng **14:15 ICT**, đợi DB, web và n8n healthy, rồi để n8n tự kích hoạt 14:30. Sau khi tất cả lần chạy đã kết thúc, kể cả monitor nếu bật, lưu execution ID và kết quả rồi chạy lệnh Compose `stop` với cùng bộ file và env đã dùng lúc khởi động. Giữ volume giữa các ngày. Ghi lại kỳ bỏ lỡ hoặc lỗi và lưu các lượt chạy tay riêng.
 
 ## Bàn giao trước khi bật lịch thật
@@ -27,7 +28,7 @@ File export đều ở trạng thái inactive. Khi import hoặc cập nhật wo
 | --- | --- | --- |
 | Hiệp | ICO tháng lịch sử `045809c`/`fba2ee4`, VCB `8ac1505`, giá Giacaphe `4e28902`, RSS Giacaphe `a6b85df`. Có dữ liệu thật ICO/VCB và báo cáo staging RSS. | Cho từng nguồn, ghi URL và trường được phép thu/lưu/hiển thị, căn cứ hoặc xác nhận quyền, giờ công bố theo ICT và cách xử lý ngày nghỉ. Với giá Giacaphe, ghi phạm vi giá nội địa/kỳ hạn công bố lại và đính kèm run thật có kết quả kiểm tra chạy lặp. [R01–R03](theo-doi-nghiem-thu.md) · [Rà soát quyền nguồn tin](ra-soat-quyen-nguon-tin-ai.md) |
 | Huy | CF-008D.2 `e50635b`, CF-008D.3 `d7ca47e`, CF-008E–F `7db505f`. | Chốt cùng Hiếu rule theo nguồn, loại dữ liệu, selector, ngưỡng và đơn vị, priority cơ sở, phiên bản policy. Nếu cần nâng priority theo độ nghiêm trọng, ghi thêm ngưỡng nâng mức để Hiếu đối chiếu khả năng cấu hình. [Hợp đồng pipeline](tich-hop-luu-canh-bao.md) |
-| Hiếu | Endpoint và workflow CF-003K. | Sau khi có thông tin từng nguồn, đối chiếu hoặc tạo `AlertRule` trên đúng CSDL và cấu hình ID. Gắn credential, thêm Schedule Trigger cho VCB/giá Giacaphe theo lịch đã chốt, kiểm tra lần chạy đầu tiên và ghi đủ minh chứng R14. |
+| Hiếu | Endpoint và workflow CF-003K. | Sau khi có thông tin từng nguồn, đối chiếu hoặc tạo `AlertRule` trên đúng CSDL và cấu hình ID. Gắn credential, áp dụng lịch VCB/giá Giacaphe từ bản export, kiểm tra lần chạy đầu tiên và ghi đủ minh chứng R14. |
 
 ## Chạy trên staging
 
@@ -93,8 +94,8 @@ Nhập 5 workflow ở trạng thái inactive và gắn credential. Chạy thử 
 | Thứ tự | Nguồn | Cấu hình chuẩn bị | Điểm xác nhận để bật |
 | --- | --- | --- | --- |
 | 1 | ICO | Ưu tiên chạy trước. Lịch export 14:30 ICT. Đề xuất rule đầu tiên `data_quality_stale` cho `ico / price / robustas`, priority `medium`, tuổi lớn hơn 3 ngày lịch ICT làm mốc thử để kiểm hai ca sát ngưỡng. | Hiệp xác nhận quyền và lịch công bố, kể cả ngày nghỉ. Huy duyệt ngưỡng theo lịch đó. Chạy thử và kiểm tra ID rule trước lần theo lịch. |
-| 2 | VCB | Chuẩn bị bộ chọn `vietcombank / fx / USD / sell`, rule quá hạn theo giây, priority đề xuất `medium`. | Hiệp xác nhận quyền, giờ cập nhật và ngày nghỉ. Huy chốt số giây chờ. Khi đủ điều kiện chạy tự động, thêm Schedule Trigger lúc 14:30 ICT nếu phù hợp với lịch công bố đã xác nhận. |
-| 3 | Giá Giacaphe | Chuẩn bị luồng giá nội địa. Các chuỗi kỳ hạn công bố lại cần xác nhận phạm vi riêng. | Hiệp xác nhận quyền, giờ công bố và minh chứng collector giá thật. Huy chốt selector, ngưỡng và đơn vị. Khi đủ điều kiện chạy tự động, thêm Schedule Trigger lúc 14:30 ICT nếu phù hợp với lịch công bố đã xác nhận. |
+| 2 | VCB | Chuẩn bị bộ chọn `vietcombank / fx / USD / sell`, rule quá hạn theo giây, priority đề xuất `medium`. | Hiệp xác nhận quyền, giờ cập nhật và ngày nghỉ. Huy chốt số giây chờ. Lịch workflow là 14:30 ICT. Đối chiếu giờ hiệu lực FX trong lần chạy. |
+| 3 | Giá Giacaphe | Chuẩn bị luồng giá nội địa. Các chuỗi kỳ hạn công bố lại cần xác nhận phạm vi riêng. | Hiệp xác nhận quyền, giờ công bố và minh chứng collector giá thật. Huy chốt selector, ngưỡng và đơn vị. Lịch workflow là 14:30 ICT. Đối chiếu ngày hiệu lực giá trong lần chạy. |
 | 4 | RSS Giacaphe | Thu RSS và khởi động monitor lúc 14:30 ICT. Monitor chờ 2 phút trước khi đọc trạng thái. Monitor dùng 36 giờ tính từ lần thu thành công, rule nghiệp vụ dùng tuổi của tin theo thời gian đăng. | Hiệp xác nhận quyền lưu và hiển thị metadata, lịch nguồn. Huy duyệt ngưỡng tính theo thời gian đăng. Bật monitor riêng khi đã kiểm được luồng RSS. |
 
 Cấu hình rule ICO để Huy review hoặc để dùng trên DB thử nghiệm:

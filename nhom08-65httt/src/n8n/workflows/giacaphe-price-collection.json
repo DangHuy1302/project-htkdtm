@@ -3,6 +3,28 @@
   "name": "CafeFlow - Giacaphe Price Collection",
   "nodes": [
     {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 14,
+              "triggerAtMinute": 30
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger-giacaphe-price",
+      "name": "Daily 14:30 ICT",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        220
+      ]
+    },
+    {
       "parameters": {},
       "id": "manual-trigger-giacaphe-price",
       "name": "Manual Trigger",
@@ -210,6 +232,17 @@
   ],
   "pinData": {},
   "connections": {
+    "Daily 14:30 ICT": {
+      "main": [
+        [
+          {
+            "node": "Trigger Giacaphe Price Collector",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Manual Trigger": {
       "main": [
         [
@@ -289,7 +322,7 @@
     "saveDataErrorExecution": "all",
     "saveDataSuccessExecution": "all"
   },
-  "versionId": "cafeflow-giacaphe-price-collection-v1",
+  "versionId": "cafeflow-giacaphe-price-collection-v2",
   "meta": {
     "templateCredsSetupCompleted": false
   },
