@@ -24,7 +24,7 @@ FRANKFURTER_SOURCE_CODE = "frankfurter"
 FRANKFURTER_SOURCE_NAME = "Frankfurter Reference FX (USD-pivot blend)"
 DEFAULT_API_BASE = "https://api.frankfurter.dev/v2"
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
-FRANKFURTER_LOCK_KEY = 813004
+FRANKFURTER_LOCK_KEY = 813005
 VIETNAM_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 
 

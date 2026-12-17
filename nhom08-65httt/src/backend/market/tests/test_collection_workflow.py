@@ -10,6 +10,8 @@ from rest_framework.test import APIClient
 from alerts.models import AlertEvent
 from alerts.test_pipeline import AT, price_config, rule_for, visible_market
 from cafeflow.alert_records import AlertType
+from market.frankfurter import FRANKFURTER_LOCK_KEY
+from market.news_collection import NEWS_LOCK_KEY
 from market.giacaphe_collection import GIACAPHE_LOCK_KEY
 from market.giacaphe_news import FEED_URL
 from market.models import CollectionRun, Source
@@ -54,6 +56,7 @@ class CollectionWorkflowTests(TestCase):
     def test_collectors_validate_token_payload_and_use_server_source(self):
         destinations = (
             ("internal-collect-vcb", "collect_vcb", (DEFAULT_XML_URL,)),
+            ("internal-collect-frankfurter", "collect_frankfurter", ()),
             ("internal-collect-giacaphe", "collect_giacaphe", ()),
         )
         for endpoint, collector, args in destinations:
@@ -71,7 +74,7 @@ class CollectionWorkflowTests(TestCase):
                 service.assert_called_once_with(*args)
 
     def test_lock_and_source_failure_are_reported_without_sensitive_detail(self):
-        self.assertNotEqual(VCB_LOCK_KEY, GIACAPHE_LOCK_KEY)
+        self.assertEqual(len({VCB_LOCK_KEY, GIACAPHE_LOCK_KEY, NEWS_LOCK_KEY, FRANKFURTER_LOCK_KEY}), 4)
         for error, code, reason in (
             (RuntimeError("A collection is already running"), 409, "collection_locked"),
             (ValueError("https://example.test/?credential=secret"), 502, "collection_failed"),
