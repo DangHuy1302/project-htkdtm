@@ -90,7 +90,17 @@ def _market_rows(cutoff):
         ),
         "source_id",
     ).select_related("run").defer("run__error").order_by("-effective_at", "-pk").first()
-    return (*prices, fx)
+    fx_ref = valid_market_observations(
+        ExchangeRateObservation.objects.filter(
+            source__code="frankfurter", currency_code="USD", rate_type=ExchangeRateObservation.RateType.REFERENCE,
+            effective_at__lte=cutoff, run__started_at__lte=cutoff,
+        ).filter(
+            Q(run__finished_at__isnull=True) | Q(run__finished_at__lte=cutoff),
+            Q(run__collected_at__isnull=True) | Q(run__collected_at__lte=cutoff),
+        ),
+        "source_id",
+    ).select_related("run").defer("run__error").order_by("-effective_at", "-pk").first()
+    return (*prices, fx, fx_ref)
 
 
 def _source_runs(cutoff):
@@ -119,7 +129,7 @@ def _collect_period_evidence(start, cutoff, *, price_max_age_days, fx_max_age, a
         findings.append(_finding(key, "fact", label, [item["id"]], [key]))
         return item["id"]
 
-    current, previous, fx = _market_rows(cutoff)
+    current, previous, fx, fx_ref = _market_rows(cutoff)
     if current:
         current_id = add_market(
             current, kind="price", effective=current.effective_date, source="ICO", domain="ico.org",
@@ -152,6 +162,16 @@ def _collect_period_evidence(start, cutoff, *, price_max_age_days, fx_max_age, a
             notices.append({"scope": "Vietcombank", "code": "previous_period"})
     else:
         notices.append({"scope": "Vietcombank", "code": "missing"})
+
+    if fx_ref:
+        add_market(fx_ref, kind="fx", effective=fx_ref.effective_at, source="Frankfurter", domain="frankfurter.dev",
+                   route="exchange-rate-page", key="usd_reference", label="Frankfurter tham chiếu USD/VND",
+                   unit="VND/USD")
+        age = elapsed_age(cutoff, fx_ref.effective_at)
+        notices.append({"scope": "Frankfurter", "code": freshness_status(age, fx_max_age),
+                        "age": age // timedelta(seconds=1), "unit": "giây"})
+        if fx_ref.effective_at < start:
+            notices.append({"scope": "Frankfurter", "code": "previous_period"})
 
     for run in _source_runs(cutoff):
         if run.status != CollectionRun.Status.FAILED or (run.finished_at and run.finished_at > cutoff):

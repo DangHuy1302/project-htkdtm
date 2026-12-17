@@ -115,11 +115,12 @@ def procurement_page(request):
                 },
             )
             if result.fx:
-                fx_rate_label = (
-                    "Tỷ giá giả định [MO PHONG]"
-                    if result.fx.rate_type == "simulated"
-                    else ExchangeRateObservation.RateType(result.fx.rate_type).label
-                )
+                if result.fx.rate_type == "simulated":
+                    fx_rate_label = "Tỷ giá giả định [MO PHONG]"
+                elif result.fx.rate_type == ExchangeRateObservation.RateType.REFERENCE:
+                    fx_rate_label = "Tham chiếu tổng hợp (Frankfurter)"
+                else:
+                    fx_rate_label = ExchangeRateObservation.RateType(result.fx.rate_type).label
                 context.update(
                     fx_url=_public_url(result.fx.trace.source_url),
                     fx_rate_label=fx_rate_label,

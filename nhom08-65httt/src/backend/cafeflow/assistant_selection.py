@@ -13,6 +13,7 @@ class SelectionError(ValueError):
 _SOURCES = {
     "ico": r"\bico\b|international coffee organization",
     "vietcombank": r"\b(?:vietcombank|vcb)\b",
+    "frankfurter": r"\bfrankfurter\b",
     "giacaphe": r"\bgiacaphe(?:\.com)?\b",
 }
 _SERIES = {
@@ -26,6 +27,7 @@ _RATES = {
     "cash_buy": r"\b(?:cash buy|cash buying|buy(?:ing)? cash|mua tien mat)\b",
     "transfer_buy": r"\b(?:transfer buy|transfer buying|buy(?:ing)? transfer|mua chuyen khoan|chuyen khoan)\b",
     "sell": r"\b(?:sell|selling|ban|gia ban)\b",
+    "reference": r"\b(?:reference|tham chieu)\b",
 }
 _CURRENCIES = frozenset("AUD CAD CHF CNY DKK EUR GBP HKD INR JPY KRW KWD MYR NOK RUB SAR SEK SGD THB USD".split())
 _CURRENCY_ALIASES = {
@@ -127,9 +129,15 @@ def select_question(group, question, today):
         if not rate and re.search(r"\b(?:buy|buying|mua)\b", text):
             raise SelectionError("ambiguous_rate_type")
         if group == "exchange_rates" or currencies or rate or re.search(r"\b(?:exchange rates?|ty gia|ti gia)\b", text):
-            if source not in (None, "vietcombank"):
+            if source not in (None, "vietcombank", "frankfurter"):
                 raise SelectionError("unsupported_source")
-            return Selection("vietcombank", currencies=currencies, rate_type=rate, start=start, end=end)
+            if source is None and rate == "reference":
+                resolved_source = "frankfurter"
+            elif source is None and rate in ("cash_buy", "transfer_buy", "sell"):
+                resolved_source = "vietcombank"
+            else:
+                resolved_source = source
+            return Selection(resolved_source, currencies=currencies, rate_type=rate, start=start, end=end)
 
     series = _single(text, _SERIES)
     arabica = bool(re.search(r"\barabicas?\b", text))

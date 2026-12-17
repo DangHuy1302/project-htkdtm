@@ -73,8 +73,9 @@ def parse_frankfurter_rates(payload: bytes, *, as_of_date: date | None = None):
             issues.append((json.dumps(item, ensure_ascii=False)[:500], "non_positive_rate"))
             continue
         seen_dates.add(obs_date)
-        # Store at 16:00 UTC (23:00 ICT) so daily reference date aligns cleanly in both UTC and ICT.
-        effective_at = datetime.combine(obs_date, time(16, 0, 0), tzinfo=dt_timezone.utc)
+        # Store at 00:00 UTC (07:00 ICT) since Frankfurter v2 provides date-only daily reference rates
+        # without a publication timestamp; avoids placing today's rate in the future relative to as_of.
+        effective_at = datetime.combine(obs_date, time(0, 0, 0), tzinfo=dt_timezone.utc)
         rows.append({
             "currency_code": "USD",
             "currency_name": "US Dollar (Tham chiếu Frankfurter)",

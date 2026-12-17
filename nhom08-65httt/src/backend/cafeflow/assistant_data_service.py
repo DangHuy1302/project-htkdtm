@@ -102,6 +102,7 @@ _SOURCE_DOMAINS = {
     "ico": "ico.org",
     "giacaphe": "giacaphe.com",
     "vietcombank": "vietcombank.com.vn",
+    "frankfurter": "frankfurter.dev",
 }
 _HTTPS_URL = URLValidator(schemes=["https"])
 MAX_ASSISTANT_OBSERVATIONS = 24
@@ -200,8 +201,14 @@ def _price_observations(reference: datetime, selection=None):
 
 
 def _fx_observations(reference: datetime, selection=None):
+    if selection is None:
+        source_filter = {"source__code": "vietcombank"}
+    elif selection.source:
+        source_filter = {"source__code": selection.source}
+    else:
+        source_filter = {"source__code__in": ("vietcombank", "frankfurter")}
     query = ExchangeRateObservation.objects.filter(
-        source__code="vietcombank",
+        **source_filter,
         effective_at__lte=reference,
     ).filter(_known_at(reference))
     if selection and selection.currencies:
@@ -440,10 +447,10 @@ def fetch_assistant_data(
             max_prices = MAX_ASSISTANT_OBSERVATIONS - len(runs)
             if selection.source is None:
                 max_prices //= 2
-            price_rows = () if selection.source == "vietcombank" else _price_observations(
+            price_rows = () if selection.source in ("vietcombank", "frankfurter") else _price_observations(
                 reference, selection,
             )[:max_prices]
-            fx_rows = () if selection.source not in (None, "vietcombank") else _fx_observations(
+            fx_rows = () if selection.source not in (None, "vietcombank", "frankfurter") else _fx_observations(
                 reference, selection,
             )[:MAX_ASSISTANT_OBSERVATIONS - len(runs) - len(price_rows)]
             records = runs + tuple(

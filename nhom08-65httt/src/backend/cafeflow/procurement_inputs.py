@@ -16,6 +16,12 @@ from market.models import CollectionRun, ExchangeRateObservation, PriceObservati
 
 
 _FX_SOURCE = "vietcombank"  # The existing VCB collector supplies VND per unit of foreign currency.
+_REFERENCE_FX_SOURCE = "frankfurter"  # Open-source blended reference FX (USD/VND).
+_VCB_RATE_TYPES = {
+    ExchangeRateObservation.RateType.CASH_BUY,
+    ExchangeRateObservation.RateType.TRANSFER_BUY,
+    ExchangeRateObservation.RateType.SELL,
+}
 
 
 class ProcurementInputError(ValueError):
@@ -155,9 +161,10 @@ def _select_fx(observation_id, rate_type, reference_at, *, exclusive):
     if observation_id is None:
         if rate_type is None:
             raise ProcurementInputError("fx_required", "Select an FX observation or rate type.", field="fx_rate_type")
+        source_codes = (_REFERENCE_FX_SOURCE, _FX_SOURCE) if rate_type == ExchangeRateObservation.RateType.REFERENCE else (_FX_SOURCE,)
         cutoff = "effective_at__lt" if exclusive else "effective_at__lte"
         fx = valid_market_observations(rows, "source_id").filter(
-            source__code=_FX_SOURCE, currency_code="USD", rate_type=rate_type, **{cutoff: reference_at},
+            source__code__in=source_codes, currency_code="USD", rate_type=rate_type, **{cutoff: reference_at},
         ).order_by("-effective_at", "-id").first()
         if fx is None:
             raise ProcurementInputError("fx_not_found", "No compatible FX observation exists by the FX cutoff.",
@@ -166,7 +173,9 @@ def _select_fx(observation_id, rate_type, reference_at, *, exclusive):
         field = "fx_observation_id"
         fx = rows.filter(pk=observation_id).first()
         _check_selected(fx, "fx", fx.source_id if fx else None, field)
-        if fx.source.code != _FX_SOURCE or fx.currency_code != "USD":
+        valid_vcb = fx.source.code == _FX_SOURCE and fx.rate_type in _VCB_RATE_TYPES
+        valid_ref = fx.source.code == _REFERENCE_FX_SOURCE and fx.rate_type == ExchangeRateObservation.RateType.REFERENCE
+        if not (valid_vcb or valid_ref) or fx.currency_code != "USD":
             raise ProcurementInputError("fx_pair_mismatch", "FX must be a supported VND per USD observation.", field=field)
         if fx.rate_type not in ExchangeRateObservation.RateType.values or (rate_type and fx.rate_type != rate_type):
             raise ProcurementInputError("fx_rate_type_mismatch", "FX observation does not match the selected rate type.",

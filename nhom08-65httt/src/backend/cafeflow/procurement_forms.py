@@ -68,9 +68,9 @@ class ProcurementForm(forms.Form):
         "ID quan sát giá", "Để trống để chọn giá hợp lệ gần nhất trong chuỗi theo mốc tham chiếu.",
     )
     fx_rate_type = forms.ChoiceField(
-        label="Loại tỷ giá USD Vietcombank", required=False,
+        label="Loại tỷ giá USD", required=False,
         choices=[("", "Chọn loại tỷ giá"), *ExchangeRateObservation.RateType.choices],
-        help_text="Chọn loại để tự tìm tỷ giá, hoặc chỉ định một ID FX.",
+        help_text="Chọn Tham chiếu (Frankfurter) hoặc Mua/Bán (Vietcombank), hoặc nhập tỷ giá giả định bên dưới.",
     )
     fx_observation_id = observation_id(
         "ID quan sát tỷ giá", "Nếu nhập cả loại và ID, hai lựa chọn phải khớp.",
