@@ -8,12 +8,13 @@ import json
 import os
 import time
 from collections import Counter
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
 import requests
 
-from .ai_eval_runner import BudgetExceededError, BudgetTracker, compute_settings_hash
+from .ai_eval_runner import BudgetExceededError, BudgetTracker, EvalBudgetPolicy, compute_settings_hash
 from .llm_service import LLMConfig, parse_json_object
 from .news_analysis_schema import NEWS_ANALYSIS_SCHEMA_VERSION
 from .news_analysis_validator import validate_news_analysis
@@ -216,9 +217,31 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--temperature", type=float, default=0.0)
     parser.add_argument("--sleep-seconds", type=float, default=2.0)
     parser.add_argument("--reuse", action="append", default=[])
+    parser.add_argument("--max-cases", type=int, required=True)
+    parser.add_argument("--max-requests", type=int, required=True)
+    parser.add_argument("--max-cost-usd", default=None)
+    parser.add_argument("--allow-unknown-cost", action="store_true", default=False)
     args = parser.parse_args(argv)
 
-    api_key = os.environ["GEMINI_API_KEY"].strip()
+    max_cost_amount: Decimal | None = None
+    if args.max_cost_usd is not None:
+        try:
+            max_cost_amount = Decimal(str(args.max_cost_usd))
+        except InvalidOperation as exc:
+            raise SystemExit(f"Invalid --max-cost-usd: {args.max_cost_usd}") from exc
+
+    policy = EvalBudgetPolicy(
+        max_cases=args.max_cases,
+        max_requests=args.max_requests,
+        max_cost_amount=max_cost_amount,
+        cost_currency="USD",
+        allow_unknown_cost=args.allow_unknown_cost,
+    )
+    tracker = BudgetTracker(policy)
+
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise SystemExit("GEMINI_API_KEY is required")
     manifest_bytes = Path(args.manifest).read_bytes()
     manifest = json.loads(manifest_bytes.decode("utf-8"))
     cases = manifest["cases"]
@@ -244,12 +267,51 @@ def main(argv: list[str] | None = None) -> int:
         if cid in results_by_id and results_by_id[cid].get("status") == "ok":
             ordered_results.append(results_by_id[cid])
             continue
-        res = _call_gemini_case(case, model=args.model, api_key=api_key, temperature=args.temperature)
         if case.get("eligible_for_gemini"):
+            reason = tracker.check_before_case()
+            if reason is not None:
+                res = {
+                    "id": cid,
+                    "status": "budget_blocked",
+                    "http_status": None,
+                    "latency_ms": 0,
+                    "usage_metadata": None,
+                    "parsed": None,
+                    "validation_ok": False,
+                    "error_code": reason,
+                    "error_path": None,
+                    "semantic_review": [],
+                }
+                results_by_id[cid] = res
+                ordered_results.append(res)
+                continue
+            tracker.cases_used += 1
+        try:
+            res = _call_gemini_case(
+                case,
+                model=args.model,
+                api_key=api_key,
+                temperature=args.temperature,
+                budget_tracker=tracker,
+            )
+        except BudgetExceededError as exc:
+            res = {
+                "id": cid,
+                "status": "budget_blocked",
+                "http_status": None,
+                "latency_ms": 0,
+                "usage_metadata": None,
+                "parsed": None,
+                "validation_ok": False,
+                "error_code": str(exc),
+                "error_path": None,
+                "semantic_review": [],
+            }
+        if case.get("eligible_for_gemini") and res.get("status") != "budget_blocked":
             api_calls += 1
         results_by_id[cid] = res
         ordered_results.append(res)
-        if case.get("eligible_for_gemini") and idx < len(cases) - 1:
+        if case.get("eligible_for_gemini") and res.get("status") != "budget_blocked" and idx < len(cases) - 1:
             time.sleep(args.sleep_seconds)
 
     sample_prompt = build_news_event_prompt(article_id="SAMPLE", title="Title", excerpt="Excerpt", approved_for_external_processing=True)
