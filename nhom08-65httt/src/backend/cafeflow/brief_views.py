@@ -1,3 +1,7 @@
+from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
+from zoneinfo import ZoneInfo
+
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.http import Http404
@@ -53,6 +57,62 @@ def brief_list(request):
     })
 
 
+VIETNAM_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
+
+
+def _vi_number(raw_value, *, signed=False, unit=""):
+    try:
+        val = Decimal(str(raw_value))
+    except (InvalidOperation, ValueError, TypeError):
+        return str(raw_value)
+    sign = "+" if (signed and val > 0) else ("-" if val < 0 else "")
+    abs_val = abs(val)
+    if unit == "VND/USD" and abs_val == abs_val.to_integral_value():
+        whole = f"{int(abs_val):,}".replace(",", ".")
+        return f"{sign}{whole}"
+    text = format(abs_val, "f")
+    whole, dot, frac = text.partition(".")
+    whole = f"{int(whole):,}".replace(",", ".")
+    return f"{sign}{whole},{frac}" if dot and frac else f"{sign}{whole}"
+
+
+def _format_age_vi(age, unit):
+    if age is None or not unit:
+        return None
+    if unit != "giây":
+        return f"{age} {unit}"
+    total_seconds = max(0, int(age))
+    days, rem = divmod(total_seconds, 86400)
+    hours, rem = divmod(rem, 3600)
+    minutes = rem // 60
+    parts = []
+    if days:
+        parts.append(f"{days} ngày")
+    if hours:
+        parts.append(f"{hours} giờ")
+    if minutes or not parts:
+        parts.append(f"{minutes} phút")
+    return " ".join(parts[:2])
+
+
+def _format_dt_vi(raw_val):
+    if not raw_val:
+        return ""
+    text = str(raw_val)
+    if len(text) == 10:
+        try:
+            return date.fromisoformat(text).strftime("%d/%m/%Y")
+        except ValueError:
+            return text
+    try:
+        dt = datetime.fromisoformat(text)
+        if dt.tzinfo is not None:
+            dt = dt.astimezone(VIETNAM_TZ)
+        return dt.strftime("%d/%m/%Y %H:%M (UTC+7)")
+    except ValueError:
+        return text
+
+
 @never_cache
 @require_safe
 @login_required(login_url="brief-login")
@@ -62,9 +122,39 @@ def brief_detail(request, pk):
     if not 0 < pk < 2**63:
         raise Http404
     brief = get_object_or_404(MarketBrief, pk=pk)
+    metrics = [
+        {
+            **m,
+            "display_value": _vi_number(
+                m.get("value"),
+                signed=(m.get("unit") == "%"),
+                unit=m.get("unit", ""),
+            ),
+        }
+        for m in brief.snapshot.get("metrics", [])
+    ]
+    notices = [
+        {
+            **row,
+            "label": NOTICE_LABELS[row["code"]],
+            "display_age": _format_age_vi(row.get("age"), row.get("unit")),
+        }
+        for row in brief.snapshot.get("notices", [])
+    ]
+    evidence = [
+        {
+            **item,
+            "display_effective_at": _format_dt_vi(item.get("effective_at")),
+            "display_collected_at": _format_dt_vi(item.get("collected_at")),
+            "display_value": _vi_number(item["value"], unit=item.get("unit", "")) if item.get("value") is not None else None,
+        }
+        for item in brief.snapshot.get("evidence", [])
+    ]
     return render(request, "cafeflow/brief_detail.html", {
         "brief": brief,
-        "notices": [{**row, "label": NOTICE_LABELS[row["code"]]} for row in brief.snapshot["notices"]],
+        "metrics": metrics,
+        "notices": notices,
+        "evidence": evidence,
     })
 
 

@@ -40,6 +40,11 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 5.5rem; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
 body { margin: 0; background: var(--canvas); color: var(--ink); }
 a { color: var(--accent); text-underline-offset: .18em; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
@@ -824,4 +829,46 @@ a.nav-item[aria-current="page"] {
 @media (max-width: 360px) {
   .nav-item--pending { align-items: start; flex-direction: column; gap: 0; }
   .data-table .series-name { max-width: 7rem; white-space: normal; }
+}
+
+/* F8.11: Smooth anchors, target highlight, badge hover/focus, and site footer */
+.workspace { display: flex; flex-direction: column; min-height: 100vh; }
+.main-content { flex: 1 0 auto; width: 100%; }
+.brief-kpi-card, .brief-item-list li { scroll-margin-top: 5.5rem; border-radius: var(--radius); transition: background-color .25s, box-shadow .25s; }
+.brief-kpi-card:target, .brief-item-list li:target {
+  background: var(--coffee-gold-soft);
+  box-shadow: 0 0 0 3px var(--coffee-gold);
+}
+a.badge { text-decoration: none; transition: filter .15s, transform .15s; }
+a.badge:hover { filter: brightness(0.94); transform: translateY(-1px); }
+a.badge:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.button { transition: background-color .15s, border-color .15s, box-shadow .15s; }
+
+.site-footer {
+  width: 100%;
+  margin-top: 2rem;
+  padding-top: 1.125rem;
+  padding-bottom: 1.5rem;
+  border-top: 1px solid var(--line);
+  font-size: .8125rem;
+  color: var(--muted);
+  display: grid;
+  gap: .35rem;
+}
+.site-footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem 1.25rem;
+}
+.site-footer-meta { font-size: .78rem; }
+.site-footer a { color: var(--primary); font-weight: 600; text-decoration: none; }
+.site-footer a:hover { text-decoration: underline; }
+
+@media (prefers-color-scheme: dark) {
+  .brief-kpi-card:target, .brief-item-list li:target {
+    background: rgba(182, 138, 80, .22);
+    box-shadow: 0 0 0 3px #D4A56A;
+  }
 }

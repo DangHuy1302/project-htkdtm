@@ -5,8 +5,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}CafeFlow Market BI{% endblock %}</title>
-  <link rel="stylesheet" href="{% static 'cafeflow/layout.css' %}?v=20261215-6">
-  <script src="{% static 'cafeflow/layout.js' %}?v=20261215-6" defer></script>
+  <link rel="icon" type="image/svg+xml" href="{% static 'cafeflow/favicon.svg' %}">
+  <link rel="stylesheet" href="{% static 'cafeflow/layout.css' %}?v=20261217-7">
+  <script src="{% static 'cafeflow/layout.js' %}?v=20261217-7" defer></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -234,6 +235,20 @@
       <main id="main-content" class="main-content content-width" tabindex="-1">
         {% block content %}{% endblock %}
       </main>
+      <footer class="site-footer content-width" aria-label="Thông tin hệ thống">
+        <div class="site-footer-row">
+          <div>
+            <strong>CafeFlow Market BI</strong> · Hệ thống phân tích thị trường và hỗ trợ quyết định thu mua cà phê
+          </div>
+          <div>
+            Nhóm 8 – 65HTTT · Hệ thống Kinh doanh thông minh – Đại học Thủy Lợi
+          </div>
+        </div>
+        <div class="site-footer-row site-footer-meta">
+          <span>© 2026 CafeFlow Market BI · Dữ liệu phục vụ nghiên cứu, học tập và hỗ trợ phân tích tham chiếu.</span>
+          <a href="https://github.com/DangHuy1302/project-htkdtm/tree/nhom08-65httt" target="_blank" rel="noopener noreferrer">GitHub (nhom08-65httt)</a>
+        </div>
+      </footer>
     </div>
   </div>
 </body>

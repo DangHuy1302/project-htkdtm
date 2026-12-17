@@ -30,12 +30,12 @@
 
 <section class="overview-section" aria-labelledby="brief-metrics-heading">
   <h2 id="brief-metrics-heading" class="section-subtitle">Chỉ số tổng hợp</h2>
-  {% if brief.snapshot.metrics %}
+  {% if metrics %}
     <div class="brief-kpi-grid">
-      {% for metric in brief.snapshot.metrics %}
-        <article class="card card-padded brief-kpi-card" id="metric-{{ metric.id }}">
+      {% for metric in metrics %}
+        <article class="card card-padded brief-kpi-card" id="metric-{{ metric.id }}" tabindex="-1">
           <div class="brief-kpi-label">{{ metric.label }}</div>
-          <div class="brief-kpi-value">{{ metric.value }} <span class="brief-kpi-unit">{{ metric.unit }}</span></div>
+          <div class="brief-kpi-value">{{ metric.display_value|default:metric.value }} <span class="brief-kpi-unit">{{ metric.unit }}</span></div>
         </article>
       {% endfor %}
     </div>
@@ -68,7 +68,7 @@
       {% for notice in notices %}
         <li>
           <strong>{{ notice.scope }}</strong> · {{ notice.label }}
-          {% if notice.unit %}<span class="brief-date-meta">(Tuổi dữ liệu {{ notice.age }} {{ notice.unit }})</span>{% endif %}
+          {% if notice.display_age %}<span class="brief-date-meta">(Tuổi dữ liệu {{ notice.display_age }})</span>{% elif notice.unit %}<span class="brief-date-meta">(Tuổi dữ liệu {{ notice.age }} {{ notice.unit }})</span>{% endif %}
         </li>
       {% empty %}
         <li class="brief-item-empty">Không có cảnh báo trạng thái dữ liệu.</li>
@@ -80,14 +80,14 @@
 <section class="card card-padded overview-section" aria-labelledby="brief-evidence-heading">
   <h2 id="brief-evidence-heading" class="section-subtitle">Chứng cứ đối chiếu</h2>
   <ul class="brief-item-list">
-    {% for item in brief.snapshot.evidence %}
-      <li id="{{ item.id }}">
+    {% for item in evidence %}
+      <li id="{{ item.id }}" tabindex="-1">
         <a href="{{ item.url }}" rel="noopener noreferrer" target="_blank"><strong>{{ item.source }}</strong></a>
         <span class="badge badge--neutral">{{ item.id }}</span>
-        <span>Hiệu lực {{ item.effective_at }}</span>
-        {% if item.unit %}<span>· Giá trị <strong>{{ item.value }}</strong> {{ item.unit }}</span>{% endif %}
+        <span>Hiệu lực {{ item.display_effective_at|default:item.effective_at }}</span>
+        {% if item.unit %}<span>· Giá trị <strong>{{ item.display_value|default:item.value }}</strong> {{ item.unit }}</span>{% endif %}
         {% if item.revision %}<span>· Bản sửa {{ item.revision }}</span>{% endif %}
-        {% if item.collected_at %}<span class="brief-date-meta">· Thu thập {{ item.collected_at }}</span>{% endif %}
+        {% if item.collected_at %}<span class="brief-date-meta">· Thu thập {{ item.display_collected_at|default:item.collected_at }}</span>{% endif %}
       </li>
     {% empty %}
       <li class="brief-item-empty">Chưa có chứng cứ trong bản tin này.</li>
