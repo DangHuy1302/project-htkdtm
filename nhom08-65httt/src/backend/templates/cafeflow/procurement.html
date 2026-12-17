@@ -26,7 +26,7 @@
     <section class="card procurement-card" aria-labelledby="procurement-form-title">
       <h2 id="procurement-form-title">Đầu vào kịch bản</h2>
       {% if has_prices is False %}<p class="procurement-note">{% if plan %}Chưa có chuỗi giá phù hợp với hàng hóa của kế hoạch.{% else %}Chưa có chuỗi giá ICO đủ điều kiện.{% endif %}</p>{% endif %}
-      {% if has_fx is False %}<p class="procurement-note">Chưa có dữ liệu tỷ giá USD Vietcombank.</p>{% endif %}
+      {% if has_fx is False %}<p class="procurement-note">Chưa có dữ liệu tỷ giá USD Vietcombank (nguồn VCB đang tạm khóa tự động do chưa đủ quyền công bố; sử dụng môi trường DEMO hoặc kịch bản [MO PHONG] để thử nghiệm).</p>{% endif %}
       <form method="post" class="procurement-form" data-procurement-form>
         {% csrf_token %}
         {{ form.non_field_errors }}

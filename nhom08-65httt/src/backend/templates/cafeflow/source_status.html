@@ -91,10 +91,12 @@
               </details>
             {% else %}
               <p class="overview-state">Chưa có dữ liệu hợp lệ.</p>
+              <p class="overview-state">Nguồn đang tạm khóa thu thập tự động hoặc chờ xác nhận quyền công bố.</p>
             {% endif %}
             <a class="source-link" href="{% url source.route %}">{% if source.route == "price-page" %}Xem dữ liệu ICO{% else %}Xem tỷ giá Vietcombank{% endif %}</a>
           {% else %}
             <p class="source-observation"><span class="source-result">Chưa có trạng thái thu thập tại đây</span></p>
+            {% if source.status_note %}<p class="overview-state">{{ source.status_note }}</p>{% endif %}
           {% endif %}
         </article>
       {% endfor %}

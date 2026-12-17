@@ -106,6 +106,14 @@ def source_statuses(ico_price, reference):
             "Tỷ giá USD/VND theo loại giao dịch", "exchange-rate-page",
             runs.get("vietcombank"), fx_observations,
         ),
-        {"name": "Giacaphe", "description": "Giá cà phê nội địa và kỳ hạn công bố lại"},
-        {"name": "Tin thị trường", "description": "Tin tức thị trường cà phê"},
+        {
+            "name": "Giacaphe",
+            "description": "Giá cà phê nội địa và kỳ hạn công bố lại",
+            "status_note": "Nguồn đang tạm khóa thu thập tự động do chưa đủ quyền công bố.",
+        },
+        {
+            "name": "Tin thị trường",
+            "description": "Tin tức thị trường cà phê",
+            "status_note": "Đã nhập ngoại tuyến các bản tin mở (NOAA & World Bank OKR); chưa bật collector RSS tự động.",
+        },
     )

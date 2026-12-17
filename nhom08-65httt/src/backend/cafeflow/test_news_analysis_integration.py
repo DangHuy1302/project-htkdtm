@@ -163,3 +163,19 @@ class NewsAnalysisIntegrationTests(TestCase):
             "not_analyzed",
         )
         self.assertContains(self.client.get(reverse("news-detail", args=[stale_art.pk])), "Chưa phân tích AI")
+
+    def test_html_entity_unescaped_and_world_bank_okr_url_allowed(self):
+        noaa = Source.objects.create(code="noaa_climate_gov", name="NOAA")
+        art_noaa = self._make_article(noaa, "enso-guide", grant_excerpt=False)
+        art_noaa.title = "A &#039;Hitchhiker&#039;s Guide&#039; to ENSO"
+        art_noaa.original_url = "https://www.climate.gov/news-features/blogs/enso/guide"
+        art_noaa.save(update_fields=["title", "original_url"])
+        listing = self.client.get(reverse("news-list"))
+        self.assertContains(listing, "A &#x27;Hitchhiker&#x27;s Guide&#x27; to ENSO")
+        self.assertNotContains(listing, "&amp;#039;")
+
+        wb = self._make_article(self.open_source, "10986/45735", grant_excerpt=False)
+        wb.original_url = "https://openknowledge.worldbank.org/handle/10986/45735"
+        wb.save(update_fields=["original_url"])
+        detail = self.client.get(reverse("news-detail", args=[wb.pk]))
+        self.assertContains(detail, 'href="https://openknowledge.worldbank.org/handle/10986/45735"')

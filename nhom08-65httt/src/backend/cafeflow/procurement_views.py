@@ -113,9 +113,14 @@ def procurement_page(request):
                 },
             )
             if result.fx:
+                fx_rate_label = (
+                    "Tỷ giá giả định [MO PHONG]"
+                    if result.fx.rate_type == "simulated"
+                    else ExchangeRateObservation.RateType(result.fx.rate_type).label
+                )
                 context.update(
                     fx_url=_public_url(result.fx.trace.source_url),
-                    fx_rate_label=ExchangeRateObservation.RateType(result.fx.rate_type).label,
+                    fx_rate_label=fx_rate_label,
                     fx_age_text=_display_duration(result.fx_age_at_reference),
                     fx_selection_age_text=_display_duration(result.fx_freshness.age),
                     fx_amount=_format_amount(result.fx.value, 4, trim=True),
