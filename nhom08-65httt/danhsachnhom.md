@@ -30,7 +30,11 @@ nhom08-65httt/
 ├── danhsachnhom.md
 ├── README.md
 ├── docs/
-│   └── De_cuong_CafeFlow_Market_BI_Nhom8.docx
+│   ├── De_cuong_CafeFlow_Market_BI_Nhom8.docx
+│   ├── Bao_cao_BTL_CafeFlow_Market_BI_Nhom8.docx
+│   └── HUONG_DAN_IMPORT_DEMO_NHOM8.md
+├── scripts/
+│   └── import_demo_nhom8.py
 └── src/
     ├── backend/
     ├── frontend/
@@ -50,4 +54,12 @@ nhom08-65httt/
 
 ### 4.2. Cài đặt và khởi chạy
 
-Clone fork của nhóm, chuyển sang nhánh `nhom08-65httt` và làm theo phần [Chạy luồng ICO trên Windows](README.md#chạy-luồng-ico-trên-windows) để tạo cấu hình, chạy Django/PostgreSQL và kiểm tra giá thu thập từ ICO. Các mốc cho Superset và n8n nằm trong [kế hoạch triển khai](docs/ke-hoach-trien-khai.md).
+Clone fork của nhóm, chuyển sang nhánh `nhom08-65httt` và làm theo phần [Chạy luồng ICO trên Windows](README.md#chạy-luồng-ico-trên-windows) để tạo cấu hình, chạy Django/PostgreSQL và kiểm tra giá thu thập từ ICO. Để tái tạo dữ liệu demo cho thành viên, xem [HUONG_DAN_IMPORT_DEMO_NHOM8.md](docs/HUONG_DAN_IMPORT_DEMO_NHOM8.md) và [scripts/import_demo_nhom8.py](scripts/import_demo_nhom8.py). Các mốc cho Superset và n8n nằm trong [kế hoạch triển khai](docs/ke-hoach-trien-khai.md).
+
+---
+
+## 5. Trạng Thái Bàn Giao Cuối Kỳ (F8.14–F8.16)
+
+- **Kiểm thử:** `582/582 PASS` (F8.11) và `50/50 PASS` kiểm thử tập trung (F8.14); cảnh báo vượt ngân sách tự động sinh khi lưu kịch bản từ UI và có rule đang bật.
+- **Dữ liệu & n8n:** `717` quan sát trên máy nhóm trưởng (gồm VCB/Giacaphe chạy `manual`) và `654` quan sát (`546` giá + `108` FX) trong gói demo chia sẻ (đã kiểm chứng import 2 lần trên PostgreSQL cô lập); n8n chỉ giữ lịch ICO `active=1`, tắt lịch tự động VCB/Giacaphe (`active=0`).
+- **CiviCRM:** Có minh chứng giao diện chạy độc lập trên máy Hiệp; chưa khẳng định tích hợp API live khi chưa có bằng chứng chạy trực tiếp cùng môi trường bảo vệ.

@@ -18,6 +18,14 @@ Full suite F8.11 đạt **582/582 test backend** trên PostgreSQL cô lập. Ana
 - **n8n `1.123.110` (`15680`):** Đủ 5 workflow; `ICO Daily Collection` **Active** (lịch `14:30 ICT`), đã ghi nhận execution tự động `#4` (`mode=trigger`) lúc `14:30:24 ICT` ngày `17/12/2026` → Collector run `#21` (`HTTP 200`, `55` quan sát không đổi, không lỗi); 4 workflow VCB/Giacaphe giữ **Inactive** (chưa đủ 7 ngày log `mode=trigger`). [Nâng cấp n8n](docs/n8n-nang-cap-1-123-110.md)
 - **Nghiệm thu:** **17 ĐL, 0 ĐNT**. [Tiến độ và thống kê](docs/tien-do-trien-khai.md) · [Bảng R01–R17](docs/theo-doi-nghiem-thu.md) · [Demo](docs/kich-ban-demo.md)
 
+### Cập nhật bàn giao F8.14–F8.16 (17/12/2026)
+
+- **Báo cáo cuối kỳ:** Đã bổ sung [Bao_cao_BTL_CafeFlow_Market_BI_Nhom8.docx](docs/Bao_cao_BTL_CafeFlow_Market_BI_Nhom8.docx) vào `docs/`.
+- **Kiểm thử & Cảnh báo vượt ngân sách:** Kế thừa **582/582 PASS** (F8.11) và **50/50 PASS** kiểm thử tập trung tại F8.14 (`cafeflow.test_procurement_saved_plans`, `alerts.test_procurement_workflow`, `cafeflow.test_procurement_page`, `alerts.test_api`). Cảnh báo vượt ngân sách tự động sinh khi lưu kịch bản từ giao diện `/procurement/` và có `AlertRule` tương ứng đang bật (`enabled=True`).
+- **n8n & Phân biệt số liệu:** n8n hiện chỉ bật lịch `ICO Daily Collection` (`active=1`); các workflow VCB và Giacaphe đã kiểm chứng chạy `manual` nhưng đã tắt lịch tự động (`active=0`) do chưa đủ quyền tái phân phối dài hạn. Phân biệt rõ **717 quan sát** trên máy nhóm trưởng (`380` ICO + `166` WB Pink Sheet + `108` Frankfurter + `52` VCB manual + `11` Giacaphe manual) với **654 quan sát** (`546` giá + `108` FX) trong gói dữ liệu demo chia sẻ cho thành viên.
+- **Dữ liệu demo thành viên (F8.15):** Đã cung cấp [import_demo_nhom8.py](scripts/import_demo_nhom8.py) và [HUONG_DAN_IMPORT_DEMO_NHOM8.md](docs/HUONG_DAN_IMPORT_DEMO_NHOM8.md), kiểm chứng import **hai lần liên tiếp** trên database PostgreSQL cô lập (`cafeflow_f815_verify`) thành công (không đưa file JSON dữ liệu, ZIP, dump DB hay thông tin nhạy cảm lên GitHub).
+- **CiviCRM:** Có minh chứng giao diện chạy độc lập trên máy thành viên (Hiệp); chưa khẳng định tích hợp API live trên môi trường bảo vệ khi `CAFEFLOW_CIVICRM_ENABLED=0` và chưa có container CiviCRM chạy kèm.
+
 ### Kiểm chứng phát hành F8.8
 
 - ICO Robustas REAL là **131,4100 US cents/lb ngày 15/12/2026**, tăng **0,0304%** so với **131,3700 ngày 14/12**. Mức **+0,5117%** thuộc cặp **145,35 ngày 30/11** và **144,61 ngày 27/11** trong lần kiểm chứng tháng 11.
