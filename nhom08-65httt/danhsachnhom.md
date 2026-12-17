@@ -32,6 +32,7 @@ nhom08-65httt/
 ├── docs/
 │   ├── De_cuong_CafeFlow_Market_BI_Nhom8.docx
 │   ├── Bao_cao_BTL_CafeFlow_Market_BI_Nhom8.docx
+│   ├── Slide_Bao_ve_CafeFlow_Market_BI_Nhom8.pptx
 │   └── HUONG_DAN_IMPORT_DEMO_NHOM8.md
 ├── scripts/
 │   └── import_demo_nhom8.py
