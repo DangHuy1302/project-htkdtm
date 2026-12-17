@@ -28,6 +28,7 @@ logs/
 /data/
 /src/data/
 /src/backend/data/
+/src/backend/staticfiles/
 downloads/
 .ico-verification.pdf
 ico.pdf

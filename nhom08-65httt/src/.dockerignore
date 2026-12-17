@@ -18,6 +18,7 @@ __pycache__/
 **/*.log.*
 **/logs/
 **/.verification/
+backend/staticfiles/
 data/
 database/
 n8n/

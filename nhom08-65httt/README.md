@@ -4,9 +4,9 @@ Học phần: Hệ thống Kinh doanh thông minh
 Giảng viên hướng dẫn: TS. Đỗ Oanh Cường  
 Nhóm: `nhom08-65httt`
 
-## 1. Trạng thái dự án (Phase F8.2 — 17/12/2026)
+## 1. Trạng thái dự án (17/12/2026)
 
-Code nghiệp vụ được freeze tại `eb5e5f7` (bổ sung guard `BudgetTracker` bắt buộc tại `live_gemini_eval.py`). Kiểm thử tự động đạt **563/563+ test backend PASS** trên PostgreSQL cô lập (`127.0.0.1:55487`) và **9/9 Analytics Lab**. Roadmap cá nhân đạt **34/42 hoàn thành** (`CF-DOC-004` đã đóng) và **8/42 đạt có điều kiện** (`CF-002C.2`, `CF-002C.3`, `CF-009G`, `CF-010E`, `CF-011A`, `CF-011C`, `CF-011D`, `CF-011E`); bảng nhóm đạt **17 ĐL, 0 ĐNT**.
+Full suite tại `eb5e5f7` đạt **563/563 test backend** trên PostgreSQL cô lập và **9/9 Analytics Lab**. Sau đó `9a92612` nối `BudgetTracker` vào CLI đánh giá. Roadmap cá nhân giữ **33/42 hoàn thành**, **8/42 đạt có điều kiện** (`CF-002C.2`, `CF-002C.3`, `CF-009G`, `CF-010E`, `CF-011A`, `CF-011C`, `CF-011D`, `CF-011E`). `CF-DOC-004` còn chờ báo cáo, slide và hồ sơ nghiệm thu cuối kỳ. Bảng nhóm giữ **17 ĐL, 0 ĐNT**.
 
 - **Môi trường REAL & DEMO:** Preview host chạy qua launcher `manage_previews.ps1`: **REAL** (`127.0.0.1:18100` → `cafeflow_unified`: `380` quan sát ICO thật, `60` tin mở thật, `2` `NewsAnalysis` thật, `9` `MarketBrief` lịch sử, `0` FX thật) và **DEMO** (`127.0.0.1:18101` → `cafeflow_procurement_demo`: `4` kế hoạch, `3` cảnh báo, `3` ánh xạ RLS).
 - **Thu mua & Cảnh báo (`DEMO`):** `/procurement/plans/` có tạo/sửa kế hoạch và `Snapshot` bất biến (`Decimal`); `/alerts/` có 6 loại cảnh báo, khóa chống trùng SHA-256, `PriorityPolicy`, phân công và lịch sử audit. [Hợp đồng Thu mua](docs/hop-dong-api-thu-mua.md) · [Chính sách cảnh báo](docs/chinh-sach-canh-bao-van-hanh.md)
@@ -20,6 +20,12 @@ Code nghiệp vụ được freeze tại `eb5e5f7` (bổ sung guard `BudgetTrack
 Ngày 29/11, CSDL Compose cục bộ được bổ sung ICO tháng 9–11/2026: 63 ngày có giá, 315 quan sát qua 5 chuỗi, không có dòng bị loại. Lệnh `collect_ico --months 3` lấy hai PDF lưu trữ và PDF hiện hành, đồng thời báo số ngày hợp lệ từng tháng. Chi tiết nằm trong [biên bản kiểm chứng ICO](docs/kiem-chung-ico.md).
 
 ## Chuẩn bị và chạy Compose trên Windows
+
+### Static cho preview Django ngoài Compose
+
+Với preview chạy `DJANGO_DEBUG=0`, cài dependencies từ `src/backend/requirements.txt` vào đúng Python của launcher. Từ `src/backend`, dùng cấu hình môi trường preview hiện có và chạy `python manage.py collectstatic --noinput` trước khi khởi động Django. WhiteNoise phục vụ CSS, JS và font đã gom tại `src/backend/staticfiles/`. Chạy lại `collectstatic` và khởi động lại tiến trình Django khi thay đổi asset. Thư mục kết quả được loại khỏi Git và Docker build context.
+
+### Cấu hình Compose
 
 Mở Docker Desktop ở chế độ Linux containers nếu dựng Compose. Từ thư mục gốc repository, dùng PowerShell để chuẩn bị `.env` cục bộ. Giữ thông tin đăng nhập đã dùng khi tiếp tục với volume hiện có.
 
