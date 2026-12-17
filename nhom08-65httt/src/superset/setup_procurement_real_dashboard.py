@@ -10,6 +10,21 @@ import uuid
 from superset.app import create_app
 
 
+def _require_procurement_filters(session, filter_model):
+    filters = []
+    for name in ("rls_dynamic_plan_summary", "rls_dynamic_alerts"):
+        rule = session.query(filter_model).filter_by(name=name).one_or_none()
+        if (
+            rule is None
+            or getattr(rule.filter_type, "value", rule.filter_type) != "Base"
+            or rule.roles
+            or "reporting.v_rls_identity" not in (rule.clause or "")
+        ):
+            raise RuntimeError(f"Required fail-closed RLS filter is missing or invalid: {name}")
+        filters.append(rule)
+    return filters
+
+
 def main():
     app = create_app()
     with app.app_context():
@@ -20,10 +35,12 @@ def main():
         from superset.models.dashboard import Dashboard
         from superset.models.slice import Slice
 
-        db1 = db.session.query(Database).filter_by(database_name="CafeFlow PostgreSQL (BI Read-Only)").first()
+        db1 = db.session.query(Database).filter_by(database_name="CafeFlow PostgreSQL (BI Read-Only)").one_or_none()
         if db1 is None:
-            db1 = db.session.query(Database).get(1)
-        assert db1 is not None, "Unified read-only database not found"
+            raise RuntimeError("Unified read-only database not found")
+
+        # Check the policy before creating datasets or granting access to them.
+        rls1, rls2 = _require_procurement_filters(db.session, RowLevelSecurityFilter)
 
         demo_plan = db.session.query(SqlaTable).filter_by(schema="reporting", table_name="v_procurement_plan_summary").order_by(SqlaTable.id).first()
         demo_alert = db.session.query(SqlaTable).filter_by(schema="reporting", table_name="v_procurement_alerts").order_by(SqlaTable.id).first()
@@ -54,11 +71,9 @@ def main():
         t_plan = ensure_table("v_procurement_plan_summary", demo_plan)
         t_alert = ensure_table("v_procurement_alerts", demo_alert)
 
-        rls1 = db.session.query(RowLevelSecurityFilter).filter_by(name="rls_dynamic_plan_summary").first()
-        rls2 = db.session.query(RowLevelSecurityFilter).filter_by(name="rls_dynamic_alerts").first()
-        if rls1 and t_plan not in rls1.tables:
+        if t_plan not in rls1.tables:
             rls1.tables.append(t_plan)
-        if rls2 and t_alert not in rls2.tables:
+        if t_alert not in rls2.tables:
             rls2.tables.append(t_alert)
 
         for tbl in (t_plan, t_alert):
