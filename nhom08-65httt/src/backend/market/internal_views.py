@@ -13,6 +13,7 @@ from rest_framework.views import APIView
 
 from alerts.collection_workflow import collection_stream, evaluate_collection_alerts
 from market import collection, ico
+from market.frankfurter import collect_frankfurter
 from market.giacaphe_collection import collect_giacaphe
 from market.giacaphe_news import FEED_URL, SOURCE_CODE
 from market.models import CollectionRun
@@ -311,6 +312,13 @@ class InternalGiacaphePriceCollectView(InternalLatestCollectionView):
 
     def collect(self):
         return collect_giacaphe()
+
+
+class InternalFrankfurterCollectView(InternalLatestCollectionView):
+    source_name = "Frankfurter FX"
+
+    def collect(self):
+        return collect_frankfurter()
 
 
 class InternalCollectionAlertsView(APIView):

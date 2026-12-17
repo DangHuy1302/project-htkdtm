@@ -5,6 +5,7 @@
 | Nguồn | Workflow | Lịch trong bản xuất |
 | --- | --- | --- |
 | ICO | `ico-daily-collection.json` | 14:30 ICT mỗi ngày. |
+| Frankfurter USD/VND | `frankfurter-collection.json` | 14:30 ICT mỗi ngày. |
 | VCB | `vcb-collection.json` | 14:30 ICT mỗi ngày. |
 | Giá Giacaphe | `giacaphe-price-collection.json` | 14:30 ICT mỗi ngày. Lấy trang mới nhất có giá nội địa và kỳ hạn công bố lại; chạy vùng/archive là luồng riêng. |
 | RSS Giacaphe | `giacaphe-news-daily-collection.json` | 14:30 ICT mỗi ngày. Xác nhận quyền nguồn và lịch công bố trước khi bật. |
@@ -34,6 +35,12 @@ Cờ mặc định tắt ở môi trường mới. Khi đã xác nhận quyền 
 
 Cập nhật `giacaphe-news-daily-collection.json` trong n8n, giữ workflow ID `cafeflow-giacaphe-news-daily-collection` và gán credential **CafeFlow Internal Token** cho node mới. Với workflow đang hoạt động, có thể mở bản JSON mới trong workflow tạm để sao chép node vào canvas hiện có, nối nhánh true của `Check Collector Result` qua node mới đến `Evaluate Collection Alerts`, rồi cập nhật URL của node cảnh báo theo file JSON. Xóa bản tạm sau khi kiểm tra, bật lại workflow hiện có và giữ lịch 14:30 ICT. Chạy thử `Manual Trigger`, mở output node mới và vào chi tiết một bài để đối chiếu.
 
+### Tự động thu tỷ giá tham chiếu Frankfurter
+
+Workflow `frankfurter-collection.json` chạy lúc **14h30 ICT** mỗi ngày và có Manual Trigger. Django gọi Frankfurter v2 cho cặp USD/VND theo khoảng ngày mặc định của `collect_frankfurter`. Lượt chạy ghi `CollectionRun` và số dòng tạo mới, sửa, giữ nguyên hoặc loại bỏ. Collector giữ cơ chế chống trùng khi chạy lại. Tỷ giá tham chiếu Frankfurter được hiển thị riêng với tỷ giá thương mại Vietcombank.
+
+Sau khi lấy code mới, từ `src/` chạy `docker compose up -d --build web n8n`. Trong n8n, nhập riêng `src/n8n/workflows/frankfurter-collection.json`, gắn credential **CafeFlow Internal Token** cho node `Trigger Frankfurter FX Collector`, chạy tay một lượt rồi bật workflow nếu đạt. Kiểm tra node `Log Success`, trang **Nguồn dữ liệu** và mục **Tỷ giá tham chiếu USD/VND** trên `/market/exchange-rates/`. Bản export để inactive.
+
 ## Bàn giao trước khi bật lịch thật
 
 | Người | Phần đã có trên nhánh | Thông tin cần ghi lại |
@@ -45,7 +52,7 @@ Cập nhật `giacaphe-news-daily-collection.json` trong n8n, giữ workflow ID 
 ## Chạy trên staging
 
 1. Từ `src/`, dùng `n8n/staging.env.example` làm mẫu tạo `n8n/.env.staging`. Chọn `STAGING_PROJECT` riêng và hai cổng loopback chưa dùng. Đặt token và khóa mã hóa riêng cho staging.
-2. Chạy `docker compose --env-file n8n/.env.staging -f compose.n8n-staging.yaml up -d --build`. Mở n8n ở cổng staging đã chọn, import năm file JSON và gắn Header Auth cho các node HTTP. Giữ workflow inactive trong lúc chạy thử thủ công.
+2. Chạy `docker compose --env-file n8n/.env.staging -f compose.n8n-staging.yaml up -d --build`. Mở n8n ở cổng staging đã chọn, import các file JSON cần kiểm thử và gắn Header Auth cho các node HTTP. Giữ workflow inactive trong lúc chạy thử thủ công.
 3. Dùng API giả lập hoặc fixture để thử luồng thu thành công, khóa bận, lỗi API và timeout. Khi đã có dữ liệu được phép dùng, kiểm một lượt với collector tương ứng và đối chiếu `CollectionRun`. Policy staging có thể dùng rule thử nghiệm với ID của CSDL staging. Bỏ trống policy nếu chỉ kiểm thu thập để nhận `skipped`.
 
 ## Endpoint nội bộ và cách xử lý lỗi
@@ -99,7 +106,7 @@ docker compose --env-file n8n/.env.r14 -f compose.n8n-staging.yaml -f compose.r1
 docker compose --env-file n8n/.env.r14 -f compose.n8n-staging.yaml -f compose.r14.yaml ps
 ```
 
-Nhập 5 workflow ở trạng thái inactive và gắn credential. Chạy thử bằng fixture hoặc chỉ gọi endpoint kiểm tra độ mới RSS để xác minh kết nối nội bộ. Khi Huy duyệt policy, tạo hoặc đối chiếu `AlertRule` trong DB R14, điền ID thực vào `STAGING_N8N_ALERT_CONFIG` và chạy lại lệnh `up` để web nhận cấu hình. Kiểm tra step cảnh báo trả `evaluated` cho nguồn sẽ bật. Nếu Docker dừng hoặc một mốc theo lịch bị bỏ lỡ, ghi thời gian gián đoạn, mở lại stack và kiểm tra kỳ tiếp theo. Lượt chạy bù thủ công được ghi riêng và không lấp ngày thiếu execution theo lịch.
+Nhập các workflow cần nghiệm thu ở trạng thái inactive và gắn credential. Chạy thử bằng fixture hoặc chỉ gọi endpoint kiểm tra độ mới RSS để xác minh kết nối nội bộ. Khi Huy duyệt policy, tạo hoặc đối chiếu `AlertRule` trong DB R14, điền ID thực vào `STAGING_N8N_ALERT_CONFIG` và chạy lại lệnh `up` để web nhận cấu hình. Kiểm tra step cảnh báo trả `evaluated` cho nguồn sẽ bật. Nếu Docker dừng hoặc một mốc theo lịch bị bỏ lỡ, ghi thời gian gián đoạn, mở lại stack và kiểm tra kỳ tiếp theo. Lượt chạy bù thủ công được ghi riêng và không lấp ngày thiếu execution theo lịch.
 
 ## Thứ tự bật và policy cần xác nhận
 
