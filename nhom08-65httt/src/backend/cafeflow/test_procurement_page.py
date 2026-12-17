@@ -185,7 +185,11 @@ class ProcurementPageTests(TestCase):
         self.client.force_login(self.analyst)
         response = self.client.get(reverse("procurement-page"))
         self.assertContains(response, "Chưa có chuỗi giá ICO đủ điều kiện.")
-        self.assertContains(response, "Chưa có dữ liệu tỷ giá USD Vietcombank.")
+        self.assertContains(
+            response,
+            "Chưa có dữ liệu tỷ giá USD Vietcombank (nguồn VCB đang tạm khóa tự động do chưa đủ quyền công bố; "
+            "sử dụng môi trường DEMO hoặc kịch bản [MO PHONG] để thử nghiệm).",
+        )
 
     def test_can_select_latest_without_observation_ids(self):
         self.client.force_login(self.analyst)
