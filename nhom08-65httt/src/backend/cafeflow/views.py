@@ -165,6 +165,8 @@ def news_list(request):
         from cafeflow.news_analysis_read import build_news_analysis_map, resolve_article_analysis
         analysis_map = build_news_analysis_map(page_obj.object_list)
         for item in page_obj.object_list:
+            import html
+            item.title = html.unescape(item.title)
             item.ai_status_label = resolve_article_analysis(item, analysis_map)["status_label"]
         sources = list(articles.order_by("source__name", "source__code").values(
             value=F("source__code"), label=F("source__name"),
@@ -202,6 +204,8 @@ def news_detail(request, news_id):
     except DatabaseError:
         return _news_unavailable(request, "cafeflow/news_detail.html")
 
+    import html
+    article.title = html.unescape(article.title)
     from cafeflow.news_analysis_read import resolve_article_analysis
     ai_info = resolve_article_analysis(article)
     return render(request, "cafeflow/news_detail.html", {

@@ -63,6 +63,8 @@ def filter_news(articles, values):
 _NEWS_SOURCE_URL = URLValidator(schemes=["http", "https"])
 _NEWS_ALLOWED_HOSTS = {
     SOURCE_CODE: frozenset({ALLOWED_ARTICLE_HOST}),
+    "noaa_climate_gov": frozenset({"climate.gov", "www.climate.gov"}),
+    "world_bank_okr": frozenset({"openknowledge.worldbank.org", "hdl.handle.net"}),
 }
 
 

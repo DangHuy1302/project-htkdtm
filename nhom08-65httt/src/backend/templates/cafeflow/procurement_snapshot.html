@@ -34,7 +34,7 @@
       {% if saved.fx %}
         <dt>Nguồn FX</dt><dd>{{ saved.fx.trace.source_name }} · {{ display.fx_rate_label }}</dd>
         <dt>Tỷ giá</dt><dd>{{ display.fx_value }} VND/USD</dd>
-        <dt>Quan sát FX</dt><dd>ID {{ saved.fx.fx_observation_id }} · Bản {{ saved.fx.revision }}</dd>
+        <dt>Quan sát FX</dt><dd>{% if saved.fx.rate_type == "simulated" %}Mô phỏng (không từ bảng VCB){% else %}ID {{ saved.fx.fx_observation_id }} · Bản {{ saved.fx.revision }}{% endif %}</dd>
         <dt>Hiệu lực FX</dt><dd><time datetime="{{ display.fx_effective_at|date:'c' }}">{{ display.fx_effective_at|date:"d/m/Y H:i" }}</time> (UTC+7)</dd>
         <dt>Mốc chọn FX</dt><dd><time datetime="{{ display.fx_reference_at|date:'c' }}">{{ display.fx_reference_at|date:"d/m/Y H:i" }}</time> (UTC+7)</dd>
       {% else %}

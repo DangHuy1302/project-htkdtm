@@ -198,9 +198,17 @@ def snapshot_detail(request, pk, snapshot_id, *, plans):
         "unit": _UNIT_LABELS.get(price["unit"], price["unit"]),
     }
     if fx:
+        rate_type = fx["rate_type"]
+        if rate_type == "simulated":
+            fx_rate_label = "Tỷ giá giả định [MO PHONG]"
+        else:
+            try:
+                fx_rate_label = ExchangeRateObservation.RateType(rate_type).label
+            except ValueError:
+                fx_rate_label = str(rate_type)
         display.update(
             fx_value=_format_amount(Decimal(fx["value"]), 4, trim=True),
-            fx_rate_label=ExchangeRateObservation.RateType(fx["rate_type"]).label,
+            fx_rate_label=fx_rate_label,
             fx_effective_at=parse_datetime(fx["effective_at"]),
             fx_reference_at=parse_datetime(saved["fx_reference_at"]),
         )
