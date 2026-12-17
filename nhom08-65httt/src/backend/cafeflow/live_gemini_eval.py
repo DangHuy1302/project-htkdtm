@@ -13,7 +13,7 @@ from typing import Any
 
 import requests
 
-from .ai_eval_runner import compute_settings_hash
+from .ai_eval_runner import BudgetExceededError, BudgetTracker, compute_settings_hash
 from .llm_service import LLMConfig, parse_json_object
 from .news_analysis_schema import NEWS_ANALYSIS_SCHEMA_VERSION
 from .news_analysis_validator import validate_news_analysis
@@ -28,6 +28,7 @@ def _call_gemini_case(
     temperature: float = 0.0,
     timeout_seconds: float = 25.0,
     max_retries: int = 2,
+    budget_tracker: BudgetTracker | None = None,
 ) -> dict[str, Any]:
     if not case.get("eligible_for_gemini"):
         return {
@@ -70,7 +71,11 @@ def _call_gemini_case(
     t0 = time.monotonic()
     for attempt in range(max_retries + 1):
         try:
+            if budget_tracker is not None:
+                budget_tracker.before_request()
             resp = requests.post(url, headers=headers, json=payload, timeout=timeout_seconds)
+            if budget_tracker is not None:
+                budget_tracker.after_request(None)
             last_status = resp.status_code
             if resp.status_code in (429, 500, 502, 503, 504) and attempt < max_retries:
                 time.sleep(5.0 * (2**attempt))
@@ -99,6 +104,8 @@ def _call_gemini_case(
                 "error_path": val.error.path if val.error else None,
                 "semantic_review": list(val.semantic_review),
             }
+        except BudgetExceededError:
+            raise
         except Exception as exc:
             last_err = f"{type(exc).__name__}"
             if attempt < max_retries:

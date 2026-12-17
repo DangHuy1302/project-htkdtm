@@ -54,11 +54,18 @@ class NewsArticleSerializer(serializers.ModelSerializer):
     def get_topics(self, article):
         return [article.topic] if article.topic else []
 
+    def _resolve_analysis(self, article):
+        cache = self.context.setdefault("_analysis_cache", {})
+        if article.pk not in cache:
+            from cafeflow.news_analysis_read import resolve_article_analysis
+            cache[article.pk] = resolve_article_analysis(article)
+        return cache[article.pk]
+
     def get_analysis_status(self, article):
-        return "not_analyzed"
+        return self._resolve_analysis(article)["status"]
 
     def get_analysis(self, article):
-        return None
+        return self._resolve_analysis(article)["analysis"]
 
 
 class NewsPagination(PageNumberPagination):

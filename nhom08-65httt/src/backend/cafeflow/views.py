@@ -136,7 +136,7 @@ def _news_unavailable(request, template, **context):
 def _news_metadata(*extra_fields):
     return readable_news().only(
         "title", "topic", "published_at", "collected_at", "quality_status",
-        "original_url", "source__code", "source__name", *extra_fields,
+        "original_url", "content_hash", "source__code", "source__name", *extra_fields,
     )
 
 
@@ -162,6 +162,10 @@ def news_list(request):
     try:
         page_obj = Paginator(filtered, 15).get_page(request.GET.get("page"))
         page_obj.object_list = list(page_obj.object_list)
+        from cafeflow.news_analysis_read import build_news_analysis_map, resolve_article_analysis
+        analysis_map = build_news_analysis_map(page_obj.object_list)
+        for item in page_obj.object_list:
+            item.ai_status_label = resolve_article_analysis(item, analysis_map)["status_label"]
         sources = list(articles.order_by("source__name", "source__code").values(
             value=F("source__code"), label=F("source__name"),
         ).distinct())
@@ -198,10 +202,15 @@ def news_detail(request, news_id):
     except DatabaseError:
         return _news_unavailable(request, "cafeflow/news_detail.html")
 
+    from cafeflow.news_analysis_read import resolve_article_analysis
+    ai_info = resolve_article_analysis(article)
     return render(request, "cafeflow/news_detail.html", {
         "news": article,
         "source_url": news_source_url(article),
         "rss_description": news_rss_description(article),
         "article_highlights": news_article_highlights(article),
         "content_excerpt": news_source_excerpt(article),
+        "ai_status": ai_info["status"],
+        "ai_status_label": ai_info["status_label"],
+        "ai_analysis": ai_info["analysis"],
     })

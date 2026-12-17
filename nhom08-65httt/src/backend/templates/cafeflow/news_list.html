@@ -161,7 +161,7 @@
                         <td data-label="Chất lượng dữ liệu">
                             {{ news.get_quality_status_display }}
                         </td>
-                        <td data-label="Phân tích AI">Chưa phân tích AI</td>
+                        <td data-label="Phân tích AI">{{ news.ai_status_label|default:"Chưa phân tích AI" }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>
