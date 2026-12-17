@@ -75,6 +75,12 @@ class ProcurementForm(forms.Form):
     fx_observation_id = observation_id(
         "ID quan sát tỷ giá", "Nếu nhập cả loại và ID, hai lựa chọn phải khớp.",
     )
+    simulated_fx_vnd = forms.DecimalField(
+        label="Tỷ giá giả định [MO PHONG] (VND/USD)", required=False, min_value=Decimal("1"),
+        max_digits=14, decimal_places=4,
+        widget=forms.NumberInput(attrs={"inputmode": "decimal", "placeholder": "Ví dụ: 25400"}),
+        help_text="Chỉ dùng cho kịch bản mô phỏng khi chưa có tỷ giá Vietcombank; để trống nếu chọn loại hoặc ID tỷ giá.",
+    )
     quantity_kg = forms.DecimalField(label="Khối lượng (kg)", min_value=Decimal("0.0001"),
                                      max_digits=14, decimal_places=4,
                                      widget=forms.NumberInput(attrs={"inputmode": "decimal"}))
@@ -215,4 +221,5 @@ class SavedScenarioForm(ProcurementForm):
             "price_observation_id": values["price_observation_id"],
             "fx_rate_type": values["fx_rate_type"] or None,
             "fx_observation_id": values["fx_observation_id"],
+            "simulated_fx_vnd": values.get("simulated_fx_vnd"),
         }

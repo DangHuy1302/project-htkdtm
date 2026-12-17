@@ -25,6 +25,7 @@ ERROR_MESSAGES = {
     "price_series_mismatch": "ID giá không thuộc chuỗi đã chọn.",
     "price_after_reference": "Ngày hiệu lực của giá sau ngày tham chiếu.",
     "fx_required": "Chọn loại tỷ giá hoặc nhập ID quan sát tỷ giá.",
+    "invalid_simulated_fx": "Tỷ giá giả định [MO PHONG] phải là số dương.",
     "fx_not_found": "Không có tỷ giá phù hợp trước hoặc tại mốc chọn FX.",
     "fx_not_current": "Quan sát tỷ giá đã được thay thế. Hãy chọn bản hiện hành.",
     "fx_invalid": "Quan sát tỷ giá không đủ điều kiện để tính.",
@@ -89,6 +90,7 @@ def procurement_page(request):
                 selection_mode=values["selection_mode"], reference_at=values["reference_at"],
                 price_series_id=values["price_series_id"].pk, price_observation_id=values["price_observation_id"],
                 fx_rate_type=values["fx_rate_type"] or None, fx_observation_id=values["fx_observation_id"],
+                simulated_fx_vnd=values.get("simulated_fx_vnd"),
                 quantity_kg=values["quantity_kg"], budget_vnd=values["budget_vnd"],
             )
         except (ProcurementInputError, ProcurementCostError, PriceConversionError) as error:

@@ -191,6 +191,13 @@ class ProcurementPageTests(TestCase):
             "sử dụng môi trường DEMO hoặc kịch bản [MO PHONG] để thử nghiệm).",
         )
 
+    def test_simulated_fx_vnd_works_from_ui_form_when_vcb_missing(self):
+        ExchangeRateObservation.objects.all().delete()
+        self.client.force_login(self.analyst)
+        response = self.submit(fx_rate_type="", fx_observation_id="", simulated_fx_vnd="25400")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Tỷ giá giả định [MO PHONG]")
+
     def test_can_select_latest_without_observation_ids(self):
         self.client.force_login(self.analyst)
         response = self.submit(price_observation_id="", fx_observation_id="")

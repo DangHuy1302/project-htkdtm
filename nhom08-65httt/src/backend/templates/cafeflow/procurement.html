@@ -46,6 +46,7 @@
         </div>
         {% include "cafeflow/procurement_field.html" with field=form.price_series_id only %}
         {% include "cafeflow/procurement_field.html" with field=form.fx_rate_type only %}
+        {% include "cafeflow/procurement_field.html" with field=form.simulated_fx_vnd only %}
         {% if plan %}
           <dl class="procurement-metrics">
             <dt>Khối lượng đã lưu</dt><dd>{{ plan.quantity_kg }} kg</dd>
