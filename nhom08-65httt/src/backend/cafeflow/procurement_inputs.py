@@ -188,6 +188,7 @@ def prepare_procurement_inputs(
     *, quantity_kg: Decimal, budget_vnd: Decimal, reference_at: datetime,
     price_observation_id: int | None = None, price_series_id: int | None = None,
     fx_observation_id: int | None = None, fx_rate_type: str | None = None,
+    simulated_fx_vnd: Decimal | None = None,
     max_price_age_days: int | None = None, max_fx_age: timedelta | None = None,
     selection_mode: str = SelectionMode.HISTORICAL_REFERENCE,
 ) -> ProcurementInputs:
@@ -232,11 +233,28 @@ def prepare_procurement_inputs(
         if historical_cutoff:
             next_day = price.effective_date + timedelta(days=1)
             fx_reference_at = datetime.combine(next_day, time.min, VIETNAM_TIME_ZONE).astimezone(UTC)
-        fx = _select_fx(fx_observation_id, fx_rate_type, fx_reference_at, exclusive=historical_cutoff)
-        fx_freshness = _freshness(elapsed_age(fx_reference_at, fx.effective_at), max_fx_age)
-        fx_age_at_reference = elapsed_age(reference_at, fx.effective_at)
-        fx_effective_date = vietnam_date(fx.effective_at)
-        fx_price_date_delta_days = (fx_effective_date - price.effective_date).days
+        if simulated_fx_vnd is not None and fx_observation_id is None and fx_rate_type is None:
+            if not isinstance(simulated_fx_vnd, Decimal) or not simulated_fx_vnd.is_finite() or simulated_fx_vnd <= 0:
+                raise ProcurementInputError("invalid_simulated_fx", "Simulated FX rate must be positive.", field="simulated_fx_vnd")
+            fx = FxInput(
+                fx_observation_id=0, currency_code="USD", rate_type="simulated", value=simulated_fx_vnd,
+                effective_at=fx_reference_at, revision=1,
+                trace=CollectionTrace(
+                    source_code="simulation_fx", source_name="Tỷ giá giả định [MO PHONG]",
+                    source_url="", run_id=0, run_started_at=fx_reference_at, collected_at=fx_reference_at,
+                    raw_document_id=None, content_hash=None,
+                ),
+            )
+            fx_freshness = _freshness(timedelta(0), max_fx_age)
+            fx_age_at_reference = timedelta(0)
+            fx_effective_date = vietnam_date(fx_reference_at)
+            fx_price_date_delta_days = (fx_effective_date - price.effective_date).days
+        else:
+            fx = _select_fx(fx_observation_id, fx_rate_type, fx_reference_at, exclusive=historical_cutoff)
+            fx_freshness = _freshness(elapsed_age(fx_reference_at, fx.effective_at), max_fx_age)
+            fx_age_at_reference = elapsed_age(reference_at, fx.effective_at)
+            fx_effective_date = vietnam_date(fx.effective_at)
+            fx_price_date_delta_days = (fx_effective_date - price.effective_date).days
     elif fx_observation_id is not None or fx_rate_type is not None:
         field = "fx_observation_id" if fx_observation_id is not None else "fx_rate_type"
         raise ProcurementInputError("fx_not_applicable", "A VND price does not use FX.", field=field)

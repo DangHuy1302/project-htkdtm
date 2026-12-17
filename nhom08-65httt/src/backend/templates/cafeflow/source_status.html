@@ -90,7 +90,7 @@
                 </dl>
               </details>
             {% else %}
-              <p class="overview-state">Chưa có dữ liệu hợp lệ.</p>
+              <p class="overview-state">Chưa có dữ liệu hợp lệ (nguồn đang tạm khóa tự động hoặc chờ xác nhận quyền công bố).</p>
             {% endif %}
             <a class="source-link" href="{% url source.route %}">{% if source.route == "price-page" %}Xem dữ liệu ICO{% else %}Xem tỷ giá Vietcombank{% endif %}</a>
           {% else %}
