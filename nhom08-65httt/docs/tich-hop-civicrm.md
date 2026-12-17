@@ -167,7 +167,7 @@ Khởi động lại web để nạp biến môi trường; nếu đang dùng pr
 docker compose -p cafeflow-demo --profile civicrm up -d --build web
 ```
 
-Đăng nhập CafeFlow bằng Admin/Analyst rồi mở form kế hoạch thu mua để tìm tổ chức. `CIVICRM_API_BASE_URL` là hostname nội bộ Docker để backend gọi API; `CIVICRM_PUBLIC_BASE_URL` là địa chỉ trình duyệt dùng khi bấm mở hồ sơ. Nếu CiviCRM ở máy chủ khác, dùng URL HTTPS của máy đó cho cả hai giá trị.
+Đăng nhập CafeFlow bằng Admin/Analyst rồi mở form kế hoạch thu mua để tìm tổ chức. `CIVICRM_API_BASE_URL` là hostname nội bộ Docker để backend gọi API; `CIVICRM_PUBLIC_BASE_URL` là địa chỉ trình duyệt dùng khi bấm mở hồ sơ. Nếu CiviCRM ở máy chủ khác, dùng URL HTTPS của máy đó cho cả hai giá trị. Trên Docker Desktop, nếu CafeFlow và CiviCRM chạy ở hai Compose project riêng nhưng CiviCRM publish tại cổng `8760`, có thể đặt `CIVICRM_API_BASE_URL=http://host.docker.internal:8760` và `CIVICRM_PUBLIC_BASE_URL=http://localhost:8760`. Không dùng `localhost:8760` làm API base bên trong container web vì `localhost` khi đó là chính container web.
 
 ## 8. Kế hoạch kiểm tra và tiêu chí chấp nhận
 

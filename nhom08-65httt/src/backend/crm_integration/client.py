@@ -20,9 +20,16 @@ def _base_url():
     except ValueError:
         raise CiviCRMError("civicrm_not_configured", unavailable=True) from None
     internal_http = parsed.scheme == "http" and parsed.hostname == "civicrm" and port in (None, 80)
+    # Docker Desktop can route the web container to a CRM in a separate
+    # Compose project through the host's published local port.
+    docker_desktop_gateway = (
+        parsed.scheme == "http"
+        and parsed.hostname == "host.docker.internal"
+        and port == 8760
+    )
     if (
         not base
-        or (parsed.scheme != "https" and not internal_http)
+        or (parsed.scheme != "https" and not (internal_http or docker_desktop_gateway))
         or not parsed.hostname
         or parsed.username
         or parsed.password
