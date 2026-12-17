@@ -42,6 +42,36 @@ class LiveGeminiEvalBudgetGuardTests(SimpleTestCase):
         self.assertEqual(mock_post.call_count, 1)
         self.assertEqual(tracker.requests_used, 1)
 
+    def test_budget_tracker_blocks_retry_after_request_timeout(self):
+        import requests as req_lib
+
+        tracker = BudgetTracker(
+            EvalBudgetPolicy(
+                max_cases=1,
+                max_requests=1,
+                max_cost_amount=None,
+                allow_unknown_cost=True,
+            )
+        )
+        case = {
+            "id": "DEV-TIMEOUT",
+            "eligible_for_gemini": True,
+            "title": "Coffee export update",
+            "content_excerpt": "Robusta shipments increased by 5%.",
+        }
+        with patch("cafeflow.live_gemini_eval.requests.post", side_effect=req_lib.Timeout("timed out")) as mock_post:
+            with patch("cafeflow.live_gemini_eval.time.sleep"):
+                with self.assertRaises(BudgetExceededError):
+                    _call_gemini_case(
+                        case,
+                        model="gemini-3.5-flash-lite",
+                        api_key="dummy-test-key",
+                        max_retries=2,
+                        budget_tracker=tracker,
+                    )
+        self.assertEqual(mock_post.call_count, 1)
+        self.assertEqual(tracker.requests_used, 1)
+
     def test_cli_main_fails_closed_when_budget_flags_missing(self):
         with self.assertRaises(SystemExit) as ctx:
             main(["--manifest", "m.json", "--out", "o.json"])
