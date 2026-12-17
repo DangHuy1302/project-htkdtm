@@ -9,7 +9,7 @@ from cafeflow.data_freshness import (
     freshness_limit,
     freshness_status,
 )
-from market.models import CollectionRun, ExchangeRateObservation
+from market.models import CollectionRun, ExchangeRateObservation, PriceObservation
 from market.views import latest_exchange_rates
 
 
@@ -82,7 +82,12 @@ def source_statuses(ico_price, reference):
         .values("rate_type", "effective_at", collected_at=F("run__collected_at"), source_name=F("source__name"))
     }
     fx_observations = []
-    for rate_type, label in ExchangeRateObservation.RateType.choices:
+    vcb_rate_types = (
+        (ExchangeRateObservation.RateType.CASH_BUY, "Mua tiền mặt"),
+        (ExchangeRateObservation.RateType.TRANSFER_BUY, "Mua chuyển khoản"),
+        (ExchangeRateObservation.RateType.SELL, "Bán"),
+    )
+    for rate_type, label in vcb_rate_types:
         rate = rates.get(rate_type)
         fx_elapsed = elapsed_age(reference, rate["effective_at"]) if rate else None
         fx_f_status = freshness_status(fx_elapsed, vcb_threshold) if fx_elapsed is not None else None
@@ -115,5 +120,35 @@ def source_statuses(ico_price, reference):
             "name": "Tin thị trường",
             "description": "Tin tức thị trường cà phê",
             "status_note": "Đã nhập ngoại tuyến các bản tin mở (NOAA & World Bank OKR); chưa bật collector RSS tự động.",
+        },
+    )
+
+
+def open_data_source_cards():
+    """Return status cards for newly integrated open/reference sources without altering overview query count."""
+    fx_qs = ExchangeRateObservation.objects.filter(source__code="frankfurter", is_current=True)
+    fx_latest = fx_qs.order_by("-effective_at", "-id").select_related("run", "source").first()
+    wb_qs = PriceObservation.objects.filter(series__source__code="world_bank_pink_sheet", is_current=True)
+    wb_latest = wb_qs.order_by("-effective_date", "-id").select_related("run", "series__source").first()
+    return (
+        {
+            "name": fx_latest.source.name if fx_latest else "Frankfurter Reference FX (USD-pivot blend)",
+            "frequency": "Hằng ngày",
+            "description": "Tỷ giá tham chiếu USD/VND tổng hợp (MIT / ngân hàng trung ương), tách riêng với Vietcombank.",
+            "count": fx_qs.count(),
+            "effective": fx_latest.effective_at if fx_latest else None,
+            "collected_at": fx_latest.run.collected_at if fx_latest else None,
+            "status_text": "Đang hoạt động" if fx_latest else "Chưa có dữ liệu",
+            "route": "exchange-rate-page",
+        },
+        {
+            "name": wb_latest.series.source.name if wb_latest else "World Bank Commodity Price Data (Pink Sheet · CC BY 4.0)",
+            "frequency": "Hằng tháng",
+            "description": "Benchmark tháng Coffee Arabica & Robusta (USD/kg, CC BY 4.0); tách riêng với giá ngày ICO.",
+            "count": wb_qs.count(),
+            "effective": wb_latest.effective_date if wb_latest else None,
+            "collected_at": wb_latest.run.collected_at if wb_latest else None,
+            "status_text": "Đang hoạt động" if wb_latest else "Chưa có dữ liệu",
+            "route": "price-page",
         },
     )

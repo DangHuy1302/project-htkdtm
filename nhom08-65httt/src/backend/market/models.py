@@ -183,6 +183,7 @@ class PriceSeries(models.Model):
         INDICATOR = "indicator", "Chỉ báo"
         DOMESTIC = "domestic", "Nội địa"
         FUTURES_REPUBLISHED = "futures_republished", "Kỳ hạn công bố lại"
+        MONTHLY_BENCHMARK = "monthly_benchmark", "Benchmark tháng"
 
     source = models.ForeignKey(Source, on_delete=models.PROTECT)
     code = models.SlugField(max_length=60)
@@ -232,6 +233,7 @@ class ExchangeRateObservation(models.Model):
         CASH_BUY = "cash_buy", "Mua tiền mặt"
         TRANSFER_BUY = "transfer_buy", "Mua chuyển khoản"
         SELL = "sell", "Bán"
+        REFERENCE = "reference", "Tham chiếu"
 
     source = models.ForeignKey(Source, on_delete=models.PROTECT)
     run = models.ForeignKey(CollectionRun, on_delete=models.PROTECT)

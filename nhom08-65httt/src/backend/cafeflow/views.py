@@ -23,7 +23,7 @@ from cafeflow.news_read import (
 from cafeflow.bi_navigation import bi_dashboards
 from cafeflow.data_freshness import calendar_age, freshness_label, freshness_status
 from cafeflow.price_history import HISTORY_LIMIT, HISTORY_RANGES, history_chart, price_change as _price_change
-from cafeflow.source_status import source_freshness_policy, source_statuses
+from cafeflow.source_status import open_data_source_cards, source_freshness_policy, source_statuses
 from market.models import PriceSeries
 from market.views import current_prices
 
@@ -120,6 +120,7 @@ def sources_page(request):
     reference = timezone.now()
     return render(request, "cafeflow/sources.html", {
         "source_statuses": source_statuses(latest, reference),
+        "open_source_cards": open_data_source_cards(),
         "source_status_reference": reference,
         "source_freshness_policy": source_freshness_policy(),
     })

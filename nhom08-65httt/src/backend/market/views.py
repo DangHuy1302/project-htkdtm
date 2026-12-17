@@ -1,10 +1,18 @@
+from datetime import datetime
+from decimal import Decimal, ROUND_HALF_UP
+from zoneinfo import ZoneInfo
+
 from django.shortcuts import render
 from django.db.models import F, Window
 from django.db.models.functions import RowNumber
+from django.utils import timezone
 from rest_framework import generics, permissions, serializers
 from rest_framework.pagination import PageNumberPagination
 
 from market.models import ExchangeRateObservation, PriceObservation
+
+VIETNAM_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
+LB_TO_KG = Decimal("0.45359237")
 
 
 def current_prices():
@@ -62,9 +70,49 @@ class PriceList(generics.ListAPIView):
         return prices
 
 
+def _converted_ico_reference(prices):
+    today_ict = timezone.now().astimezone(VIETNAM_TZ).date()
+    ico_obs = (
+        prices.filter(
+            series__source__code="ico",
+            series__commodity__in=("robusta", "robustas"),
+            series__unit="usd_cent_per_lb",
+            effective_date__lte=today_ict,
+            value__gt=0,
+        )
+        .order_by("-effective_date", "-id")
+        .first()
+    )
+    fx_obs = (
+        latest_reference_exchange_rates()
+        .filter(currency_code="USD", effective_at__lte=timezone.now(), value__gt=0)
+        .first()
+    )
+    if not ico_obs or not fx_obs:
+        return None
+    vnd_per_kg = (((ico_obs.value / Decimal("100")) / LB_TO_KG) * fx_obs.value).quantize(
+        Decimal("1"), rounding=ROUND_HALF_UP
+    )
+    return {
+        "ico": ico_obs,
+        "fx": fx_obs,
+        "vnd_per_kg": vnd_per_kg,
+    }
+
+
 def price_page(request):
     prices = current_prices()
     groups = [
+        {
+            "title": "Giá chỉ báo quốc tế (ICO)",
+            "description": "Các mức chỉ báo hàng ngày của Tổ chức Cà phê Quốc tế (ICO), đơn vị US cents/lb.",
+            "prices": prices.filter(series__price_type="indicator")[:25],
+        },
+        {
+            "title": "Benchmark tháng (World Bank Pink Sheet · CC BY 4.0)",
+            "description": "Giá tham chiếu bình quân tháng Coffee Arabica & Robusta (USD/kg) từ World Bank; tách riêng với giá ngày ICO.",
+            "prices": prices.filter(series__price_type="monthly_benchmark")[:24],
+        },
         {
             "title": "Giá nội địa",
             "description": "Giá bình quân và giá theo tỉnh, đơn vị VND/kg.",
@@ -75,18 +123,17 @@ def price_page(request):
             "description": "Giá Robusta London và Arabica New York do Giacaphe.com đăng lại; giữ nguyên đơn vị của từng sàn.",
             "prices": prices.filter(series__price_type="futures_republished")[:25],
         },
-        {
-            "title": "Giá chỉ báo",
-            "description": "Các mức chỉ báo như ICO được trình bày riêng với giá nội địa và giá kỳ hạn.",
-            "prices": prices.filter(series__price_type="indicator")[:25],
-        },
     ]
-    return render(request, "market/prices.html", {"price_groups": groups})
+    return render(
+        request,
+        "market/prices.html",
+        {"price_groups": groups, "converted_ico_reference": _converted_ico_reference(prices)},
+    )
 
 
-def latest_exchange_rates():
+def latest_exchange_rates(source_code="vietcombank"):
     return (
-        ExchangeRateObservation.objects.filter(source__code="vietcombank", is_current=True)
+        ExchangeRateObservation.objects.filter(source__code=source_code, is_current=True)
         .select_related("source", "run__raw_document")
         .defer("run__raw_document__payload")
         .annotate(
@@ -98,6 +145,26 @@ def latest_exchange_rates():
         )
         .filter(latest_rank=1)
         .order_by("currency_code", "rate_type")
+    )
+
+
+def latest_reference_exchange_rates():
+    return latest_exchange_rates(source_code="frankfurter").filter(
+        rate_type=ExchangeRateObservation.RateType.REFERENCE
+    )
+
+
+def reference_exchange_rate_history(limit=30):
+    return (
+        ExchangeRateObservation.objects.filter(
+            source__code="frankfurter",
+            rate_type=ExchangeRateObservation.RateType.REFERENCE,
+            is_current=True,
+            value__gt=0,
+        )
+        .select_related("source", "run__raw_document")
+        .defer("run__raw_document__payload")
+        .order_by("-effective_at", "-id")[:limit]
     )
 
 
@@ -128,7 +195,8 @@ class ExchangeRateList(generics.ListAPIView):
     permission_classes = [permissions.AllowAny]
 
     def get_queryset(self):
-        rates = latest_exchange_rates()
+        source = self.request.query_params.get("source")
+        rates = latest_exchange_rates(source_code=source) if source else latest_exchange_rates()
         currency = self.request.query_params.get("currency")
         rate_type = self.request.query_params.get("rate_type")
         if currency:
@@ -152,4 +220,14 @@ def exchange_rate_page(request):
         row[rate.rate_type] = rate
         if rate.effective_at > row["effective_at"]:
             row["effective_at"] = rate.effective_at
-    return render(request, "market/exchange_rates.html", {"rates": list(rows.values())})
+    reference_rates = list(latest_reference_exchange_rates())
+    reference_history = list(reference_exchange_rate_history(limit=30))
+    return render(
+        request,
+        "market/exchange_rates.html",
+        {
+            "rates": list(rows.values()),
+            "reference_rates": reference_rates,
+            "reference_history": reference_history,
+        },
+    )

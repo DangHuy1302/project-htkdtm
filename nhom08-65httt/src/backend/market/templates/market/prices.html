@@ -7,10 +7,27 @@
   <header class="page-heading">
     <div>
       <h1>Giá cà phê</h1>
-      <p>Giá nội địa, giá kỳ hạn được Giacaphe.com công bố lại và giá chỉ báo được lưu thành các nhóm riêng.</p>
+      <p>Trình bày tách biệt giá chỉ báo ICO, giá quy đổi tham chiếu, benchmark tháng World Bank (CC BY 4.0) và nhóm giá nội địa/kỳ hạn.</p>
     </div>
     <a class="button button--outline button--sm" href="{% url 'price-list' %}?format=json">Xem dữ liệu JSON</a>
   </header>
+
+  {% if converted_ico_reference %}
+    <section class="card overview-panel price-section" aria-labelledby="converted-ico-title">
+      <h2 id="converted-ico-title">Giá tham chiếu quy đổi từ ICO — không phải giá giao dịch nội địa</h2>
+      <p class="overview-state">
+        Quy đổi theo công thức <code>(ICO US cents/lb / 100) / 0,45359237 × FX tham chiếu</code> từ dữ liệu hợp lệ mới nhất:
+      </p>
+      <dl class="overview-kpi-meta">
+        <dt>Mức quy đổi tham chiếu (Robusta)</dt>
+        <dd><strong>{{ converted_ico_reference.vnd_per_kg|floatformat:"0" }} VND/kg</strong></dd>
+        <dt>Căn cứ ICO Robustas</dt>
+        <dd>{{ converted_ico_reference.ico.value|floatformat:"-4" }} US cents/lb (ngày {{ converted_ico_reference.ico.effective_date|date:"d/m/Y" }}, Run #{{ converted_ico_reference.ico.run_id }})</dd>
+        <dt>Căn cứ FX tham chiếu (Frankfurter)</dt>
+        <dd>{{ converted_ico_reference.fx.value|floatformat:"-4" }} VND/USD (ngày {{ converted_ico_reference.fx.effective_at|date:"d/m/Y" }}, Run #{{ converted_ico_reference.fx.run_id }})</dd>
+      </dl>
+    </section>
+  {% endif %}
 
   {% for group in price_groups %}
     <section class="price-section" aria-labelledby="price-group-{{ forloop.counter }}">
@@ -44,6 +61,7 @@
                 <td>
                   {% if price.series.unit == "vnd_per_kg" %}VND/kg
                   {% elif price.series.unit == "usd_per_tonne" %}USD/tấn
+                  {% elif price.series.unit == "usd_per_kg" %}USD/kg
                   {% elif price.series.unit == "usd_cent_per_lb" or price.series.unit == "usd_cent_per_lb_futures" %}US cents/lb
                   {% else %}{{ price.series.unit }}{% endif %}
                 </td>
