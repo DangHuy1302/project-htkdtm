@@ -37,8 +37,8 @@ class BIDestinationTests(SimpleTestCase):
             self.assertEqual(items[0]["url"], "https://bi.example.org/superset/dashboard/cafeflow-thi-truong/")
             self.assertEqual(items[1]["url"], "https://bi.example.org/superset/dashboard/cafeflow-chat-luong-du-lieu/")
             self.assertTrue(items[2]["ready"])
-            self.assertEqual(items[2]["url"], "https://bi.example.org/superset/dashboard/cafeflow-thu-mua/")
-            self.assertEqual(items[2]["status_label"], "DEMO · Chờ RLS Analyst")
+            self.assertEqual(items[2]["url"], "https://bi.example.org/superset/dashboard/cafeflow-thu-mua-real/")
+            self.assertEqual(items[2]["status_label"], "Sẵn sàng · RLS")
 
         for unsafe in ("http://bi.example.org", "https://user:pass@bi.example.org", "https://bi.example.org/?a=1"):
             with self.subTest(unsafe=unsafe), override_settings(CAFEFLOW_BI_BASE_URL=unsafe, CAFEFLOW_BI_DASHBOARD_URL=""):
@@ -93,5 +93,5 @@ class BINavigationTests(TestCase):
             response = self.client.get(path)
             self.assertContains(response, "https://bi.example.org/superset/dashboard/cafeflow-thi-truong/")
             self.assertContains(response, "https://bi.example.org/superset/dashboard/cafeflow-chat-luong-du-lieu/")
-            self.assertContains(response, "https://bi.example.org/superset/dashboard/cafeflow-thu-mua/")
-            self.assertContains(response, "DEMO · Chờ RLS Analyst")
+            self.assertContains(response, "https://bi.example.org/superset/dashboard/cafeflow-thu-mua-real/")
+            self.assertContains(response, "Sẵn sàng · RLS")

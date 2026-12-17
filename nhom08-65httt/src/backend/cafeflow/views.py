@@ -110,7 +110,7 @@ def _overview_module_statuses():
         "news": ("Theo quyền nguồn", "badge--info"),
         "alerts": ("Sẵn sàng", "badge--success"),
         "briefs": ("Fallback sẵn", "badge--info"),
-        "bi": ("3 Dashboard · 1 DEMO" if bi_ready else "Chưa cấu hình", "badge--gold" if bi_ready else "badge--warning"),
+        "bi": ("3 Dashboard · RLS" if bi_ready else "Chưa cấu hình", "badge--success" if bi_ready else "badge--warning"),
         "assistant": ("Chỉ đọc", "badge--success"),
     }
 

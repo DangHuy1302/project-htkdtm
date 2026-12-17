@@ -28,13 +28,13 @@ BI_DASHBOARD_SPECS = (
         "ready": True,
     },
     {
-        "slug": "cafeflow-thu-mua",
+        "slug": "cafeflow-thu-mua-real",
         "title": "Thu mua và Cảnh báo",
-        "description": "Theo dõi chi phí tham chiếu, ngân sách kế hoạch thu mua (KH01–KH03) và cảnh báo (dữ liệu DEMO; Analyst bị giới hạn tới khi có RLS).",
+        "description": "Theo dõi chi phí tham chiếu, ngân sách kế hoạch thu mua (KH01–KH03) và cảnh báo trên dữ liệu hợp nhất có kiểm soát RLS (bản DEMO giữ dự phòng tại cafeflow-thu-mua).",
         "chart_count": 7,
         "icon": "procurement",
         "ready": True,
-        "status_label": "DEMO · Chờ RLS Analyst",
+        "status_label": "Sẵn sàng · RLS",
     },
 )
 
