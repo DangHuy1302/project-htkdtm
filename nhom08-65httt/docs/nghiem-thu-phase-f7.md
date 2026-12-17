@@ -5,8 +5,9 @@
 - **Inference configuration hash (bỏ `split` và `manifest_sha256`):**
   - `Development` & `Holdout` dùng chung cấu hình suy luận khóa: `9af3b228c50d7b2770dcc64f5bec64a471283309518d7222e99d13ea374c1061` (`provider=gemini`, `model=gemini-3.5-flash-lite`, `temperature=0.0`, `schema_version=1.0.0`, `prompt_version=news-event-v1`, `prompt_hash=b397570ce7e69884bdb7fe4a039b11c805465cf79624278a9b4799c41710cdc6`).
   - `settings_hash` ở `dev_results.json` (`f6b93c43...`) và `holdout_results.json` (`c03674c7...`) khác nhau chỉ vì đối tượng đầu vào `compute_settings_hash()` bao gồm trường `split` và `manifest_sha256`.
-- **Phạm vi metric Holdout:** `Accuracy=1.0`, `Precision=1.0`, `Recall=1.0`, `F1=1.0` chỉ tính trên **`11` mẫu có nhãn xác định (`8 TRUE`, `3 FALSE`)**, không tuyên bố `100%` trên toàn bộ `40` mẫu Holdout (`28 UNCERTAIN` được báo cáo riêng: `27 False`, `1 True`; `HO-017` `BLOCKED_RIGHTS`; `3` lỗi validation `reported_value_not_supported` ở `HO-024`, `HO-026`, `HO-028`). `Evidence 6/6` chỉ tính trên `6` ca `relevant=True` hợp lệ schema, không đồng nghĩa `39/39` hợp lệ.
-- **Nguyên nhân `Topics 1/8` & `Event date 0/8`:** Model gán dư nhãn topic phụ (`weather_crop`, `other`, `exports`) so với nhãn tham chiếu gọn (`1/8` khớp tập chính xác), và `Event date` bằng `None` trên cả 8/8 ca tham chiếu lẫn dự đoán do abstract World Bank OKR chỉ nêu năm/giai đoạn.
+- **Phạm vi metric Holdout:** Chỉ số thô `11/11` (`Accuracy=1.0`, `F1=1.0`) chỉ tính trên `11` mẫu có nhãn xác định (`8 TRUE`, `3 FALSE`) chưa lọc lỗi validation; khi tính **sau gate `validation_ok=True`**, Holdout đạt `8/11` (`Accuracy=72.73%`, `F1=0.7692`) và Dev đạt `6/11` (`Accuracy=54.55%`, `F1=0.6667`) do `3` ca lỗi validation mỗi tập (`DEV-009/013/016`, `HO-024/026/028`). Không tuyên bố `100%` trên toàn bộ `40` mẫu Holdout (`28 UNCERTAIN`, `HO-017` `BLOCKED_RIGHTS`). `Evidence 6/6` chỉ tính trên `6` ca `relevant=True` hợp lệ schema.
+- **Nguyên nhân `Topics` (`1/8` thô, `0/8` sau gate) & `Event date` (`N/A`):** Model gán dư nhãn topic phụ (`weather_crop`, `other`, `exports`) so với nhãn tham chiếu gọn, và `Event date` trên Holdout là `N/A (0 eligible)` do cả `8/8` ca tham chiếu lẫn dự đoán đều `None`.
+- **Đối chiếu phiếu Minh (`20` mẫu ENSO):** Minh chấm `20 FALSE` so với Huy `4 FALSE / 16 UNCERTAIN` (trùng `4/20 = 20%`, `κ = 0`, `16` ca chờ phân xử, giữ `CF-009G` mở).
 
 ## 2. Hướng dẫn chụp ảnh minh chứng (`Bao_cao_cuoi_ky\Anh_minh_chung\`)
 
@@ -17,7 +18,7 @@
 | `03_Dashboard_BI` | `https://hury.taild322d6.ts.net/` | Đăng nhập `cafeflow_analyst` chụp 2 dashboard Thị trường & Chất lượng |
 | `04_Analytics_Lab` | Terminal `analytics.run_from_postgres` | Chụp bảng JSON 5 chuỗi (`76` điểm/chuỗi) & `9/9 PASS` |
 | `05_AI_News_Evidence` | `http://127.0.0.1:18100/news/35/` | Đăng nhập `review-analyst` chụp trích đoạn + `NewsAnalysis` + `Evidence` |
-| `06_MarketBrief` | `http://127.0.0.1:18100/briefs/` | Chụp danh sách bản tin (gồm `id=9` ngày `2026-12-17`) |
+| `06_MarketBrief` | `http://127.0.0.1:18100/briefs/` | Chụp danh sách bản tin (gồm `id=9` ngày `2026-12-17`, chế độ lịch sử AI OFF) |
 | `07_Procurement_DEMO` | `http://127.0.0.1:18101/procurement/` | Chụp kế hoạch thu mua & kịch bản giá trên DEMO |
 | `08_Alerts` | `http://127.0.0.1:18101/alerts/` | Chụp danh sách cảnh báo, dedup & lịch sử xử lý trên DEMO |
 | `09_Assistant` | `http://127.0.0.1:18100/assistant/` | Hỏi giá Robustas (`131.41`) và độ mới dữ liệu |

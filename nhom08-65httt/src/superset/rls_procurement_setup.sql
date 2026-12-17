@@ -29,14 +29,14 @@ VALUES
     'Dynamic mapping via reporting.v_rls_identity and current_username()',
     'Base',
     'procurement_rls',
-    'EXISTS (SELECT 1 FROM reporting.v_rls_identity m WHERE m.superset_username = ''{{ current_username() }}'' AND (m.role_scope = ''admin'' OR (m.role_scope = ''analyst'' AND m.django_user_id = plan_owner_id)))'
+    'EXISTS (SELECT 1 FROM reporting.v_rls_identity m WHERE m.superset_username = ''{{ (current_username() or "") | replace("''", "''''") }}'' AND (m.role_scope = ''admin'' OR (m.role_scope = ''analyst'' AND m.django_user_id = plan_owner_id)))'
   ),
   (
     'rls_dynamic_alerts',
     'Dynamic mapping via reporting.v_rls_identity and current_username()',
     'Base',
     'procurement_rls',
-    'EXISTS (SELECT 1 FROM reporting.v_rls_identity m WHERE m.superset_username = ''{{ current_username() }}'' AND (m.role_scope = ''admin'' OR (m.role_scope = ''analyst'' AND (m.django_user_id = plan_owner_id OR m.django_user_id = assignee_id))))'
+    'EXISTS (SELECT 1 FROM reporting.v_rls_identity m WHERE m.superset_username = ''{{ (current_username() or "") | replace("''", "''''") }}'' AND (m.role_scope = ''admin'' OR (m.role_scope = ''analyst'' AND (m.django_user_id = plan_owner_id OR m.django_user_id = assignee_id))))'
   );
 
 INSERT INTO rls_filter_tables (rls_filter_id, table_id)
