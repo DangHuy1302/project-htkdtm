@@ -7,6 +7,8 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from accounts.roles import ADMIN_GROUP, ANALYST_GROUP
+from alerts.models import AlertEvent, AlertRule
+from cafeflow.alert_records import AlertType
 from crm_integration.models import CivicrmOrganization
 from procurement.models import PurchasePlan, ScenarioSnapshot
 from procurement.tests import PLAN, REFERENCE_AT, make_user, market_observations
@@ -249,3 +251,26 @@ class SavedProcurementPageTests(TestCase):
         self.assertEqual(len(first.context["page"]), 25)
         self.assertEqual(len(second.context["page"]), 1)
         self.assertContains(first, "?page=2")
+
+    def test_saving_over_budget_scenario_from_ui_triggers_alert_event(self):
+        rule = AlertRule.objects.create(
+            code="ui_budget_exceeded",
+            name="UI budget exceeded",
+            alert_type=AlertType.PROCUREMENT_BUDGET_EXCEEDED,
+            rule_version="v1",
+            enabled=True,
+            configuration={},
+        )
+        plan = self.create_plan(quantity_kg="1000", budget_vnd="80000000")
+        response = self.save_scenario(plan)
+        self.assertEqual(response.status_code, 302)
+        snapshot = ScenarioSnapshot.objects.get(plan=plan)
+        self.assertTrue(snapshot.snapshot["cost"]["over_budget"])
+        event = AlertEvent.objects.get(rule=rule, scenario=snapshot)
+        self.assertEqual(event.alert_type, AlertType.PROCUREMENT_BUDGET_EXCEEDED)
+        self.assertEqual(event.priority, "medium")
+
+        # Re-evaluating the same snapshot deduplicates cleanly without creating a second AlertEvent.
+        from cafeflow.procurement_plan_views import _evaluate_budget_alerts
+        _evaluate_budget_alerts(snapshot)
+        self.assertEqual(AlertEvent.objects.filter(rule=rule, scenario=snapshot).count(), 1)

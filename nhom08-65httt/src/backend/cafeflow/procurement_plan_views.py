@@ -7,16 +7,27 @@ from django.core.paginator import Paginator
 from django.db.models import Count
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
 from accounts.roles import ADMIN_GROUP, ANALYST_GROUP
+from alerts.models import AlertRule
+from alerts.pipeline import run_alert_rule
 from crm_integration.models import store_organization
 from market.models import ExchangeRateObservation
 from procurement.models import PurchasePlan
 from procurement.services import PlanVersionConflict, create_scenario, require_plan_version
 
+from .alert_priority import (
+    AlertPriority,
+    AlertTypePriorityRule,
+    PriorityEscalationRule,
+    PriorityMetricField,
+    PriorityPolicy,
+)
+from .alert_records import AlertType
 from .price_conversion import PriceConversionError
 from .procurement_cost import ProcurementCostError
 from .procurement_forms import PurchasePlanEditForm, PurchasePlanForm, SavedScenarioForm
@@ -26,6 +37,44 @@ from .procurement_views import ERROR_MESSAGES, _format_amount
 
 _VERSION_MESSAGE = "Kế hoạch đã thay đổi. Mở lại phiên bản mới trước khi thử lại."
 _PAGE_SIZE = 25
+_BUDGET_ALERT_POLICY = PriorityPolicy(
+    "procurement-ui-v1",
+    (
+        AlertTypePriorityRule(
+            AlertType.PROCUREMENT_BUDGET_EXCEEDED,
+            AlertPriority.MEDIUM,
+            escalations=(
+                PriorityEscalationRule(
+                    PriorityMetricField.BUDGET_DELTA_PCT,
+                    "gte",
+                    Decimal("10"),
+                    "percent",
+                    AlertPriority.HIGH,
+                ),
+            ),
+        ),
+    ),
+)
+
+
+def _evaluate_budget_alerts(snapshot):
+    """Evaluate active over-budget rules when a scenario snapshot is saved from the UI."""
+    rule_ids = list(
+        AlertRule.objects.filter(
+            alert_type=AlertType.PROCUREMENT_BUDGET_EXCEEDED,
+            enabled=True,
+        ).values_list("pk", flat=True)
+    )
+    if not rule_ids:
+        return
+    evaluated_at = max(timezone.now(), snapshot.created_at)
+    for rule_id in rule_ids:
+        run_alert_rule(
+            rule_id,
+            evaluated_at=evaluated_at,
+            priority_policy=_BUDGET_ALERT_POLICY,
+            snapshot_id=snapshot.pk,
+        )
 _UNIT_LABELS = {
     "usd_cent_per_lb": "US cents/lb",
     "usd_cent_per_lb_futures": "US cents/lb",
@@ -166,6 +215,7 @@ def scenario_create(request, pk, *, plans):
             if error.code in ("price_not_found", "fx_not_found"):
                 status = 404
         else:
+            _evaluate_budget_alerts(snapshot)
             return redirect("procurement-snapshot-detail", pk=plan.pk, snapshot_id=snapshot.pk)
     return render(
         request, "cafeflow/procurement.html",
